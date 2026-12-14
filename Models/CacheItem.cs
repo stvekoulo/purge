@@ -16,7 +16,7 @@ public sealed partial class CacheItem : ObservableObject
     public required long Bytes { get; init; }
     public required DateTime LastModified { get; init; }
 
-    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
 
     public string Id => Entry.Key;
     public string Title => Entry.DisplayName;
@@ -25,7 +25,12 @@ public sealed partial class CacheItem : ObservableObject
     public bool IsSafe => Level == SafetyLevel.Safe;
     public string SizeText => ByteFormatter.Format(Bytes);
     public string SafetyText => Level.DisplayName();
-    public string PathSummary => Paths.Count == 1 ? Paths[0] : $"{Paths[0]}  (+{Paths.Count - 1})";
+    public string PathSummary => Paths.Count switch
+    {
+        0 => Loc.T("Emplacement indisponible", "Location unavailable"),
+        1 => Paths[0],
+        _ => $"{Paths[0]}  (+{Paths.Count - 1})"
+    };
 
     public void RefreshLocalizedText()
     {

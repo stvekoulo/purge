@@ -1,0 +1,36 @@
+<UserControl
+    x:Class="PurgeWin.Views.ScheduledPreview"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:s="using:PurgeWin.Services">
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="Summary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Explanation" Grid.Row="1" TextWrapping="Wrap"/>
+        <ListView Grid.Row="2" x:Name="Candidates" SelectionMode="None" MaxHeight="340"
+                  HorizontalContentAlignment="Stretch">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="s:ScheduledCandidate">
+                    <Grid Padding="0,8" ColumnSpacing="10" RowSpacing="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="1" Text="{x:Bind SizeText}"/>
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{x:Bind Path}" FontSize="12"
+                                   Opacity="0.8" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</UserControl>

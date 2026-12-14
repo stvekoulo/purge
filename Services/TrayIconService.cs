@@ -94,6 +94,32 @@ public sealed class TrayIconService : IDisposable
         Shell_NotifyIcon(NIM_MODIFY, ref nid);
     }
 
+    internal static async Task ShowScheduledReminderAsync()
+    {
+        // A temporary, never-activated HWND lets Explorer own the reminder.
+        var host = new Microsoft.UI.Xaml.Window();
+        var data = new NOTIFYICONDATA
+        {
+            cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
+            hWnd = WinRT.Interop.WindowNative.GetWindowHandle(host),
+            uID = 2, uFlags = NIF_ICON | NIF_TIP | 0x10, szTip = "Purge", dwInfoFlags = 1,
+            hIcon = LoadImage(IntPtr.Zero, Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"),
+                1, 16, 16, 0x00000010),
+            szInfoTitle = Loc.T("Purge · Nettoyage planifié", "Purge · Scheduled cleanup"),
+            szInfo = Loc.T("Ouvrez Purge pour le nettoyage prévu.", "Open Purge for your scheduled cleanup.")
+        };
+        try
+        {
+            if (Shell_NotifyIcon(NIM_ADD, ref data)) await Task.Delay(TimeSpan.FromSeconds(12));
+        }
+        finally
+        {
+            Shell_NotifyIcon(NIM_DELETE, ref data);
+            if (data.hIcon != IntPtr.Zero) DestroyIcon(data.hIcon);
+            host.Close();
+        }
+    }
+
     public void ShowWindow()
     {
         _appWindow.Show();
@@ -167,9 +193,14 @@ public sealed class TrayIconService : IDisposable
             int cmdId = (int)(wParam.ToInt64() & 0xFFFF);
             if (cmdId == CMD_OPEN) { ShowWindow(); return IntPtr.Zero; }
             if (cmdId == CMD_SCAN) { ShowWindow(); _ = PurgeStore.Shared.ScanEverythingAsync(force: true); return IntPtr.Zero; }
-            if (cmdId == CMD_QUICK_CLEAN) { ShowWindow(); _ = PurgeStore.Shared.CleanSafeItemsAsync(); return IntPtr.Zero; }
+            if (cmdId == CMD_QUICK_CLEAN || cmdId == CMD_TRASH)
+            {
+                ShowWindow();
+                if (App.CurrentWindow is Views.MainWindow window)
+                    window.DispatcherQueue.TryEnqueue(() => window.ReviewTrayAction(cmdId == CMD_TRASH));
+                return IntPtr.Zero;
+            }
             if (cmdId == CMD_CACHES) { _navigate?.Invoke(AppTab.AppCaches); return IntPtr.Zero; }
-            if (cmdId == CMD_TRASH) { ShowWindow(); _ = PurgeStore.Shared.ActOnTrashAsync(restore: false); return IntPtr.Zero; }
             if (cmdId == CMD_UNINSTALLER) { _navigate?.Invoke(AppTab.Uninstaller); return IntPtr.Zero; }
             if (cmdId == CMD_LARGE) { _navigate?.Invoke(AppTab.LargeFiles); return IntPtr.Zero; }
             if (cmdId == CMD_ONEDRIVE) { _navigate?.Invoke(AppTab.OneDrive); return IntPtr.Zero; }

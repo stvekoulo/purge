@@ -5,8 +5,9 @@
     xmlns:c="using:PurgeWin.Controls">
 
   <Grid Background="{ThemeResource SurfaceBase}">
-    <Border HorizontalAlignment="Center" VerticalAlignment="Center"
-            Width="520" Padding="36,32"
+    <ScrollViewer VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto">
+    <Border HorizontalAlignment="Stretch" VerticalAlignment="Center"
+            MaxWidth="520" Margin="20" Padding="30,28"
             Style="{StaticResource Card}">
       <StackPanel Spacing="22">
 
@@ -67,5 +68,6 @@
 
       </StackPanel>
     </Border>
+    </ScrollViewer>
   </Grid>
 </UserControl>

@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-using PurgeWin.Models;
-using PurgeWin.Utilities;
+﻿using PurgeWin.Models;
 
 namespace PurgeWin.Services;
 
@@ -18,26 +16,27 @@ public static class LargeFileScanner
     };
 
     public static async Task<List<LargeFileItem>> ScanAsync(
-        Action<LargeFileItem>? onItem, ISet<string> excluded, IReadOnlyList<string> activeDrives, CancellationToken token)
+        Action<LargeFileItem>? onItem, ISet<string> excluded, IReadOnlyList<string> activeDrives, CancellationToken token,
+        IReadOnlyList<string>? customRoots = null)
     {
         var results = new List<LargeFileItem>();
         var scope = new PathScope(activeDrives, excluded);
-        await Task.Run(() =>
+        var groups = await Task.Run(() =>
         {
             bool OnActiveDrive(string p) =>
                 scope.CanDelete(p);
 
-            var roots = GetScanRoots(activeDrives);
-            var oneDriveRoot = Environment.GetEnvironmentVariable("OneDrive");
+            var roots = GetScanRoots(scope, token, customRoots);
+            var oneDriveRoots = OneDriveScanner.GetOneDriveRoots();
             var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var (rootPath, labelFr, labelEn, maxDepth) in roots)
             {
-                if (!Directory.Exists(rootPath) || !scope.Allows(rootPath)) continue;
-                WalkFolder(rootPath, labelFr, labelEn, oneDriveRoot, excluded, 0, maxDepth, seenFiles, item =>
+                if (!scope.Allows(rootPath) || !ScanFiles.CanWalkRoot(rootPath)) continue;
+                WalkFolder(rootPath, labelFr, labelEn, oneDriveRoots, scope, 0, maxDepth, seenFiles, item =>
                 {
                     if (!scope.CanDelete(item.FullPath)) return;
-                    lock (results) results.Add(item);
+                    results.Add(item);
                     onItem?.Invoke(item);
                 }, token);
             }
@@ -45,17 +44,21 @@ public static class LargeFileScanner
             foreach (var aiItem in DuplicateAndAiScanner.ScanAiModels(excluded, token, scope))
             {
                 if (!OnActiveDrive(aiItem.FullPath) || !seenFiles.Add(aiItem.FullPath)) continue;
-                lock (results) results.Add(aiItem);
+                results.Add(aiItem);
                 onItem?.Invoke(aiItem);
             }
 
-            DuplicateAndAiScanner.MarkDuplicates(results, token);
+            return DuplicateAndAiScanner.FindDuplicates(results, token);
         }, token);
 
+        // The live collection can already be bound to WinUI. Raise property
+        // notifications on the caller's context, after hashing on the worker.
+        token.ThrowIfCancellationRequested();
+        DuplicateAndAiScanner.ApplyDuplicateGroups(groups);
         return results.OrderByDescending(i => i.Bytes).ToList();
     }
 
-    private static List<(string Path, string LabelFr, string LabelEn, int MaxDepth)> GetScanRoots(IReadOnlyList<string> activeDrives)
+    private static List<(string Path, string LabelFr, string LabelEn, int MaxDepth)> GetScanRoots(PathScope scope, CancellationToken token, IReadOnlyList<string>? customRoots)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var list = new List<(string Path, string LabelFr, string LabelEn, int MaxDepth)>
@@ -68,68 +71,72 @@ public static class LargeFileScanner
             (Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Images", "Pictures", 5),
         };
 
-        var sysRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
-        foreach (var drive in activeDrives)
+        // A custom folder may coincide with a default root. Prefer its deeper walk.
+        foreach (var value in customRoots ?? [])
         {
-            if (string.Equals(drive, sysRoot, StringComparison.OrdinalIgnoreCase)) continue;
-            if (!Directory.Exists(drive)) continue;
-            try
-            {
-                foreach (var sub in Directory.EnumerateDirectories(drive))
-                {
-                    var name = Path.GetFileName(sub);
-                    if (name.StartsWith('$') || name.StartsWith('.') || SkippedDirs.Contains(name)) continue;
-                    var label = $"{drive.TrimEnd('\\')}\\{name}";
-                    list.Add((sub, label, label, 3));
-                }
-            }
-            catch { }
+            token.ThrowIfCancellationRequested();
+            if (PathScope.Normalize(value) is not { } path || !CanAddFolder(path, scope)) continue;
+            var name = Path.GetFileName(path);
+            list.Insert(0, (path, name, name, 64));
         }
 
-        return list.Where(r => !string.IsNullOrEmpty(r.Path) &&
-                activeDrives.Any(d => PathScope.IsWithin(r.Path, d)))
+        var sysRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+        foreach (var drive in scope.Roots)
+        {
+            if (string.Equals(drive, sysRoot, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!scope.Allows(drive) || !ScanFiles.CanWalkRoot(drive)) continue;
+            foreach (var sub in ScanFiles.Entries(new DirectoryInfo(drive), token, FileAttributes.System).OfType<DirectoryInfo>())
+            {
+                var name = sub.Name;
+                if (name.StartsWith('$') || name.StartsWith('.') || SkippedDirs.Contains(name)) continue;
+                list.Add((sub.FullName, name, name, 3));
+            }
+        }
+
+        return list.Where(r => scope.Allows(r.Path))
             .DistinctBy(r => r.Path.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
+    internal static bool CanAddFolder(string path, PathScope scope)
+    {
+        if (!scope.Allows(path) || !ScanFiles.CanWalkRoot(path)) return false;
+        var directory = new DirectoryInfo(path);
+        if (directory.Parent is null) return false;
+        for (var node = directory; node.Parent != null; node = node.Parent)
+            if (SkippedDirs.Contains(node.Name) || node.Name.StartsWith('$') || node.Name.StartsWith('.')) return false;
+        return true;
+    }
+
     private static void WalkFolder(
-        string folder, string rootLabelFr, string rootLabelEn, string? oneDriveRoot, ISet<string> excluded,
+        string folder, string rootLabelFr, string rootLabelEn, IReadOnlyList<string> oneDriveRoots, PathScope scope,
         int depth, int maxDepth, ISet<string> seenFiles, Action<LargeFileItem> emit, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (depth > maxDepth) return;
-        IEnumerable<FileSystemInfo> entries;
-        try
-        {
-            entries = new DirectoryInfo(folder).EnumerateFileSystemInfos("*", new EnumerationOptions
-            {
-                IgnoreInaccessible = true,
-                AttributesToSkip = FileAttributes.System,
-            }).ToList();
-        }
-        catch { return; }
-
-        foreach (var entry in entries)
+        if (depth > maxDepth || OllamaInventory.IsManaged(folder)) return;
+        foreach (var entry in ScanFiles.Entries(new DirectoryInfo(folder), token, FileAttributes.System))
         {
             token.ThrowIfCancellationRequested();
             try
             {
-                if (excluded.Contains(entry.FullName) || PathExpander.IsReparseLink(entry)) continue;
-
                 if (entry is DirectoryInfo subDir)
                 {
-                    if (subDir.Name.StartsWith('.') || SkippedDirs.Contains(subDir.Name)) continue;
-                    WalkFolder(subDir.FullName, rootLabelFr, rootLabelEn, oneDriveRoot, excluded, depth + 1, maxDepth, seenFiles, emit, token);
+                    if (depth >= maxDepth || subDir.Name.StartsWith('.') || subDir.Name.StartsWith('$') || SkippedDirs.Contains(subDir.Name)
+                        || !scope.Allows(subDir.FullName)) continue;
+                    WalkFolder(subDir.FullName, rootLabelFr, rootLabelEn, oneDriveRoots, scope, depth + 1, maxDepth, seenFiles, emit, token);
                 }
                 else if (entry is FileInfo file)
                 {
                     if (file.Length < MinimumBytes || !seenFiles.Add(file.FullName)) continue;
                     var ext = file.Extension;
                     var category = OneDriveScanner.CategorizeExtension(ext);
+                    if (category == LargeFileCategory.VirtualMachine)
+                    {
+                        // Avoid offering virtual disks held open by a running VM.
+                        using var probe = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.None);
+                    }
                     var (specialLabelFr, specialLabelEn, specialExplainFr, specialExplainEn) = InspectSpecialFile(ext, file.FullName, file.LastWriteTime);
-                    var isOneDrive = !string.IsNullOrEmpty(oneDriveRoot)
-                        && PathScope.IsWithin(file.FullName, oneDriveRoot)
-                        && ((int)file.Attributes & 0x00400000) == 0;
+                    var isOneDrive = oneDriveRoots.Any(root => PathScope.IsWithin(file.FullName, root));
 
                     emit(new LargeFileItem
                     {
@@ -173,5 +180,4 @@ public static class LargeFileScanner
             _ => (null, null, null, null),
         };
 
-    public static bool EvictOneDriveLocalCopy(string path) => OneDriveScanner.EvictLocalCopy(path);
 }

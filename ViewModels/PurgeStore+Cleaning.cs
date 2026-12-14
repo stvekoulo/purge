@@ -8,9 +8,16 @@ namespace PurgeWin.ViewModels;
 
 public sealed partial class PurgeStore
 {
-    [ObservableProperty] private CleanOutcome? _lastCleanOutcome;
-    [ObservableProperty] private bool _showCelebration;
+    [ObservableProperty] public partial CleanOutcome? LastCleanOutcome { get; set; }
+    [ObservableProperty] public partial bool ShowCelebration { get; set; }
     private bool CanClean => !IsScanning && !IsCleaning && HasActiveDrives;
+
+    internal async Task<CleanOutcome?> CleanDeletedAppAsync(string appName, IReadOnlyList<string> paths)
+    {
+        var result = await RunCleanAsync([], paths.Select(p => (appName, p)).ToList(), "deleted-app");
+        if (result?.MovedCount > 0) await ScanUninstallerAsync();
+        return result;
+    }
 
     public Task<CleanOutcome?> CleanSelectedAsync() => RunCleanAsync(CacheItems.Where(i => i.IsSelected).ToList(), [], "manual");
 
@@ -20,29 +27,29 @@ public sealed partial class PurgeStore
 
     public Task<CleanOutcome?> CleanSelectedDevAsync()
     {
-        var selected = DevItems.Where(i => i.IsSelected).ToList();
-        var worktrees = selected.Where(i => i.Section == DevSectionKind.OrphanWorktree)
-            .SelectMany(i => i.Paths).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var selected = DevItems.Where(i => i.IsSelected && i.CanSelect).ToList();
+        var reviewed = selected.SelectMany(i => i.Paths.Select(path => (path, item: i)))
+            .DistinctBy(p => p.path, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(p => p.path, p => p.item, StringComparer.OrdinalIgnoreCase);
         return RunCleanAsync([], selected.SelectMany(i => i.Paths.Select(path => (i.Title, path))).ToList(),
-            "manual", gitWorktrees: worktrees);
+            "manual", devTargets: reviewed);
     }
 
     public Task<CleanOutcome?> CleanSelectedLargeFilesAsync()
     {
-        DuplicateAndAiScanner.NormalizeDuplicateGroups(LargeFileItems);
-        var selected = LargeFileItems.Where(i => i.IsSelected).ToList();
+        var selected = LargeFileItems.Where(i => i.IsSelected && i.CanSelect).ToList();
         var duplicateKeepers = DuplicateFileVerifier.ResolveKeepers(
             LargeFileItems.Select(i => (i.FullPath, i.DuplicateGroupId, i.IsSelected)));
-        return RunCleanAsync([], selected.Select(i => (i.Name, i.FullPath)).ToList(), "manual", duplicateKeepers);
+        var models = selected.Select(i => i.Ollama).OfType<OllamaModel>().ToArray();
+        return RunCleanAsync([], selected.Select(i => (i.Name, i.FullPath)).ToList(), "manual", duplicateKeepers, models: models);
     }
 
     public Task<CleanOutcome?> CleanSelectedUninstallAsync()
     {
         var targets = new List<(string, string)>();
-        if (UninstallSubTab == UninstallerSubTab.InstalledApps)
-            targets.AddRange(InstalledApps.Where(i => i.IsSelected).SelectMany(i => i.Leftovers
-                .Where(l => l.IsExactMatch).Select(l => (i.DisplayName, l.Path))));
-        else if (UninstallSubTab == UninstallerSubTab.Leftovers)
+        // Installed apps require the separate per-folder review dialog.
+        if (UninstallSubTab == UninstallerSubTab.InstalledApps) return Task.FromResult<CleanOutcome?>(null);
+        if (UninstallSubTab == UninstallerSubTab.Leftovers)
             targets.AddRange(OrphanLeftovers.Where(i => i.IsSelected).Select(i => (i.FolderName, i.FullPath)));
         else targets.AddRange(CliTools.Where(i => i.IsSelected).Select(i => (i.Name, i.Path)));
         return RunCleanAsync([], targets, "manual");
@@ -50,9 +57,10 @@ public sealed partial class PurgeStore
 
     private async Task<CleanOutcome?> RunCleanAsync(List<CacheItem> caches, List<(string Title, string Path)> paths,
         string trigger, IReadOnlyDictionary<string, string>? duplicateKeepers = null,
-        IReadOnlySet<string>? gitWorktrees = null)
+        IReadOnlyDictionary<string, DevItem>? devTargets = null, OllamaModel[]? models = null)
     {
         if (!CanClean || caches.Count + paths.Count == 0) return null;
+        EnsureScanContext();
         var scope = CreateScope();
         var context = _scopeSession.Current;
         var selectedLargePaths = LargeFileItems.Where(i => i.IsSelected)
@@ -64,11 +72,18 @@ public sealed partial class PurgeStore
         try
         {
             var cached = caches.Count == 0 ? new CleanOutcome(0, 0, [], []) : await FileDeleter.CleanAsync(caches, progress, scope);
-            var direct = paths.Count == 0 ? new CleanOutcome(0, 0, [], [])
-                : await FileDeleter.CleanPathsAsync(paths, progress, scope, duplicateKeepers, gitWorktrees);
+            var ordinary = paths.Where(p => models == null || !models.Any(m => m.Manifest == p.Path)).ToList();
+            var direct = ordinary.Count == 0 ? new CleanOutcome(0, 0, [], [])
+                : await FileDeleter.CleanPathsAsync(ordinary, progress, scope, duplicateKeepers, devTargets);
             outcome = new(cached.FreedBytes + direct.FreedBytes, cached.MovedCount + direct.MovedCount,
                 cached.MovedPaths.Concat(direct.MovedPaths).ToList(), cached.Failures.Concat(direct.Failures).ToList());
-            if (Settings.EmptyRecycleBinAfterCleaning && outcome.MovedCount > 0)
+            if (models is { Length: > 0 } && _scopeSession.IsCurrent(context))
+            {
+                var cleaned = await Task.Run(() => FileDeleter.CleanOllama(models, scope, progress));
+                outcome = new(outcome.FreedBytes + cleaned.FreedBytes, outcome.MovedCount + cleaned.MovedCount,
+                    outcome.MovedPaths.Concat(cleaned.MovedPaths).ToList(), outcome.Failures.Concat(cleaned.Failures).ToList());
+            }
+            if (trigger != "deleted-app" && Settings.EmptyRecycleBinAfterCleaning && outcome.MovedCount > 0)
             {
                 outcome = outcome with { RecycleBinEmptyRequested = true };
                 CleaningLabel = Loc.T("Vidage automatique de la Corbeille…", "Emptying Recycle Bin automatically…");
@@ -83,6 +98,8 @@ public sealed partial class PurgeStore
                 RefreshDisk();
             }
             RecordOutcome(outcome, trigger);
+            if (!_scopeSession.IsCurrent(context)) return outcome;
+            _scopeCache.Clear();
             ClearSelections();
             // Keep failed large-file selections available for an explicit retry.
             var movedPaths = outcome.MovedPaths.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -94,11 +111,13 @@ public sealed partial class PurgeStore
         if (_scopeSession.IsCurrent(context))
         {
             if (caches.Count > 0) await ScanAppCachesAsync();
+            if (models is { Length: > 0 } && _scopeSession.IsCurrent(context)) await ScanLargeFilesAsync();
             if (paths.Count > 0)
             {
                 if (DevItems.Any(d => d.Paths.Any(dp => paths.Any(p => string.Equals(p.Path, dp, StringComparison.OrdinalIgnoreCase)))))
                     await ScanDevToolsAsync();
 
+                if (!_scopeSession.IsCurrent(context)) return outcome;
                 // An attempted move is not a successful one. Failed files must
                 // remain in the current view until a later scan or retry.
                 var removed = outcome.MovedPaths.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -139,28 +158,16 @@ public sealed partial class PurgeStore
         catch (Exception ex) { App.LogCrash("Launch uninstaller", ex); return false; }
     }
 
-    public bool EvictOneDriveFile(LargeFileItem item)
-    {
-        if (!CanClean || !item.IsOneDriveSynced || !CreateScope().CanDelete(item.FullPath)) return false;
-        var ok = LargeFileScanner.EvictOneDriveLocalCopy(item.FullPath);
-        if (ok)
-        {
-            // attrib +U -P requests dehydration; it does not prove that
-            // Windows has already freed the local bytes. Keep the entry in
-            // the result list until the next scan confirms its cloud state.
-            RefreshDisk(); NotifyTotals();
-        }
-        return ok;
-    }
+    public string LastCleanTrigger { get; private set; } = "";
 
     public void RecordOutcome(CleanOutcome outcome, string trigger)
     {
-        History.Entries.Insert(0, new() { Date = DateTime.Now, Trigger = trigger, FreedBytes = outcome.FreedBytes,
+        AppData.AppendHistory(History, new() { Date = DateTime.Now, Trigger = trigger, FreedBytes = outcome.FreedBytes,
             RecycleBinEmptied = outcome.RecycleBinEmptied,
             RecycleBinEmptyRequested = outcome.RecycleBinEmptyRequested,
             ItemCount = outcome.MovedCount, Moved = outcome.MovedPaths.ToList(),
             Skipped = outcome.Failures.Select(f => $"{f.Path}: {f.Reason}").ToList() });
-        AppData.Save("history.json", History);
+        LastCleanTrigger = trigger;
         LastCleanOutcome = outcome;
         if (outcome.FreedBytes > 0 || outcome.MovedCount > 0 || outcome.Failures.Count > 0) ShowCelebration = true;
         RefreshDisk();

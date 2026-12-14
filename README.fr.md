@@ -128,7 +128,7 @@ dotnet run --project PurgeWin.csproj -p:Platform=x64
 | Paramètre | Description |
 | :--- | :--- |
 | *(aucun)* | Lance l'interface graphique native WinUI 3 complète. |
-| `--scheduled-clean` | Mode silencieux en arrière-plan (Planificateur de tâches Windows) : nettoie uniquement les caches de niveau `Safe` vers la Corbeille. |
+| `--scheduled-clean` | Le Planificateur de tâches envoie uniquement un rappel. À votre retour dans Purge, confirmez le premier nettoyage et tout changement de périmètre. Les nettoyages approuvés suivants se déroulent au premier plan et ne vident jamais la Corbeille. |
 | `--selftest` | Exécute une passe d'auto-vérification complète de tous les scanners, onglets, thèmes et langues, puis quitte avec le code `0`. |
 
 ---

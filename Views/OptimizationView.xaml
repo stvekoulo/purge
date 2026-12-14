@@ -24,33 +24,34 @@
                 <TextBlock x:Name="SubtitleText" Style="{StaticResource CalloutText}" Foreground="{ThemeResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <c:PurgeButton x:Name="ScanBtn" Content="Analyser" Variant="Secondary" Click="OnScanClick"/>
-                <c:PurgeButton x:Name="RunMaintenanceBtn" Content="Exécuter la maintenance" Variant="Primary" Click="OnRunSelectedMaintenanceClick"/>
+                <c:PurgeButton x:Name="ScanBtn" Glyph="&#xE72C;" Content="Analyser" Variant="Secondary" Click="OnScanClick"/>
+                <c:PurgeButton x:Name="RunMaintenanceBtn" Glyph="&#xE768;" Visibility="Collapsed" Content="Exécuter la maintenance" Variant="Primary" Click="OnRunSelectedMaintenanceClick"/>
             </StackPanel>
         </Grid>
 
         <!-- Sub-tabs -->
         <Grid Grid.Row="1" Padding="28,0,28,10">
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <c:PurgeButton x:Name="TabStartupBtn" Content="Applications au démarrage" Size="Compact" Variant="Secondary" Click="OnTabStartupClick"/>
-                <c:PurgeButton x:Name="TabMaintenanceBtn" Content="Maintenance système" Size="Compact" Variant="Ghost" Click="OnTabMaintenanceClick"/>
+                <c:PurgeButton x:Name="TabStartupBtn" Glyph="&#xEC4A;" Content="Applications au démarrage" Size="Compact" Variant="Secondary" Click="OnTabStartupClick"/>
+                <c:PurgeButton x:Name="TabMaintenanceBtn" Glyph="&#xE90F;" Content="Maintenance système" Size="Compact" Variant="Ghost" Click="OnTabMaintenanceClick"/>
             </StackPanel>
         </Grid>
 
         <!-- Toolbar -->
-        <Grid Grid.Row="2" Padding="28,8,28,10" BorderBrush="{ThemeResource Hairline}" BorderThickness="0,1,0,1" ColumnSpacing="12">
+        <Grid Grid.Row="2" Padding="28,0,28,12" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="ToolbarHint" Style="{StaticResource PurgeCaption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            <TextBox Grid.Column="1" x:Name="SearchBox" PlaceholderText="Rechercher..." TextChanged="OnSearchChanged" FontSize="12" CornerRadius="8" Width="220"/>
+            <TextBlock x:Name="ToolbarHint" Style="{StaticResource PurgeCaption}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <CheckBox x:Name="SelectTasks" Grid.Column="1" Click="OnSelectTasks" MinWidth="0" FontSize="13" Visibility="Collapsed"/>
+            <TextBox Grid.Column="1" x:Name="SearchBox" PlaceholderText="Rechercher..." TextChanged="OnSearchChanged" FontSize="12" CornerRadius="16" Width="220"/>
         </Grid>
 
         <!-- Content -->
         <Grid Grid.Row="3">
             <!-- 1. Startup Apps List -->
-            <ListView x:Name="StartupListView" SelectionMode="None" Padding="28,14,28,24">
+            <ListView x:Name="StartupListView" SelectionMode="None" Padding="28,0,28,24">
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -60,41 +61,34 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="m:StartupAppItem">
-                        <Border Background="{ThemeResource SurfaceElevated}" BorderBrush="{ThemeResource Hairline}" BorderThickness="1" CornerRadius="12" Padding="16,12" PointerEntered="OnRowPointerEntered" PointerExited="OnRowPointerExited">
-                            <Grid ColumnSpacing="14">
+                        <Border Background="{ThemeResource FillSecondary}" BorderBrush="{ThemeResource Hairline}" BorderThickness="0" CornerRadius="14" Padding="14,11" PointerEntered="OnRowPointerEntered" PointerExited="OnRowPointerExited">
+                            <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Border Width="38" Height="38" CornerRadius="9" Background="{ThemeResource FillSecondary}" VerticalAlignment="Center">
+                                <Border Width="28" Height="28" CornerRadius="7" Background="{ThemeResource FillSecondary}" VerticalAlignment="Center">
                                     <Grid>
-                                        <Image Source="{x:Bind IconSource}" Width="30" Height="30" Visibility="{x:Bind IconVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Image Source="{x:Bind IconSource}" Width="24" Height="24" Visibility="{x:Bind IconVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         <FontIcon Glyph="&#xEC4A;" FontSize="16" Foreground="{ThemeResource TextSecondary}" Visibility="{x:Bind FallbackIconVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
 
                                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{x:Bind DisplayName}" Style="{StaticResource RowTitleText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="340" VerticalAlignment="Center"/>
-                                        <Border Grid.Column="1" CornerRadius="6" Padding="7,2" Background="{x:Bind StatusBgBrush, Mode=OneWay}" VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind StatusBadgeText, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{x:Bind StatusFgBrush, Mode=OneWay}"/>
-                                        </Border>
-                                    </Grid>
-                                    <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{x:Bind DisplayName}" Style="{StaticResource RowTitleText}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock ToolTipService.ToolTip="{x:Bind Subtitle, Mode=OneWay}" Text="{x:Bind Subtitle, Mode=OneWay}" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <Button Tag="{x:Bind ExecutablePath}" Click="OnRevealClick" Background="Transparent" BorderThickness="0" Padding="6" ToolTipService.ToolTip="Afficher dans l'Explorateur">
+                                    <Border CornerRadius="4" Padding="7,2" Background="{x:Bind StatusBgBrush, Mode=OneWay}" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind StatusBadgeText, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="{x:Bind StatusFgBrush, Mode=OneWay}"/>
+                                    </Border>
+                                    <Button Tag="{x:Bind ExecutablePath}" Click="OnRevealClick" Background="Transparent" BorderThickness="0" Padding="6" Loaded="OnRevealLoaded">
                                         <FontIcon Glyph="&#xE8DA;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
-                                    <ToggleSwitch IsOn="{x:Bind IsEnabled, Mode=OneWay}" IsEnabled="{x:Bind CanToggle}" Toggled="OnStartupItemToggled" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind ToggleTooltip, Mode=OneWay}"/>
+                                    <ToggleSwitch AutomationProperties.Name="{x:Bind DisplayName}" IsOn="{x:Bind IsEnabled, Mode=OneWay}" IsEnabled="{x:Bind CanToggle}" Toggled="OnStartupItemToggled" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind ToggleTooltip, Mode=OneWay}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -103,7 +97,7 @@
             </ListView>
 
             <!-- 2. System Maintenance Tasks -->
-            <ListView x:Name="MaintenanceListView" SelectionMode="None" Padding="28,14,28,24" Visibility="Collapsed">
+            <ListView x:Name="MaintenanceListView" SelectionMode="None" Padding="28,0,28,24" Visibility="Collapsed">
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -113,8 +107,8 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="m:MaintenanceTaskItem">
-                        <Border Background="{ThemeResource SurfaceElevated}" BorderBrush="{ThemeResource Hairline}" BorderThickness="1" CornerRadius="12" Padding="16,14" PointerEntered="OnRowPointerEntered" PointerExited="OnRowPointerExited">
-                            <Grid ColumnSpacing="14">
+                        <Border Background="{ThemeResource FillSecondary}" BorderBrush="{ThemeResource Hairline}" BorderThickness="0" CornerRadius="14" Padding="14,12" PointerEntered="OnRowPointerEntered" PointerExited="OnRowPointerExited">
+                            <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -122,9 +116,9 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
+                                <CheckBox AutomationProperties.Name="{x:Bind Title, Mode=OneWay}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
 
-                                <Border Grid.Column="1" Width="38" Height="38" CornerRadius="9" Background="{x:Bind IconBgBrush, Mode=OneWay}" VerticalAlignment="Center">
+                                <Border Grid.Column="1" Width="28" Height="28" CornerRadius="7" Background="{x:Bind IconBgBrush, Mode=OneWay}" VerticalAlignment="Center">
                                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{x:Bind IconFgBrush, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
 
@@ -149,7 +143,7 @@
             <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Visibility="Collapsed">
                 <FontIcon Glyph="&#xEC4A;" FontSize="42" Foreground="{ThemeResource TextTertiary}" HorizontalAlignment="Center"/>
                 <TextBlock x:Name="EmptyTitle" Style="{StaticResource PurgeSection}" HorizontalAlignment="Center" Foreground="{ThemeResource TextSecondary}"/>
-                <TextBlock x:Name="EmptySubtitle" Style="{StaticResource PurgeCaption}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="EmptySubtitle" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center" Style="{StaticResource PurgeCaption}" HorizontalAlignment="Center"/>
             </StackPanel>
         </Grid>
     </Grid>

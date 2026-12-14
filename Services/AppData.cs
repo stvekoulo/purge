@@ -46,6 +46,26 @@ public static class AppData
         }
     }
 
+    // Manual and scheduled cleanups run in different processes. Merge with
+    // the current file before appending, not the snapshot from application start.
+    public static void AppendHistory(HistoryLog history, HistoryEntry entry)
+    {
+        using var gate = new Mutex(false, @"Local\PurgeWin_History");
+        try { if (!gate.WaitOne(TimeSpan.FromSeconds(5))) return; }
+        catch (AbandonedMutexException) { }
+        try
+        {
+            var current = Load<HistoryLog>("history.json");
+            current.Entries ??= [];
+            current.Archive ??= [];
+            current.Entries.Insert(0, entry);
+            Save("history.json", current);
+            history.Entries = current.Entries;
+            history.Archive = current.Archive;
+        }
+        finally { gate.ReleaseMutex(); }
+    }
+
     public static void Save<T>(string name, T value)
     {
         lock (IoLock)
@@ -56,9 +76,16 @@ public static class AppData
                 if (value is HistoryLog log)
                 {
                     if (log.Entries.Count > MaxHistoryEntries)
+                    {
+                        foreach (var old in log.Entries.Skip(MaxHistoryEntries))
+                            log.Archive.Add(CleanupSummary.From(old));
                         log.Entries.RemoveRange(MaxHistoryEntries, log.Entries.Count - MaxHistoryEntries);
+                    }
                     foreach (var entry in log.Entries)
                     {
+                        entry.Moved ??= [];
+                        entry.Skipped ??= [];
+                        entry.SkippedCount = Math.Max(entry.SkippedCount, entry.Skipped.Count);
                         if (entry.Moved.Count > MaxPathsPerHistoryEntry)
                             entry.Moved.RemoveRange(MaxPathsPerHistoryEntry, entry.Moved.Count - MaxPathsPerHistoryEntry);
                         if (entry.Skipped.Count > MaxPathsPerHistoryEntry)
@@ -88,8 +115,14 @@ public sealed class AppSettings
     public string SelectedDrive { get; set; } = DriveVolumeItem.AllDrivesKey;
     public List<string> ExcludedPaths { get; set; } = [];
     public List<string> CustomProjectRoots { get; set; } = [];
-    /// "off", "weekly", "monthly", "quarterly"
+    public List<string> CustomLargeFileRoots { get; set; } = [];
+    public bool ReviewDeletedApps { get; set; }
+    public string ScheduledPlanId { get; set; } = "";
+    /// "off", "weekly", "monthly", "quarterly", "custom"
     public string ScheduledFrequency { get; set; } = "off";
+    public int CustomIntervalAmount { get; set; } = 2;
+    public string CustomIntervalUnit { get; set; } = "week";
+    public DateOnly CustomIntervalStart { get; set; }
     /// Minimum days untouched for project build folders (0 = all, 30, 90, 180, 365).
     public int StaleProjectDays { get; set; } = 0;
     public bool AutoCheckUpdates { get; set; } = true;
@@ -104,10 +137,12 @@ public sealed class HistoryEntry
     public string Trigger { get; set; } = "manual"; // manual | safe | scheduled
     public long FreedBytes { get; set; }
     public int ItemCount { get; set; }
+    public string? Destination { get; set; }
     public bool RecycleBinEmptied { get; set; }
     public bool RecycleBinEmptyRequested { get; set; }
     public List<string> Moved { get; set; } = [];
     public List<string> Skipped { get; set; } = [];
+    public int SkippedCount { get; set; }
 
     [JsonIgnore]
     public string DateText => Loc.IsEn
@@ -128,8 +163,15 @@ public sealed class HistoryEntry
                 "scheduled" => Loc.T("Nettoyage planifié", "Scheduled clean"),
                 "uninstall" => Loc.T("Désinstallation & nettoyage", "Uninstall & clean"),
                 "optimization" => Loc.T("Maintenance système", "System maintenance"),
+                "transfer" => Loc.T("Transfert vers un autre disque", "Move to another drive"),
                 _ => Loc.T("Nettoyage manuel", "Manual clean")
             };
+            if (Trigger == "deleted-app") return Loc.T($"{ItemCount} dossiers résiduels envoyés à la Corbeille", $"{ItemCount} leftover folders recycled");
+            if (Trigger == "optimization") return mode;
+            if (Trigger == "uninstall") return Loc.T($"{ItemCount} éléments traités · {mode}", $"{ItemCount} items processed · {mode}");
+            if (ItemCount == 0 && Skipped is { Count: > 0 })
+                return Loc.T($"Aucun déplacement · {mode}", $"Nothing moved · {mode}");
+            if (Trigger == "transfer") return Loc.T($"{ItemCount} copies vérifiées · {mode}", $"{ItemCount} verified copies · {mode}");
             if (RecycleBinEmptied) return Loc.T($"{ItemCount} éléments nettoyés · Corbeille vidée définitivement · {mode}",
                 $"{ItemCount} items cleaned · Recycle Bin permanently emptied · {mode}");
             if (RecycleBinEmptyRequested) return Loc.T($"{ItemCount} éléments nettoyés · Vidage partiel de la Corbeille · {mode}",
@@ -144,4 +186,16 @@ public sealed class HistoryEntry
 public sealed class HistoryLog
 {
     public List<HistoryEntry> Entries { get; set; } = [];
+    // Retain the figures for the annual recap without keeping older paths.
+    public List<CleanupSummary> Archive { get; set; } = [];
+
+    [JsonIgnore]
+    public IEnumerable<CleanupSummary> Summaries =>
+        Entries.Select(CleanupSummary.From).Concat(Archive ?? []);
+}
+
+public sealed record CleanupSummary(DateTime Date, string Trigger, int Count, long Bytes)
+{
+    internal static CleanupSummary From(HistoryEntry entry) =>
+        new(entry.Date, entry.Trigger, entry.ItemCount, entry.FreedBytes);
 }

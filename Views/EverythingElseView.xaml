@@ -12,11 +12,11 @@
           <TextBlock x:Name="PageTitle" Text="Explorer l'espace disque" Style="{StaticResource PageTitleText}" TextWrapping="Wrap"/>
           <TextBlock x:Name="PageSubtitle" Style="{StaticResource CalloutText}" Foreground="{ThemeResource TextSecondary}" TextWrapping="Wrap"/>
         </StackPanel>
-        <c:PurgeButton x:Name="RefreshBtn" Grid.Column="2" Content="Actualiser" Size="Compact" Click="OnRefreshClick"/>
+        <c:PurgeButton x:Name="RefreshBtn" Glyph="&#xE72C;" Grid.Column="2" Content="Actualiser" Size="Compact" Click="OnRefreshClick"/>
       </Grid>
       <Grid ColumnSpacing="8">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Button x:Name="ParentBtn" Content="←" Click="OnParentClick" AutomationProperties.Name="Revenir au dossier précédent"
+        <Button x:Name="ParentBtn" CornerRadius="16" Content="←" Click="OnParentClick" AutomationProperties.Name="Revenir au dossier précédent"
                 ToolTipService.ToolTip="Dossier parent"/>
         <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled"
                       VerticalScrollBarVisibility="Disabled" VerticalScrollMode="Disabled">
@@ -36,7 +36,7 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Button x:Name="BucketCard1" Click="OnBucketClick" Tag="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10">
+        <Button x:Name="BucketCard1" Click="OnBucketClick" Tag="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="14">
           <StackPanel Spacing="5">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <Border Width="10" Height="10" CornerRadius="3" Background="{ThemeResource ManagedInApps}"/>
@@ -45,7 +45,7 @@
             <TextBlock x:Name="Bucket1Size" FontSize="18" FontWeight="SemiBold" FontFamily="{StaticResource Numbers}" Foreground="{ThemeResource TextPrimary}"/>
           </StackPanel>
         </Button>
-        <Button x:Name="BucketCard2" Grid.Column="1" Click="OnBucketClick" Tag="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10">
+        <Button x:Name="BucketCard2" Grid.Column="1" Click="OnBucketClick" Tag="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="14">
           <StackPanel Spacing="5">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <Border Width="10" Height="10" CornerRadius="3" Background="{ThemeResource YourFiles}"/>
@@ -54,7 +54,7 @@
             <TextBlock x:Name="Bucket2Size" FontSize="18" FontWeight="SemiBold" FontFamily="{StaticResource Numbers}" Foreground="{ThemeResource TextPrimary}"/>
           </StackPanel>
         </Button>
-        <Button x:Name="BucketCard3" Grid.Column="2" Click="OnBucketClick" Tag="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10">
+        <Button x:Name="BucketCard3" Grid.Column="2" Click="OnBucketClick" Tag="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="14">
           <StackPanel Spacing="5">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <Border Width="10" Height="10" CornerRadius="3" Background="{ThemeResource LeftAlone}"/>
@@ -63,7 +63,7 @@
             <TextBlock x:Name="Bucket3Size" FontSize="18" FontWeight="SemiBold" FontFamily="{StaticResource Numbers}" Foreground="{ThemeResource TextPrimary}"/>
           </StackPanel>
         </Button>
-        <Button x:Name="BucketCard4" Grid.Column="3" Click="OnBucketClick" Tag="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10">
+        <Button x:Name="BucketCard4" Grid.Column="3" Click="OnBucketClick" Tag="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="14">
           <StackPanel Spacing="5">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <Border Width="10" Height="10" CornerRadius="3" Background="{ThemeResource ManagedByWindows}"/>
@@ -75,11 +75,11 @@
       </Grid>
       <Grid ColumnSpacing="10">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <TextBox x:Name="FolderSearch" PlaceholderText="Rechercher un dossier ou un chemin" TextChanged="OnSearchChanged"/>
-        <ComboBox x:Name="BucketPicker" Grid.Column="1" MinWidth="160" SelectionChanged="OnBucketChanged" AutomationProperties.Name="Catégorie de dossiers"/>
+        <TextBox x:Name="FolderSearch" CornerRadius="16" PlaceholderText="Rechercher un dossier ou un chemin" TextChanged="OnSearchChanged"/>
+        <ComboBox x:Name="BucketPicker" CornerRadius="16" Grid.Column="1" MinWidth="160" SelectionChanged="OnBucketChanged" AutomationProperties.Name="Catégorie de dossiers"/>
       </Grid>
       <Border x:Name="MapCard" Style="{StaticResource PurgeCard}" Padding="8" PointerWheelChanged="OnTreemapPointerWheelChanged">
-        <Canvas x:Name="TreemapCanvas" Height="380" SizeChanged="OnCanvasSizeChanged" PointerWheelChanged="OnTreemapPointerWheelChanged"/>
+        <Canvas x:Name="TreemapCanvas" Height="320" SizeChanged="OnCanvasSizeChanged" PointerWheelChanged="OnTreemapPointerWheelChanged"/>
       </Border>
       <Border x:Name="Inspector" Style="{StaticResource PurgeCard}" Padding="14">
         <StackPanel Spacing="6">

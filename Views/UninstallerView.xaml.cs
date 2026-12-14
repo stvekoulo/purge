@@ -22,9 +22,6 @@ public sealed partial class UninstallerView : UserControl
         LeftoversListView.ItemsSource = Store.FilteredOrphanLeftovers;
         CliListView.ItemsSource = Store.FilteredCliTools;
         Store.PropertyChanged += (_, _) => SyncUi();
-        Store.FilteredInstalledApps.CollectionChanged += (_, _) => SyncUi();
-        Store.FilteredOrphanLeftovers.CollectionChanged += (_, _) => SyncUi();
-        Store.FilteredCliTools.CollectionChanged += (_, _) => SyncUi();
         Loc.LanguageChanged += SyncUi;
         ThemeBrushes.ThemeChanged += SyncUi;
         SyncUi();
@@ -53,8 +50,8 @@ public sealed partial class UninstallerView : UserControl
         {
             CleanSelectedBtn.Content = Store.SelectedUninstallCount > 0
                 ? Store.UninstallSubTab == UninstallerSubTab.InstalledApps
-                    ? Loc.T($"Désinstaller et nettoyer ({Store.SelectedUninstallCount}) · {ByteFormatter.Format(Store.SelectedUninstallBytes)}",
-                            $"Uninstall & clean ({Store.SelectedUninstallCount}) · {ByteFormatter.Format(Store.SelectedUninstallBytes)}")
+                    ? Loc.T($"Désinstaller ({Store.SelectedUninstallCount})",
+                            $"Uninstall ({Store.SelectedUninstallCount})")
                     : Loc.T($"Nettoyer ({ByteFormatter.Format(Store.SelectedUninstallBytes)})", $"Clean ({ByteFormatter.Format(Store.SelectedUninstallBytes)})")
                 : Store.UninstallSubTab == UninstallerSubTab.InstalledApps
                     ? Loc.T("Désinstaller la sélection", "Uninstall Selected")
@@ -69,14 +66,14 @@ public sealed partial class UninstallerView : UserControl
         TabLeftoversBtn.Content = $"{Loc.T("Restes possibles", "Possible Leftovers")} ({Store.OrphanLeftovers.Count})";
         TabCliBtn.Content = $"{Loc.T("Outils CLI", "CLI Tools")} ({Store.CliTools.Count})";
 
-        TabAppsBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.InstalledApps ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Ghost;
-        TabLeftoversBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.Leftovers ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Ghost;
-        TabCliBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.CliTools ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Ghost;
+        TabAppsBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.InstalledApps ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
+        TabLeftoversBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.Leftovers ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
+        TabCliBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.CliTools ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
 
         SearchBox.PlaceholderText = Loc.T("Rechercher...", "Search...");
         SelectionSummary.Text = Store.SelectedUninstallSummaryText;
-        SortLargestItem.Content = Loc.T("Taille (décroissante)", "Size (largest first)");
-        SortSmallestItem.Content = Loc.T("Taille (croissante)", "Size (smallest first)");
+        SortLargestItem.Content = Loc.T("Plus gros", "Largest");
+        SortSmallestItem.Content = Loc.T("Plus petits", "Smallest");
         SortNameAZItem.Content = Loc.T("Nom (A à Z)", "Name (A to Z)");
         ToolTipService.SetToolTip(ViewGridBtn, Loc.T("Affichage en grille", "Grid view"));
         ToolTipService.SetToolTip(ViewListBtn, Loc.T("Affichage en liste", "List view"));
@@ -134,15 +131,14 @@ public sealed partial class UninstallerView : UserControl
             return;
         }
 
-        var candidates = Store.UninstallSubTab switch
+        IEnumerable<DeletionConfirmDialog.Candidate> Candidates() => Store.UninstallSubTab switch
         {
             UninstallerSubTab.Leftovers => Store.OrphanLeftovers.Where(o => o.IsSelected)
                 .Select(o => new DeletionConfirmDialog.Candidate(o.FolderName, o.FullPath, o.Bytes, SafetyLevel.Medium)).ToList(),
             _ => Store.CliTools.Where(c => c.IsSelected)
                 .Select(c => new DeletionConfirmDialog.Candidate(c.Name, c.Path, c.Bytes, SafetyLevel.Medium)).ToList(),
         };
-        if (candidates.Count == 0) return;
-        if (await DeletionConfirmDialog.ConfirmAsync(XamlRoot, candidates))
+        if (await DeletionConfirmDialog.ConfirmAsync(XamlRoot, Candidates))
             await Store.CleanSelectedUninstallAsync();
     }
 
@@ -164,7 +160,7 @@ public sealed partial class UninstallerView : UserControl
 
     private void OnAppGridItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is InstalledAppItem app)
+        if (e.ClickedItem is InstalledAppItem { CanUninstall: true } app)
         {
             app.IsSelected = !app.IsSelected;
             Store.NotifyUninstallSelection();

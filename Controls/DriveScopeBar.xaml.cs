@@ -25,7 +25,7 @@ public sealed partial class DriveScopeBar : UserControl
     {
         if (e.PropertyName is nameof(PurgeStore.ScopeStatus) or nameof(PurgeStore.ScopeTitle)
             or nameof(PurgeStore.DriveCatalogVersion) or nameof(PurgeStore.IsCleaning)
-            or nameof(PurgeStore.IsScanning) or nameof(PurgeStore.SelectedTab))
+            or nameof(PurgeStore.IsScanning) or nameof(PurgeStore.CleaningLabel) or nameof(PurgeStore.SelectedTab))
         {
             if (DispatcherQueue is { } q)
             {
@@ -40,7 +40,9 @@ public sealed partial class DriveScopeBar : UserControl
         _syncing = true;
         try
         {
-            Visibility = Store.SelectedTab is AppTab.Overview or AppTab.About or AppTab.Settings ? Visibility.Collapsed : Visibility.Visible;
+            Visibility = Store.SelectedTab is AppTab.About or AppTab.Settings ? Visibility.Collapsed : Visibility.Visible;
+            ScopeStatus.Visibility = Store.IsScanning || Store.IsCleaning || !Store.HasActiveDrives || Store.ScanError.Length > 0
+                ? Visibility.Visible : Visibility.Collapsed;
             if (_catalog != Store.DriveCatalogVersion)
             {
                 DrivePicker.ItemsSource = Store.Drives.ToArray();
@@ -50,7 +52,7 @@ public sealed partial class DriveScopeBar : UserControl
             DrivePicker.IsEnabled = !Store.IsCleaning;
             RefreshButton.IsEnabled = !Store.IsCleaning && !Store.IsScanning;
             ScopeLabel.Text = Loc.T("Afficher", "Show");
-            ScopeStatus.Text = Store.ScopeStatus;
+            ScopeStatus.Text = Store.IsCleaning ? Store.CleaningLabel : Store.ScopeStatus;
             StopButton.Content = Loc.T("Arrêter", "Stop");
             StopButton.Visibility = Store.IsScanning ? Visibility.Visible : Visibility.Collapsed;
             ScanRing.Visibility = Store.IsScanning ? Visibility.Visible : Visibility.Collapsed;

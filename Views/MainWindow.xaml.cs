@@ -32,6 +32,7 @@ public sealed partial class MainWindow : Window
         var store = PurgeStore.Shared;
         store.Attach(DispatcherQueue);
         InitializeComponent();
+        RootGrid.PreviewKeyDown += OnScanListKey;
         ConfigureWindow();
 
         store.RefreshDisk();
@@ -71,8 +72,28 @@ public sealed partial class MainWindow : Window
         else if (isScreenshots)
             _ = ScreenshotCapturer.RunAsync(this);
         else
+        {
+            Activated += OnScheduleActivation;
+            ConfigureDeletedApps();
             _ = store.ScanEverythingAsync();
+        }
 #endif
+    }
+
+    private void SyncRecap()
+    {
+        var history = PurgeStore.Shared.History;
+        int? year = YearRecap.PromotedYear(history, DateTime.Now);
+        RecapButton.Visibility = year.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        RecapLabel.Text = $"{year}.zip";
+        ToolTipService.SetToolTip(RecapButton, Loc.T("Ouvrir le bilan annuel", "Open annual recap"));
+    }
+
+    private async void OnOpenRecap(object sender, RoutedEventArgs e)
+    {
+        var history = PurgeStore.Shared.History;
+        if (YearRecap.PromotedYear(history, DateTime.Now) is { } year)
+            await YearRecap.ShowAsync(RootGrid.XamlRoot, history, year);
     }
 
     private void ConfigureWindow()
@@ -107,14 +128,16 @@ public sealed partial class MainWindow : Window
                 presenter.PreferredMinimumWidth = 860;
                 presenter.PreferredMinimumHeight = 560;
             }
-            appWindow.Resize(new Windows.Graphics.SizeInt32(1040, 720));
+
             var displayArea = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Primary);
             if (displayArea is not null)
             {
-                var pos = appWindow.Position;
-                pos.X = (displayArea.WorkArea.Width - 1040) / 2;
-                pos.Y = (displayArea.WorkArea.Height - 720) / 2;
-                appWindow.Move(pos);
+                var area = displayArea.WorkArea;
+                var scale = Math.Max(1, RootGrid.XamlRoot?.RasterizationScale ?? 1);
+                int width = Math.Min(area.Width, (int)(1200 * scale));
+                int height = Math.Min(area.Height, (int)(857 * scale));
+                appWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+                    area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height));
             }
         }
     }
@@ -148,6 +171,7 @@ public sealed partial class MainWindow : Window
 
     private void SyncSidebarTexts()
     {
+        SyncRecap();
         TxtLangBadge.Text = Loc.IsEn ? "EN" : "FR";
         ToolTipService.SetToolTip(BtnThemeToggle, Loc.T("Changer le thème clair ou sombre", "Switch between light and dark themes"));
         ToolTipService.SetToolTip(BtnLangToggle, Loc.IsEn ? "Switch to French" : "Passer en anglais");
@@ -181,6 +205,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (e.PropertyName == nameof(PurgeStore.LastCleanOutcome)) SyncRecap();
         if (e.PropertyName is nameof(PurgeStore.SelectedTab) or nameof(PurgeStore.OverviewPage))
             UpdateActiveTabUI();
         else if (e.PropertyName is nameof(PurgeStore.TrashBytes) or nameof(PurgeStore.TrashItemCount))
@@ -260,6 +285,12 @@ public sealed partial class MainWindow : Window
         var activeBrush = ThemeBrushes.Get(RootGrid, "FillSecondary");
         var transparent = new SolidColorBrush(Colors.Transparent);
         btn.Background = isActive ? activeBrush : transparent;
+        if (btn.Content is Grid row)
+            foreach (var label in row.Children.OfType<TextBlock>().Where(t => Grid.GetColumn(t) == 1))
+            {
+                label.FontWeight = isActive ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Medium;
+                label.Foreground = ThemeBrushes.Get(RootGrid, isActive ? "TextPrimary" : "TextSecondary");
+            }
     }
 
     private void BtnThemeToggle_Click(object sender, RoutedEventArgs e)

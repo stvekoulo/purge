@@ -18,7 +18,7 @@ public sealed partial class OnboardingOverlay : UserControl
         Store.PropertyChanged += (_, e) =>
         {
             if (Visibility == Visibility.Visible && e.PropertyName is nameof(PurgeStore.TotalReclaimableBytes)
-                or nameof(PurgeStore.SafeBytes) or nameof(PurgeStore.SafeCount))
+                or nameof(PurgeStore.SafeBytes) or nameof(PurgeStore.SafeCount) or nameof(PurgeStore.IsScanning) or nameof(PurgeStore.IsCleaning))
             {
                 SafeDispatch(SyncResults);
             }
@@ -51,15 +51,14 @@ public sealed partial class OnboardingOverlay : UserControl
             "Declutter your drives safely and transparently.");
         TxtPillar1Title.Text = Loc.T("✓ Corbeille Windows par défaut", "✓ Recycle Bin by default");
         TxtPillar1Sub.Text = Loc.T(
-            "Tout ce que Purge nettoie va dans la Corbeille : rien n'est effacé définitivement dans votre dos.",
-            "Everything Purge cleans goes to the Recycle Bin first: nothing is permanently deleted behind your back.");
-        TxtPillar2Title.Text = Loc.T("✓ Liste blanche vérifiée & Multi-disques", "✓ Strict Allowlist & Multi-Drive Scan");
+            "Vérifiez la sélection et le réglage du vidage automatique avant de confirmer le nettoyage.",
+            "Review your selection and the automatic emptying setting before confirming cleanup.");
+        TxtPillar2Title.Text = Loc.T("✓ Analyse locale de vos disques", "✓ Strict Allowlist & Multi-Drive Scan");
         TxtPillar2Sub.Text = Loc.T(
-            "Analyse vos disques (C:, D:, E:...) 100 % hors-ligne sans toucher à vos mots de passe ou sessions.",
-            "Scans your drives (C:, D:, E:...) 100% offline without touching your passwords or logins.");
+            "Choisissez un disque ou analysez-les tous. Vous pouvez exclure des dossiers dans les réglages.",
+            "Choose one drive or scan them all. You can exclude folders in Settings.");
         BtnStartScan.Content = Loc.T("Voir les résultats de l'analyse →", "See Scan Results →");
 
-        TxtResultsKicker.Text = Loc.T("ESPACE RÉCUPÉRABLE DÉTECTÉ", "RECLAIMABLE SPACE FOUND");
         BtnReviewFirst.Content = Loc.T("Tout examiner d'abord", "Review everything first");
         SyncResults();
     }
@@ -67,7 +66,10 @@ public sealed partial class OnboardingOverlay : UserControl
     private void SyncResults()
     {
         if (Visibility != Visibility.Visible) return;
-        long total = Store.TotalReclaimableBytes;
+        TxtResultsKicker.Text = Store.IsScanning ? Loc.T("ANALYSE EN COURS", "SCANNING")
+            : Loc.T("VOLUME ESTIMÉ DES ÉLÉMENTS REPÉRÉS", "ESTIMATED SIZE OF ITEMS FOUND");
+        BtnCleanSafeNow.IsEnabled = !Store.IsCleaning && !Store.IsScanning;
+        long total = Store.CacheBytes + Store.DevBytes + Store.LargeFileBytes + Store.LeftoverBytes;
         long safe = Store.SafeBytes;
         TxtResultsBytes.Text = ByteFormatter.Format(total > 0 ? total : safe);
 
@@ -86,12 +88,13 @@ public sealed partial class OnboardingOverlay : UserControl
             $"{ByteFormatter.Format(safe)} sûrs à nettoyer immédiatement ({Store.SafeCount} éléments)",
             $"{ByteFormatter.Format(safe)} safe to clean right now ({Store.SafeCount} items)");
         TxtReviewLine.Text = Loc.T(
-            $"Plus {ByteFormatter.Format(Math.Max(0, total - safe))} dans les projets de dev, fichiers volumineux et restes d'apps.",
-            $"Plus {ByteFormatter.Format(Math.Max(0, total - safe))} across dev projects, large files, and app leftovers.");
+            "Les catégories peuvent se recouper. Vérifiez les fichiers volumineux et les projets avant de les supprimer.",
+            "Categories may overlap. Review large files and projects before removing them.");
 
-        BtnCleanSafeNow.Content = safe > 0
-            ? Loc.T($"Envoyer {ByteFormatter.Format(safe)} à la Corbeille", $"Move {ByteFormatter.Format(safe)} to Recycle Bin")
-            : Loc.T("Continuer", "Continue");
+        BtnCleanSafeNow.Content = Store.IsScanning ? Loc.T("Analyse en cours…", "Scanning…")
+            : safe > 0
+                ? Loc.T($"Vérifier et nettoyer ({ByteFormatter.Format(safe)})", $"Review and clean ({ByteFormatter.Format(safe)})")
+                : Loc.T("Continuer", "Continue");
     }
 
     private void OnStartScanClick(object sender, RoutedEventArgs e)
@@ -103,8 +106,10 @@ public sealed partial class OnboardingOverlay : UserControl
 
     private async void OnCleanSafeNowClick(object sender, RoutedEventArgs e)
     {
+        bool clean = Store.SafeBytes > 0;
+        if (clean && !await DeletionConfirmDialog.ConfirmSafeAsync(XamlRoot)) return;
         CompleteOnboarding();
-        if (Store.SafeBytes > 0)
+        if (clean)
             await Store.CleanSafeItemsAsync();
     }
 

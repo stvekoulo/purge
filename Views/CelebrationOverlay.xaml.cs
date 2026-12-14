@@ -41,6 +41,11 @@ public sealed partial class CelebrationOverlay : UserControl
         if (store.ShowCelebration && store.LastCleanOutcome is not null)
         {
             var outcome = store.LastCleanOutcome;
+            if (store.LastCleanTrigger == "uninstall")
+                TxtSubtitle.Text = Loc.T("Désinstallation · volume estimé, dossiers traités compris",
+                    "Uninstall · estimated size including processed folders");
+            else if (store.LastCleanTrigger == "optimization")
+                TxtSubtitle.Text = Loc.T("Maintenance Windows", "Windows maintenance");
             var freed = outcome.FreedBytes;
             TxtFreedBytes.Text = ByteFormatter.Format(freed);
             var count = outcome.MovedCount;

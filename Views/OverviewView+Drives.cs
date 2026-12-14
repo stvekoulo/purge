@@ -1,64 +1,35 @@
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
-using PurgeWin.Models;
-using PurgeWin.Theme;
 using PurgeWin.Utilities;
 
 namespace PurgeWin.Views;
 
 public sealed partial class OverviewView
 {
-    private void RebuildDriveButtons()
+    private void UpdateDiskBreakdown()
     {
-        if (DrivePillsPanel == null) return;
-        DrivePillsPanel.Children.Clear();
-
-        var drives = Store.Drives.ToArray();
-        foreach (var drive in drives)
+        // Keep the volume's used/free boundary exact even with overlapping estimates.
+        long remaining = Store.DiskUsed;
+        GridLength Segment(long bytes)
         {
-            bool isActive = drive.IsAllDrives
-                ? Store.IsAllDrives
-                : (!Store.IsAllDrives && string.Equals(Store.Settings.SelectedDrive, drive.Key, StringComparison.OrdinalIgnoreCase));
-
-            string label = drive.IsAllDrives
-                ? $"{drive.DisplayTitle} ({ByteFormatter.Format(drive.FreeBytes)} {Loc.T("libres", "free")})"
-                : $"{drive.DisplayTitle} · {ByteFormatter.Format(drive.UsedBytes)} / {ByteFormatter.Format(drive.TotalBytes)}";
-
-            var textBlock = new TextBlock
-            {
-                Text = label,
-                FontSize = 12,
-                FontWeight = isActive ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
-                Foreground = ThemeBrushes.Get(isActive ? "TextPrimary" : "TextSecondary"),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
-            var pill = new Button
-            {
-                Content = textBlock,
-                Padding = new Thickness(12, 5, 12, 5),
-                CornerRadius = new CornerRadius(14),
-                Background = ThemeBrushes.Get(isActive ? "FillSecondary" : "Transparent"),
-                BorderBrush = isActive ? ThemeBrushes.Get("BorderSubtle") : new SolidColorBrush(Colors.Transparent),
-                BorderThickness = new Thickness(1),
-                IsEnabled = !Store.IsCleaning && drive.IsAvailable
-            };
-
-            AutomationProperties.SetName(pill, label);
-            ToolTipService.SetToolTip(pill, drive.IsAllDrives
-                ? Loc.T("Analyser et afficher tous les disques", "Scan and show all drives")
-                : Loc.T("Afficher uniquement ce disque dans toutes les vues", "Show only this drive in all views"));
-
-            pill.Click += (_, _) =>
-            {
-                Store.SetDrive(drive.Key);
-                RebuildDriveButtons();
-            };
-
-            DrivePillsPanel.Children.Add(pill);
+            long part = Math.Clamp(bytes, 0, remaining);
+            remaining -= part;
+            return new GridLength(part / (double)Math.Max(1, Store.DiskTotal), GridUnitType.Star);
         }
+        ColCaches.Width = Segment(Store.CacheBytes);
+        ColDev.Width = Segment(Store.DevBytes);
+        ColLarge.Width = Segment(Store.LargeFileBytes);
+        ColApps.Width = Segment(Store.InstalledAppBytes);
+        ColLeftovers.Width = Segment(Store.LeftoverBytes);
+        TxtRestOfDiskSize.Text = ByteFormatter.Format(remaining);
+        TxtRestPercent.Text = ByteFormatter.Percent(remaining, Store.DiskTotal);
+        ColRest.Width = Segment(remaining);
+        ColFree.Width = new GridLength(Store.DiskFree / (double)Math.Max(1, Store.DiskTotal), GridUnitType.Star);
+        TxtCachesPercent.Text = ByteFormatter.Percent(Store.CacheBytes, Store.DiskTotal);
+        TxtDevPercent.Text = ByteFormatter.Percent(Store.DevBytes, Store.DiskTotal);
+        TxtLargePercent.Text = ByteFormatter.Percent(Store.LargeFileBytes, Store.DiskTotal);
+        TxtUninstallPercent.Text = ByteFormatter.Percent(Store.InstalledAppBytes, Store.DiskTotal);
+        TxtLeftoverPercent.Text = ByteFormatter.Percent(Store.LeftoverBytes, Store.DiskTotal);
+        TxtDiskBarHint.Text = Loc.T("Répartition estimée · Certaines catégories peuvent se recouper.",
+            "Estimated breakdown · Some categories may overlap.");
     }
 }

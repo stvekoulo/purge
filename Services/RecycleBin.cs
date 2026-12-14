@@ -70,6 +70,14 @@ public static partial class RecycleBin
     /// Returns null on success, or a short reason.
     public static string? MoveToRecycleBin(string path)
     {
+        // Maintenance and reset also reach the shell directly. Recheck here
+        // after potentially lengthy sizing, even for prevalidated targets.
+        var full = DeletionSafetyPolicy.NormalizeTarget(path);
+        if (full is null || DeletionSafetyPolicy.IsProtected(full))
+            return DeletionSafetyPolicy.Describe(DeletionDecision.ProtectedLocation);
+        if (PathExpander.HasReparsePointAncestor(full) || PathExpander.IsReparsePoint(full))
+            return DeletionSafetyPolicy.Describe(DeletionDecision.ReparsePoint);
+        path = full;
         const ushort flags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_NOERRORUI | FOF_SILENT;
         int result;
         bool aborted;

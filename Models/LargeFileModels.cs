@@ -26,6 +26,7 @@ public enum LargeFileCategory
 /// download, or local AI model weight found by Large Files.
 public sealed partial class LargeFileItem : ObservableObject
 {
+    internal Services.OllamaModel? Ollama { get; init; }
     public required string FullPath { get; init; }
     private string _nameFr = "";
     private string _folderFr = "";
@@ -48,10 +49,10 @@ public sealed partial class LargeFileItem : ObservableObject
     public string? SpecialExplanationEn { get; init; }
     public bool IsOneDriveSynced { get; init; }
 
-    [ObservableProperty] private bool _isSelected;
-    [ObservableProperty] private string? _duplicateGroupId;
-    [ObservableProperty] private bool _isDuplicateKeeper;
-    [ObservableProperty] private int _duplicateGroupCount;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty] public partial string? DuplicateGroupId { get; set; }
+    [ObservableProperty] public partial bool IsDuplicateKeeper { get; set; }
+    [ObservableProperty] public partial int DuplicateGroupCount { get; set; }
 
     partial void OnDuplicateGroupIdChanged(string? value) => RefreshDuplicateBadge();
     partial void OnIsDuplicateKeeperChanged(bool value) => RefreshDuplicateBadge();
@@ -60,10 +61,22 @@ public sealed partial class LargeFileItem : ObservableObject
     private void RefreshDuplicateBadge()
     {
         OnPropertyChanged(nameof(IsDuplicate));
+        OnPropertyChanged(nameof(ChooseKeeperVisibility));
+        OnPropertyChanged(nameof(CanSelect));
         OnPropertyChanged(nameof(BadgeText));
         OnPropertyChanged(nameof(BadgeBgBrush));
         OnPropertyChanged(nameof(BadgeFgBrush));
     }
+
+    [ObservableProperty] public partial string? GroupHeading { get; set; }
+    partial void OnGroupHeadingChanged(string? value) => OnPropertyChanged(nameof(GroupHeadingVisibility));
+    public Visibility GroupHeadingVisibility => GroupHeading is null ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility ChooseKeeperVisibility => IsDuplicate && !IsDuplicateKeeper ? Visibility.Visible : Visibility.Collapsed;
+    public string PreviewHint => Loc.T($"Aperçu de {Name}", $"Preview {Name}");
+    public bool CanSelect => !IsDuplicateKeeper && !IsOneDriveSynced;
+    public string KeepText => Loc.T("Garder", "Keep");
+    public string RevealText => Loc.T("Afficher dans l’Explorateur", "Show in File Explorer");
+    public string LocalCopyText => Loc.T("Libérer l’espace local", "Free local space");
 
     public bool IsDuplicate => !string.IsNullOrEmpty(DuplicateGroupId);
     public string SizeText => ByteFormatter.Format(Bytes);
@@ -97,6 +110,9 @@ public sealed partial class LargeFileItem : ObservableObject
     public void RefreshLocalizedText()
     {
         OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(KeepText));
+        OnPropertyChanged(nameof(RevealText));
+        OnPropertyChanged(nameof(LocalCopyText));
         OnPropertyChanged(nameof(FolderDisplay));
         OnPropertyChanged(nameof(SpecialLabel));
         OnPropertyChanged(nameof(SpecialExplanation));

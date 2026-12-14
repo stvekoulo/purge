@@ -24,17 +24,17 @@
                 <TextBlock x:Name="SubtitleText" Style="{StaticResource CalloutText}" Foreground="{ThemeResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <c:PurgeButton x:Name="ScanBtn" Content="Analyser" Variant="Secondary" Click="OnScanClick"/>
-                <c:PurgeButton x:Name="CleanSelectedBtn" Content="Nettoyer les données sélectionnées" Variant="Primary" Click="OnCleanSelectedClick"/>
+                <c:PurgeButton x:Name="ScanBtn" Glyph="&#xE72C;" Content="Analyser" Variant="Secondary" Click="OnScanClick"/>
+                <c:PurgeButton x:Name="CleanSelectedBtn" Glyph="&#xE74D;" Content="Nettoyer les données sélectionnées" Variant="Primary" Click="OnCleanSelectedClick"/>
             </StackPanel>
         </Grid>
 
         <!-- Sub-tabs (Row 1) -->
         <Grid Grid.Row="1" Padding="28,0,28,8">
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <c:PurgeButton x:Name="TabAppsBtn" Content="Applications installées" Size="Compact" Variant="Secondary" Click="OnTabAppsClick"/>
-                <c:PurgeButton x:Name="TabLeftoversBtn" Content="Restes d'applications" Size="Compact" Variant="Ghost" Click="OnTabLeftoversClick"/>
-                <c:PurgeButton x:Name="TabCliBtn" Content="Outils CLI" Size="Compact" Variant="Ghost" Click="OnTabCliClick"/>
+                <c:PurgeButton x:Name="TabAppsBtn" Glyph="&#xE71D;" Content="Applications installées" Size="Compact" Variant="Secondary" Click="OnTabAppsClick"/>
+                <c:PurgeButton x:Name="TabLeftoversBtn" Glyph="&#xE7B8;" Content="Restes d'applications" Size="Compact" Variant="Ghost" Click="OnTabLeftoversClick"/>
+                <c:PurgeButton x:Name="TabCliBtn" Glyph="&#xE756;" Content="Outils CLI" Size="Compact" Variant="Ghost" Click="OnTabCliClick"/>
             </StackPanel>
         </Grid>
 
@@ -46,20 +46,21 @@
             </Grid.ColumnDefinitions>
 
             <!-- Left: Select All + Selection summary -->
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Grid ColumnSpacing="10" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <CheckBox x:Name="SelectAllCheck" Content="Tout sélectionner" Click="OnSelectAllClick" MinWidth="0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="SelectionSummary" Style="{StaticResource PurgeCaption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
+                <TextBlock Grid.Column="1" x:Name="SelectionSummary" Style="{StaticResource PurgeCaption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </Grid>
 
             <!-- Right: Sort + Search + View switcher capsule -->
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <ComboBox x:Name="SortCombo" SelectionChanged="OnSortChanged" FontSize="12" CornerRadius="8" MinWidth="150" Padding="10,4">
+                <ComboBox x:Name="SortCombo" SelectionChanged="OnSortChanged" FontSize="12" CornerRadius="16" MinWidth="126" Padding="10,4">
                     <ComboBoxItem x:Name="SortLargestItem" Content="Taille (décroissante)" Tag="Largest" IsSelected="True"/>
                     <ComboBoxItem x:Name="SortSmallestItem" Content="Taille (croissante)" Tag="Smallest"/>
                     <ComboBoxItem x:Name="SortNameAZItem" Content="Nom (A à Z)" Tag="NameAZ"/>
                 </ComboBox>
 
-                <TextBox x:Name="SearchBox" PlaceholderText="Rechercher..." TextChanged="OnSearchChanged" FontSize="12" CornerRadius="8" Width="180"/>
+                <TextBox x:Name="SearchBox" PlaceholderText="Rechercher..." TextChanged="OnSearchChanged" FontSize="12" CornerRadius="16" Width="160"/>
 
                 <Border x:Name="ViewSwitcher" Background="{ThemeResource FillSecondary}" BorderBrush="{ThemeResource BorderSubtle}" BorderThickness="1" CornerRadius="16" Padding="2">
                     <StackPanel Orientation="Horizontal" Spacing="2">
@@ -115,8 +116,8 @@
 
                                 <!-- Top Row: CheckBox and context review -->
                                 <Grid Grid.Row="0">
-                                    <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                                    <Button Click="OnLaunchUninstallClick" ToolTipService.ToolTip="{x:Bind UninstallHint, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" BorderThickness="0" Padding="4" Margin="0,-4,-4,0" Opacity="0.5">
+                                    <CheckBox IsEnabled="{x:Bind CanUninstall}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                    <Button Click="OnLaunchUninstallClick" IsEnabled="{x:Bind CanUninstall}" ToolTipService.ToolTip="{x:Bind UninstallHint, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" BorderThickness="0" Padding="4" Margin="0,-4,-4,0" Opacity="0.5">
                                         <FontIcon Glyph="&#xE74D;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
                                 </Grid>
@@ -151,7 +152,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="m:InstalledAppItem">
-                        <Border Background="{ThemeResource SurfaceElevated}" BorderBrush="{ThemeResource Hairline}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                        <Border Background="{ThemeResource FillSecondary}" BorderThickness="0" CornerRadius="14" Padding="14,12">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -160,7 +161,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
+                                <CheckBox IsEnabled="{x:Bind CanUninstall}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
 
                                 <!-- Real App Icon (36x36) -->
                                 <Border Grid.Column="1" Width="36" Height="36" CornerRadius="8" Background="{ThemeResource FillSecondary}" VerticalAlignment="Center">
@@ -203,7 +204,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="m:OrphanLeftoverItem">
-                        <Border Background="{ThemeResource SurfaceElevated}" BorderBrush="{ThemeResource Hairline}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                        <Border Background="{ThemeResource FillSecondary}" BorderThickness="0" CornerRadius="14" Padding="14,12">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -243,7 +244,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="m:CliToolItem">
-                        <Border Background="{ThemeResource SurfaceElevated}" BorderBrush="{ThemeResource Hairline}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+                        <Border Background="{ThemeResource FillSecondary}" BorderThickness="0" CornerRadius="14" Padding="14,12">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>

@@ -80,8 +80,14 @@ internal static class FolderAndTrashTests
                 deleteBoth.Count == 0);
             File.Delete(dupA);
             var loneSurvivor = DuplicateFileVerifier.ResolveKeepers([(dupA, "dup-1", false), (dupB, "dup-1", true)]);
-            check("Singleton survivor after deleting twin is not blocked as a duplicate",
-                loneSurvivor.Count == 0);
+            check("Missing keeper blocks recycling the last copy",
+                loneSurvivor.TryGetValue(dupB, out var missing) && missing == "");
+            var fallback = DuplicateFileVerifier.ResolveKeepers(
+                [(dupA, "g", false), (dupB, "g", true), (candidate, "g", false)]);
+            check("Another existing keeper is used when the first is missing", fallback[dupB] == candidate);
+            using var writer = new FileStream(dupB, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            await File.WriteAllBytesAsync(dupA, [9, 8, 7]);
+            check("Concurrent writer prevents duplicate verification", !DuplicateFileVerifier.AreIdentical(dupB, dupA));
         }
         finally { Directory.Delete(duplicateFixture, true); }
 

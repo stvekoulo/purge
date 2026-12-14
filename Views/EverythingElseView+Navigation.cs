@@ -17,7 +17,7 @@ public sealed partial class EverythingElseView
             .Where(i => search.Length == 0 || i.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || i.FullPath.Contains(search, StringComparison.OrdinalIgnoreCase));
         _visible = query.OrderByDescending(i => i.Bytes).ToList();
-        if (_selected != null && !_visible.Any(i => i.Id == _selected.Id)) _selected = _visible.FirstOrDefault();
+        if (_selected == null || !_visible.Any(i => i.Id == _selected.Id)) _selected = _visible.FirstOrDefault();
 
         if (Bucket1Size != null) Bucket1Size.Text = ByteFormatter.Format(_entries.Where(i => i.Bucket == EverythingElseBucket.ManagedInApps).Sum(i => i.Bytes));
         if (Bucket2Size != null) Bucket2Size.Text = ByteFormatter.Format(_entries.Where(i => i.Bucket == EverythingElseBucket.YourFiles).Sum(i => i.Bytes));

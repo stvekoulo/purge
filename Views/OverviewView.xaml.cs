@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PurgeWin.Controls;
+using PurgeWin.Models;
 using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
 
@@ -13,15 +14,10 @@ public sealed partial class OverviewView : UserControl
     public OverviewView()
     {
         InitializeComponent();
-        Store.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(PurgeStore.ScopeTitle) or nameof(PurgeStore.IsAllDrives) or nameof(PurgeStore.DriveCatalogVersion) or nameof(PurgeStore.IsCleaning)) RebuildDriveButtons();
-            UpdateUI();
-        };
-        Store.Drives.CollectionChanged += (_, _) => RebuildDriveButtons();
-        Loc.LanguageChanged += () => { RebuildDriveButtons(); UpdateUI(); };
-        Theme.ThemeBrushes.ThemeChanged += () => { RebuildDriveButtons(); UpdateUI(); };
-        Loaded += (_, _) => { RebuildDriveButtons(); UpdateUI(); };
+        Store.PropertyChanged += (_, _) => UpdateUI();
+        Loc.LanguageChanged += UpdateUI;
+        Theme.ThemeBrushes.ThemeChanged += UpdateUI;
+        Loaded += (_, _) => UpdateUI();
     }
 
     private void UpdateUI()
@@ -29,7 +25,6 @@ public sealed partial class OverviewView : UserControl
         if (DispatcherQueue is { } q && !q.HasThreadAccess) { q.TryEnqueue(UpdateUI); return; }
         TxtPageTitle.Text = Loc.T("Vue d'ensemble", "Overview") + (Store.IsAllDrives ? "" : " · " + Store.ScopeTitle);
         TxtLastScan.Text = Store.LastScanText;
-        TxtDrivesLabel.Text = Loc.T("Disques :", "Drives:");
 
         BtnScanAll.IsBusy = Store.IsScanning;
         BtnScanAll.Content = Store.IsScanning
@@ -62,49 +57,27 @@ public sealed partial class OverviewView : UserControl
         TxtDevTitle.Text = Loc.T("Outils de développement", "Dev Tools");
         TxtLargeTitle.Text = Loc.T("Fichiers volumineux", "Large Files");
         TxtOneDriveTitle.Text = Loc.T("OneDrive (espace local)", "OneDrive (local space)");
-        TxtUninstallTitle.Text = Loc.T("Applications & Restes orphelins", "Installed Apps & Leftovers");
-        TxtOptTitle.Text = Loc.T("Optimisation & Démarrage", "Optimization & Startup");
-        TxtEverythingTitle.Text = Loc.T("Explorer l'espace disque", "Explore disk space");
-        TxtEverythingSubtitle.Text = Loc.T(
-            "Parcourir, rechercher et comparer les dossiers du périmètre",
-            "Browse, search and compare folders in this scope");
-
+        TxtUninstallTitle.Text = Loc.T("Applications installées", "Installed apps");
+        TxtLeftoverTitle.Text = Loc.T("Restes des applications supprimées", "Leftovers from deleted apps");
+        TxtOptTitle.Text = Loc.T("Optimisation et démarrage", "Optimization & Startup");
+        LargeReview.Text = UninstallReview.Text = LeftoverReview.Text = Loc.T("À vérifier", "Review first");
+        TxtEverythingTitle.Text = Loc.T("Tout le reste", "Everything else");
+        TxtEverythingSubtitle.Text = Loc.T("Windows, vos documents, photos et autres dossiers", "Windows, your documents, photos and other folders");
         TxtDiskUsed.Text = Loc.T($"{ByteFormatter.Format(Store.DiskUsed)} utilisés", $"{ByteFormatter.Format(Store.DiskUsed)} used");
         TxtDiskTotal.Text = Loc.T($"sur {ByteFormatter.Format(Store.DiskTotal)}", $"of {ByteFormatter.Format(Store.DiskTotal)}");
         TxtDiskFree.Text = Loc.T($"{ByteFormatter.Format(Store.DiskFree)} libres", $"{ByteFormatter.Format(Store.DiskFree)} free");
-        if (Store.DiskTotal >= 0)
-        {
-            TxtDiskUsed.Text = Loc.T($"{ByteFormatter.Format(Store.DiskUsed)} utilisés", $"{ByteFormatter.Format(Store.DiskUsed)} used");
-            TxtDiskTotal.Text = Loc.T($"sur {ByteFormatter.Format(Store.DiskTotal)}", $"of {ByteFormatter.Format(Store.DiskTotal)}");
-            TxtDiskFree.Text = Loc.T($"{ByteFormatter.Format(Store.DiskFree)} libres", $"{ByteFormatter.Format(Store.DiskFree)} free");
 
-            double total = Math.Max(1.0, Store.DiskTotal);
-            // Scans overlap (e.g. developer caches also appear in app data).
-            // Adding their estimates double-counts bytes, so the disk bar
-            // shows only the accurate used/free split. Category estimates are
-            // presented separately below, without false stacked proportions.
-            ColCaches.Width = new GridLength(0);
-            ColDev.Width = new GridLength(0);
-            ColLarge.Width = new GridLength(0);
-            ColApps.Width = new GridLength(0);
-            ColLeftovers.Width = new GridLength(0);
-            ColRest.Width = new GridLength(Math.Max(0, Store.DiskUsed) / total, GridUnitType.Star);
-            ColFree.Width = new GridLength(Math.Max(0, Store.DiskFree) / total, GridUnitType.Star);
+        UpdateDiskBreakdown();
 
-            TxtCachesPercent.Text = ByteFormatter.Percent(Store.CacheBytes, Store.DiskTotal);
-            TxtDevPercent.Text = ByteFormatter.Percent(Store.DevBytes, Store.DiskTotal);
-            TxtLargePercent.Text = ByteFormatter.Percent(Store.LargeFileBytes, Store.DiskTotal);
-            TxtUninstallPercent.Text = ByteFormatter.Percent(Store.InstalledAppBytes + Store.LeftoverBytes, Store.DiskTotal);
-            TxtRestOfDiskSize.Text = ByteFormatter.Format(Store.DiskUsed);
-        }
-
-        TxtDiskBarHint.Text = Loc.T("Espace utilisé / libre · Les estimations par catégorie peuvent se recouper.",
-            "Used / free space · Category estimates may overlap.");
-
-        TxtCachesSubtitle.Text = Store.CacheSubtitle;
+        string SafeSize(long bytes) => Loc.T($"{ByteFormatter.Format(bytes)} à nettoyer sans risque",
+            $"{ByteFormatter.Format(bytes)} safe to clean");
+        TxtCachesSubtitle.Text = Store.CachePhase == ScanPhase.Done
+            ? SafeSize(Store.CacheItems.Where(i => i.IsSafe).Sum(i => i.Bytes)) : Store.CacheSubtitle;
         TxtCachesSize.Text = ByteFormatter.Format(Store.CacheBytes);
 
-        TxtDevSubtitle.Text = Store.DevSubtitle;
+        TxtDevSubtitle.Text = Store.DevPhase == ScanPhase.Done
+            ? SafeSize(Store.DevItems.Where(i => i.IsSafe && i.Section == DevSectionKind.GlobalCache).Sum(i => i.Bytes))
+            : Store.DevSubtitle;
         TxtDevSize.Text = ByteFormatter.Format(Store.DevBytes);
 
         TxtLargeSubtitle.Text = Store.LargeSubtitle;
@@ -119,8 +92,10 @@ public sealed partial class OverviewView : UserControl
             TxtOneDrivePercent.Text = ByteFormatter.Percent(Store.OneDriveLocalBytes, Store.DiskTotal);
         }
 
-        TxtUninstallSubtitle.Text = Store.UninstallSubtitle;
-        TxtUninstallSize.Text = ByteFormatter.Format(Store.InstalledAppBytes + Store.LeftoverBytes);
+        TxtUninstallSubtitle.Text = Store.InstalledApps.Count == 1 ? Loc.T("1 application", "1 app") : Loc.T($"{Store.InstalledApps.Count} applications", $"{Store.InstalledApps.Count} apps");
+        TxtLeftoverSubtitle.Text = Store.OrphanLeftovers.Count == 1 ? Loc.T("1 dossier", "1 folder") : Loc.T($"{Store.OrphanLeftovers.Count} dossiers", $"{Store.OrphanLeftovers.Count} folders");
+        TxtLeftoverSize.Text = ByteFormatter.Format(Store.LeftoverBytes);
+        TxtUninstallSize.Text = ByteFormatter.Format(Store.InstalledAppBytes);
 
         TxtOptSubtitle.Text = Store.OptimizationSubtitle;
         TxtOptBadge.Text = Store.StartupItems.Count > 0
@@ -133,36 +108,8 @@ public sealed partial class OverviewView : UserControl
 
     private async void BtnCleanSafe_Click(object sender, RoutedEventArgs e)
     {
-        var keys = Store.CacheItems.Where(i => i.IsSafe).Select(i => i.Entry.Key)
-            .Concat(Store.DevItems.Where(i => i.IsSafe && i.Section == Models.DevSectionKind.GlobalCache).Select(i => i.Id));
-        var running = Services.RunningAppDetector.FindRunning(keys);
-        if (running.Count > 0 && XamlRoot is not null)
-        {
-            var names = string.Join(", ", running.Select(r => r.AppName));
-            var dlg = new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                RequestedTheme = Theme.ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
-                Title = Loc.T("Applications ouvertes détectées", "Running applications detected"),
-                Content = new TextBlock
-                {
-                    Text = Loc.T(
-                        $"{names} sont en cours d'exécution. Les fermer proprement permet de nettoyer la totalité de leur cache sans fichier verrouillé.",
-                        $"{names} are currently running. Closing them gracefully allows Purge to clean 100% of their cache without locked files."),
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 440,
-                },
-                PrimaryButtonText = Loc.T("Fermer et nettoyer", "Close & clean"),
-                SecondaryButtonText = Loc.T("Nettoyer sans fermer", "Clean without closing"),
-                CloseButtonText = Loc.T("Annuler", "Cancel"),
-                DefaultButton = ContentDialogButton.Primary,
-            };
-            var res = await dlg.ShowAsync();
-            if (res == ContentDialogResult.None) return;
-            if (res == ContentDialogResult.Primary)
-                await Services.RunningAppDetector.CloseGracefullyAsync(running);
-        }
-        await Store.CleanSafeItemsAsync();
+        if (await DeletionConfirmDialog.ConfirmSafeAsync(XamlRoot))
+            await Store.CleanSafeItemsAsync();
     }
 
     private void RowAppCaches_Click(object sender, RoutedEventArgs e) =>
@@ -177,8 +124,17 @@ public sealed partial class OverviewView : UserControl
     private void RowOneDrive_Click(object sender, RoutedEventArgs e) =>
         Store.SelectedTab = AppTab.OneDrive;
 
-    private void RowUninstaller_Click(object sender, RoutedEventArgs e) =>
+    private void RowUninstaller_Click(object sender, RoutedEventArgs e)
+    {
+        Store.UninstallSubTab = UninstallerSubTab.InstalledApps;
         Store.SelectedTab = AppTab.Uninstaller;
+    }
+
+    private void RowLeftovers_Click(object sender, RoutedEventArgs e)
+    {
+        Store.UninstallSubTab = UninstallerSubTab.Leftovers;
+        Store.SelectedTab = AppTab.Uninstaller;
+    }
 
     private void RowOptimization_Click(object sender, RoutedEventArgs e) =>
         Store.SelectedTab = AppTab.Optimization;

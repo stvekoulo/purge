@@ -1,3 +1,4 @@
+param([switch]$SkipStartupTest, [switch]$NoRestore)
 $ErrorActionPreference = "Stop"
 $env:DOTNET_ROOT = "E:\dev\dotnet"
 $env:PATH = "E:\dev\dotnet;$env:PATH"
@@ -8,12 +9,11 @@ $version = ([xml](Get-Content "$PSScriptRoot\PurgeWin.csproj")).Project.Property
 $distDir = "E:\DEVS\Purges\PurgeWin\dist"
 
 if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir -Force | Out-Null }
-Stop-Process -Name Purge -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 300
 
 $buildArch = {
     param($arch, $platform, $targetDir, $outDir)
     Write-Host "=== Building $arch ($platform) ==="
+    $outDir = "$outDir-$version"
     $publishPath = [IO.Path]::GetFullPath($outDir)
     $buildRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "bin")) + [IO.Path]::DirectorySeparatorChar
     if (!$publishPath.StartsWith($buildRoot, [StringComparison]::OrdinalIgnoreCase)) {
@@ -21,7 +21,8 @@ $buildArch = {
     }
     if (Test-Path -LiteralPath $publishPath) { Remove-Item -LiteralPath $publishPath -Recurse -Force }
     
-    & $dotnet publish "E:\DEVS\Purges\PurgeWin\PurgeWin.csproj" -c Release -r win-$arch --self-contained true -p:Platform=$platform -o $outDir
+    $restoreArgs = @(if ($NoRestore) { "--no-restore" })
+    & $dotnet publish @restoreArgs "E:\DEVS\Purges\PurgeWin\PurgeWin.csproj" -c Release -r win-$arch --self-contained true -p:Platform=$platform -o $outDir
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $arch (exit $LASTEXITCODE)" }
     
     # Ensure PRI and all XBF resources are co-located in the publish directory
@@ -50,9 +51,7 @@ $buildArch = {
             throw "Missing publish file for ${arch}: $required"
         }
     }
-    if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant() -eq $arch) {
-        Stop-Process -Name Purge -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 300
+    if (!$SkipStartupTest -and [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant() -eq $arch) {
         & "$PSScriptRoot\scripts\Test-Startup.ps1" -Executable "$outDir\Purge.exe" -ExpectedVersion "$version.0"
     }
     
@@ -65,7 +64,7 @@ $buildArch = {
     Write-Host "  -> Creating portable ZIP for $arch..."
     $zipPath = "$distDir\Purge-$version-win-$arch.zip"
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-    Compress-Archive -Path "$outDir\*" -DestinationPath $zipPath -CompressionLevel Optimal
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($outDir, $zipPath)
     
     # Create .nupkg alias for squirrel-compatible manifest
     Copy-Item $zipPath "$distDir\Purge-$version-win-$arch-full.nupkg" -Force
@@ -102,7 +101,7 @@ Write-Host "=== 4. Updating releases JSON manifests ==="
 }
 
 Write-Host "=== 5. Computing SHA256 checksums ==="
-$binFiles = Get-ChildItem "$distDir\Purge-$version-*" | Where-Object { $_.Extension -in ".exe", ".zip" }
+$binFiles = Get-ChildItem "$distDir\Purge-$version-*" | Where-Object { $_.Extension -in ".exe", ".zip", ".nupkg" }
 $hashes = foreach ($f in $binFiles) {
     $h = (Get-FileHash -Algorithm SHA256 $f.FullName).Hash.ToLower()
     "$h  $($f.Name)"

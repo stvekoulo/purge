@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using PurgeWin.Models;
+using PurgeWin.Controls;
 using PurgeWin.Theme;
 using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
@@ -16,8 +17,12 @@ public sealed partial class OneDriveView : UserControl
     {
         InitializeComponent();
         FilesListView.ItemsSource = Store.FilteredOneDriveItems;
-        Store.PropertyChanged += (_, _) => SyncUi();
-        Store.FilteredOneDriveItems.CollectionChanged += (_, _) => SyncUi();
+        Store.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(PurgeStore.OneDriveSubtitle) or nameof(PurgeStore.IsCleaning)
+                or nameof(PurgeStore.IsScanning) or nameof(PurgeStore.HasActiveDrives) or nameof(PurgeStore.OneDrivePhase))
+                SyncUi();
+        };
         Loc.LanguageChanged += SyncUi;
         ThemeBrushes.ThemeChanged += SyncUi;
         SyncUi();
@@ -39,88 +44,60 @@ public sealed partial class OneDriveView : UserControl
             ? Loc.T($"Libérer ({ByteFormatter.Format(Store.SelectedOneDriveLocalBytes)})",
                     $"Free up ({ByteFormatter.Format(Store.SelectedOneDriveLocalBytes)})")
             : Loc.T("Libérer l'espace local", "Free up local space");
-        EvictSelectedBtn.IsEnabled = Store.SelectedOneDriveLocalCount > 0 && !Store.IsScanning && !Store.IsCleaning;
+        EvictSelectedBtn.IsEnabled = Store.SelectedOneDriveLocalCount > 0 && ScanBtn.IsEnabled;
 
         CleanSelectedBtn.IsBusy = Store.IsCleaning;
         CleanSelectedBtn.Content = Store.IsCleaning
             ? Loc.T("Traitement...", "Processing...")
             : Store.SelectedOneDriveCount > 0
                 ? Loc.T($"Corbeille ({ByteFormatter.Format(Store.SelectedOneDriveBytes)})",
-                        $"Move to Trash ({ByteFormatter.Format(Store.SelectedOneDriveBytes)})")
+                        $"Move to Recycle Bin ({ByteFormatter.Format(Store.SelectedOneDriveBytes)})")
                 : Loc.T("Envoyer à la Corbeille", "Move to Recycle Bin");
-        CleanSelectedBtn.IsEnabled = Store.SelectedOneDriveCount > 0 && !Store.IsScanning && !Store.IsCleaning;
+        CleanSelectedBtn.IsEnabled = Store.SelectedOneDriveCount > 0 && ScanBtn.IsEnabled;
+        FilesListView.IsEnabled = ScanBtn.IsEnabled;
+        SelectAllCheck.IsEnabled = ScanBtn.IsEnabled && Store.FilteredOneDriveItems.Count > 0;
+        ToolTipService.SetToolTip(EvictSelectedBtn, Loc.T("Conserver les fichiers en ligne. Les fichiers épinglés ou modifiés depuis moins de cinq minutes restent sur ce PC.",
+            "Keep files online. Pinned files and files modified in the last five minutes stay on this PC."));
 
-        var totalCount = Store.OneDriveItems.Count;
-        var localCount = Store.OneDriveLocalCount;
-        var cloudCount = Store.OneDriveCloudOnlyCount;
-        var pinnedCount = Store.OneDrivePinnedCount;
+        void SetChip(PurgeButton chip, OneDriveFilter filter, string title, int count, long bytes)
+        {
+            chip.Content = $"{title}  {count}";
+            chip.Variant = Store.OneDriveStateFilter == filter ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
+            ToolTipService.SetToolTip(chip, $"{title} · {ByteFormatter.Format(bytes)}");
+        }
+        SetChip(CardAll, OneDriveFilter.All, Loc.T("Tout", "All"), Store.OneDriveItems.Count, Store.OneDriveTotalBytes);
+        SetChip(CardLocal, OneDriveFilter.Local, Loc.T("Sur ce PC", "On this PC"), Store.OneDriveLocalCount, Store.OneDriveLocalBytes);
+        SetChip(CardCloud, OneDriveFilter.CloudOnly, Loc.T("En ligne", "Online-only"), Store.OneDriveCloudOnlyCount, Store.OneDriveCloudOnlyBytes);
+        SetChip(CardPinned, OneDriveFilter.Pinned, Loc.T("Épinglés", "Pinned"), Store.OneDrivePinnedCount, Store.OneDrivePinnedBytes);
 
-        TxtAllCardLabel.Text = Loc.T("Tout OneDrive", "All OneDrive");
-        TxtAllCardBytes.Text = ByteFormatter.Format(Store.OneDriveTotalBytes);
-        TxtAllCardSub.Text = Loc.T(
-            $"{totalCount} fichier{(totalCount > 1 ? "s" : "")} au total",
-            $"{totalCount} file{(totalCount > 1 ? "s" : "")} total");
-
-        TxtLocalCardLabel.Text = Loc.T("Sur ce PC", "On this PC");
-        TxtLocalCardBytes.Text = ByteFormatter.Format(Store.OneDriveLocalBytes);
-        TxtLocalCardSub.Text = Loc.T(
-            $"{localCount} fichier{(localCount > 1 ? "s" : "")} · libérable{(localCount > 1 ? "s" : "")}",
-            $"{localCount} file{(localCount > 1 ? "s" : "")} · can be freed");
-
-        TxtCloudCardLabel.Text = Loc.T("En ligne", "Online-only");
-        TxtCloudCardBytes.Text = ByteFormatter.Format(Store.OneDriveCloudOnlyBytes);
-        TxtCloudCardSub.Text = Loc.T(
-            $"{cloudCount} fichier{(cloudCount > 1 ? "s" : "")} · 0 o sur PC",
-            $"{cloudCount} file{(cloudCount > 1 ? "s" : "")} · 0 B on PC");
-
-        TxtPinnedCardLabel.Text = Loc.T("Épinglés", "Pinned");
-        TxtPinnedCardBytes.Text = ByteFormatter.Format(Store.OneDrivePinnedBytes);
-        TxtPinnedCardSub.Text = Loc.T(
-            $"{pinnedCount} fichier{(pinnedCount > 1 ? "s" : "")} · hors ligne",
-            $"{pinnedCount} file{(pinnedCount > 1 ? "s" : "")} · kept offline");
-
-        UpdateFilterCardsVisualState();
         UpdateStorageBar();
 
         SelectAllCheck.Content = Loc.T("Tout sélectionner", "Select all");
         SelectAllCheck.IsChecked = Store.IsAllOneDriveSelected;
         SearchBox.PlaceholderText = Loc.T("Rechercher un fichier...", "Search files...");
-        SelectionSummary.Text = Store.SelectedOneDriveSummaryText;
+        int hidden = Store.SelectedOneDriveCount - Store.FilteredOneDriveItems.Count(i => i.IsSelected);
+        SelectionSummary.Text = hidden > 0 ? Loc.T($"{hidden} hors filtre · ", $"{hidden} hidden · ") + Store.SelectedOneDriveSummaryText
+            : Store.SelectedOneDriveSummaryText;
+        ToolTipService.SetToolTip(SelectionSummary, SelectionSummary.Text);
 
-        SortSizeItem.Content = Loc.T("Taille (décroissante)", "Size (largest)");
-        SortDateItem.Content = Loc.T("Date de modification", "Date modified");
-        SortNameItem.Content = Loc.T("Nom (A–Z)", "Name (A–Z)");
+        SortSizeItem.Content = Loc.T("Plus gros", "Largest");
+        SortDateItem.Content = Loc.T("Plus récents", "Newest");
+        SortNameItem.Content = Loc.T("Nom", "Name");
 
         EmptyTitle.Text = Loc.T("Aucun fichier OneDrive dans cette vue", "No OneDrive files in this view");
         EmptySubtitle.Text = Loc.T(
             "Sélectionnez un autre filtre ci-dessus ou lancez une analyse OneDrive.",
-            "Select another filter card above or run a OneDrive scan.");
+            "Choose another filter or scan OneDrive.");
 
+        if (Store.OneDriveItems.Count == 0)
+        {
+            EmptyTitle.Text = Store.OneDriveSubtitle;
+            EmptySubtitle.Text = Store.IsOneDriveAvailable
+                ? Loc.T("Seuls les fichiers d’au moins 1 Mo sont affichés.", "Only files of at least 1 MB appear here.")
+                : Loc.T("Aucun dossier OneDrive local détecté.", "No local OneDrive folder detected.");
+        }
         EmptyState.Visibility = Store.FilteredOneDriveItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         FilesListView.Visibility = Store.FilteredOneDriveItems.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    private void UpdateFilterCardsVisualState()
-    {
-        var activeBorder = ThemeBrushes.Get(this, "ActionPrimary");
-        var subtleBorder = ThemeBrushes.Get(this, "Hairline");
-        var activeBg = ThemeBrushes.Get(this, "FillSecondary");
-        var normalBg = ThemeBrushes.Get(this, "SurfaceElevated");
-
-        (Border Card, OneDriveFilter Filter)[] cards =
-        [
-            (CardAll, OneDriveFilter.All),
-            (CardLocal, OneDriveFilter.Local),
-            (CardCloud, OneDriveFilter.CloudOnly),
-            (CardPinned, OneDriveFilter.Pinned),
-        ];
-
-        foreach (var (card, filter) in cards)
-        {
-            bool active = Store.OneDriveStateFilter == filter;
-            card.BorderBrush = active ? activeBorder : subtleBorder;
-            card.Background = active ? activeBg : normalBg;
-        }
     }
 
     private void UpdateStorageBar()
@@ -130,31 +107,63 @@ public sealed partial class OneDriveView : UserControl
         double pinned = Math.Max(0, Store.OneDrivePinnedBytes);
         double cloud = Math.Max(0, Store.OneDriveCloudOnlyBytes);
 
-        if (Store.OneDriveTotalBytes <= 0)
-        {
-            ColBarLocal.Width = new GridLength(0);
-            ColBarPinned.Width = new GridLength(0);
-            ColBarCloud.Width = new GridLength(1, GridUnitType.Star);
-            return;
-        }
-
+        SpaceBar.Visibility = Store.OneDriveTotalBytes > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ToolTipService.SetToolTip(SpaceBar, Loc.T(
+            $"Local non épinglé · {ByteFormatter.Format((long)localOnly)}   Épinglé · {ByteFormatter.Format((long)pinned)}   En ligne · {ByteFormatter.Format((long)cloud)}",
+            $"Local unpinned · {ByteFormatter.Format((long)localOnly)}   Pinned · {ByteFormatter.Format((long)pinned)}   Online-only · {ByteFormatter.Format((long)cloud)}"));
         ColBarLocal.Width = new GridLength(localOnly / total, GridUnitType.Star);
         ColBarPinned.Width = new GridLength(pinned / total, GridUnitType.Star);
-        ColBarCloud.Width = new GridLength(Math.Max(0.001, cloud / total), GridUnitType.Star);
+        ColBarCloud.Width = new GridLength(cloud / total, GridUnitType.Star);
     }
 
     private void OnScanClick(object sender, RoutedEventArgs e) => _ = Store.ScanOneDriveAsync();
 
     private async void OnEvictSelectedClick(object sender, RoutedEventArgs e) =>
-        await Store.EvictSelectedOneDriveAsync();
+        await FreeLocalSpaceAsync(null);
+
+    private async Task FreeLocalSpaceAsync(OneDriveFileItem? item)
+    {
+        var context = Store.CurrentScanContext;
+        OneDriveFileItem[] targets = item is null ? Store.OneDriveItems.Where(i => i.IsSelected && i.CanEvictLocalCopy).ToArray() : [item];
+        if (targets.Length == 0 || XamlRoot is null || !ScanBtn.IsEnabled) return;
+        if (targets.Length > 1 || (item is null && !Store.FilteredOneDriveItems.Contains(targets[0])))
+        {
+            var confirm = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
+                Title = Loc.T("Conserver uniquement en ligne ?", "Keep online only?"),
+                Content = new ScrollViewer { MaxHeight = 320, Content = new TextBlock
+                {
+                    TextWrapping = TextWrapping.Wrap,
+                    Text = Loc.T("Ces fichiers resteront dans OneDrive. Une connexion sera nécessaire pour les télécharger à nouveau.",
+                        "These files will stay in OneDrive. An internet connection will be needed to download them again.")
+                        + "\n\n" + string.Join("\n", targets.Select(i => i.FullPath))
+                } },
+                PrimaryButtonText = Loc.T("Libérer l’espace", "Free up space"),
+                CloseButtonText = Loc.T("Annuler", "Cancel"),
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await confirm.ShowAsync() != ContentDialogResult.Primary || !ReferenceEquals(context, Store.CurrentScanContext)
+                || !targets.SequenceEqual(Store.OneDriveItems.Where(i => i.IsSelected && i.CanEvictLocalCopy))) return;
+        }
+        int evicted = await Store.EvictOneDriveAsync(item?.FullPath);
+        if (evicted < targets.Length && XamlRoot != null && ReferenceEquals(context, Store.CurrentScanContext))
+            await new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "OneDrive",
+                Content = Loc.T($"{evicted} sur {targets.Length} en ligne uniquement. Vérifiez la synchronisation OneDrive et les fichiers ouverts.",
+                    $"{evicted} of {targets.Length} are online only. Check OneDrive synchronization and open files."),
+                CloseButtonText = "OK"
+            }.ShowAsync();
+    }
 
     private async void OnCleanSelectedClick(object sender, RoutedEventArgs e)
     {
-        var selected = Store.OneDriveItems.Where(i => i.IsSelected).ToList();
-        if (selected.Count == 0) return;
-        var candidates = selected.Select(i =>
-            new DeletionConfirmDialog.Candidate(i.Name, i.FullPath, i.Bytes, SafetyLevel.Medium)).ToList();
-        if (await DeletionConfirmDialog.ConfirmAsync(XamlRoot, candidates))
+        if (await DeletionConfirmDialog.ConfirmAsync(XamlRoot, () => Store.OneDriveItems
+            .Where(i => i.IsSelected).Select(i =>
+                new DeletionConfirmDialog.Candidate(i.Name, i.FullPath, i.Bytes, SafetyLevel.Medium, Synced: true))))
             await Store.CleanSelectedOneDriveAsync();
     }
 
@@ -164,12 +173,11 @@ public sealed partial class OneDriveView : UserControl
         {
             Store.OneDriveStateFilter = filter;
             Store.ApplyOneDriveFilter();
-            SyncUi();
         }
     }
 
     private void OnSelectAllClick(object sender, RoutedEventArgs e) =>
-        Store.SelectAllOneDrive(SelectAllCheck.IsChecked == true);
+        Store.SelectAllOneDrive(Store.IsAllOneDriveSelected != true);
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
@@ -189,10 +197,10 @@ public sealed partial class OneDriveView : UserControl
         Store.ApplyOneDriveFilter();
     }
 
-    private void OnEvictItemClick(object sender, RoutedEventArgs e)
+    private async void OnEvictItemClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: OneDriveFileItem item })
-            Store.EvictOneDriveItem(item);
+            await FreeLocalSpaceAsync(item);
     }
 
     private void OnRevealClick(object sender, RoutedEventArgs e)

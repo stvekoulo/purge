@@ -8,9 +8,9 @@
 
   <Grid x:Name="RootGrid" Background="{ThemeResource SurfaceBase}" KeyDown="OnRootGridKeyDown">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="244"/>
+      <ColumnDefinition Width="0.245*" MinWidth="222" MaxWidth="294"/>
       <ColumnDefinition Width="1"/>
-      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="0.755*"/>
     </Grid.ColumnDefinitions>
 
     <!-- Sidebar Column -->
@@ -18,6 +18,7 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
@@ -64,7 +65,22 @@
 
       <!-- Navigation Items -->
       <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="2" Padding="8,0,8,8">
+        <StackPanel Spacing="3" Padding="10,0,10,8">
+          <Button x:Name="RecapButton" Visibility="Collapsed" Click="OnOpenRecap"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  CornerRadius="12" Padding="0" BorderThickness="0" Margin="0,0,0,8">
+            <Grid Background="{ThemeResource FillSecondary}" Padding="12,10" ColumnSpacing="8">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <FontIcon Glyph="&#xE7B8;" Foreground="{ThemeResource TextPrimary}" FontSize="16"/>
+              <TextBlock x:Name="RecapLabel" Grid.Column="1" Style="{StaticResource RowTitleText}" VerticalAlignment="Center"/>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3">
+                <Border Background="#FA5C35" Width="8" CornerRadius="3"/>
+                <Border Background="#355BDD" Width="15" CornerRadius="3"/>
+                <Border Background="#FEBF43" Width="6" CornerRadius="3"/>
+                <Border Background="#488974" Width="10" CornerRadius="3"/>
+              </StackPanel>
+            </Grid>
+          </Button>
           <Button x:Name="NavOverview" Click="NavOverview_Click"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                   Padding="8,6" CornerRadius="{StaticResource RadiusMd}"
@@ -74,7 +90,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <FontIcon Grid.Column="0" Glyph="&#xE80F;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
+              <FontIcon Grid.Column="0" Glyph="&#xECA5;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
               <TextBlock Grid.Column="1" x:Name="TxtNavOverview" Text="Vue d'ensemble" Style="{StaticResource BodyText}" FontWeight="Medium"/>
             </Grid>
           </Button>
@@ -108,7 +124,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <FontIcon Grid.Column="0" Glyph="&#xE943;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
+              <FontIcon Grid.Column="0" Glyph="&#xE90F;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
               <TextBlock Grid.Column="1" x:Name="TxtNavDev" Text="Outils de dev" Style="{StaticResource BodyText}" FontWeight="Medium"/>
               <TextBlock Grid.Column="2" x:Name="TxtDevToolsBadge" Text="" Style="{StaticResource MetadataText}"
                          FontWeight="SemiBold" Foreground="{ThemeResource TextTertiary}"/>
@@ -153,8 +169,11 @@
             </Grid>
           </Button>
 
-          <Border Height="1" Background="{ThemeResource BorderSubtle}" Margin="8,8,8,8"/>
+        </StackPanel>
+      </ScrollViewer>
 
+      <StackPanel Grid.Row="2" Spacing="3" Margin="10,6,10,0">
+        <c:DriveScopeBar/>
           <Button x:Name="NavSettings" Click="NavSettings_Click"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                   Padding="8,6" CornerRadius="{StaticResource RadiusMd}"
@@ -187,11 +206,10 @@
               </Border>
             </Grid>
           </Button>
-        </StackPanel>
-      </ScrollViewer>
+      </StackPanel>
 
       <!-- Bottom Card: Recycle Bin Summary (click to open Windows Recycle Bin) -->
-      <Button Grid.Row="2" x:Name="BtnOpenRecycleBin" Click="BtnOpenRecycleBin_Click"
+      <Button Grid.Row="3" x:Name="BtnOpenRecycleBin" Click="BtnOpenRecycleBin_Click"
               Margin="12,8,12,14" Padding="12,10"
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
               Background="{ThemeResource FillSecondary}" BorderThickness="0"
@@ -273,7 +291,7 @@
         </Grid>
       </Border>
 
-      <c:DriveScopeBar Grid.Row="2"/>
+
       <Grid Grid.Row="3" x:Name="DetailHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
       <v:OnboardingOverlay Grid.RowSpan="4" x:Name="OnboardingControl" Visibility="Collapsed"/>
       <v:CelebrationOverlay Grid.RowSpan="4" x:Name="CelebrationControl" Visibility="Collapsed"/>

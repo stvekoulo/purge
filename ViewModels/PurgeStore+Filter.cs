@@ -7,38 +7,38 @@ namespace PurgeWin.ViewModels;
 
 public enum SafetyFilter { All, Safe, CheckFirst }
 public enum SortOrder { Largest, Name, DateModified }
-public enum DevSectionFilter { All, GlobalCache, AndroidAvd, ProjectArtifact, OrphanWorktree }
+public enum DevSectionFilter { All, GlobalCache, AndroidAvd, ProjectArtifact, OrphanWorktree, ToolVersion }
 
 public sealed partial class PurgeStore
 {
-    [ObservableProperty] private SafetyFilter _currentFilter = SafetyFilter.All;
-    [ObservableProperty] private SortOrder _currentSort = SortOrder.Largest;
-    [ObservableProperty] private bool? _isAllSelected = false;
+    [ObservableProperty] public partial SafetyFilter CurrentFilter { get; set; } = SafetyFilter.All;
+    [ObservableProperty] public partial SortOrder CurrentSort { get; set; } = SortOrder.Largest;
+    [ObservableProperty] public partial bool? IsAllSelected { get; set; } = false;
 
-    [ObservableProperty] private DevSectionFilter _devFilter = DevSectionFilter.All;
-    [ObservableProperty] private SortOrder _devSort = SortOrder.Largest;
+    [ObservableProperty] public partial DevSectionFilter DevFilter { get; set; } = DevSectionFilter.All;
+    [ObservableProperty] public partial SortOrder DevSort { get; set; } = SortOrder.Largest;
 
-    [ObservableProperty] private LargeFileCategory _largeCategory = LargeFileCategory.All;
-    [ObservableProperty] private long _largeMinBytes = LargeFileScannerThreshold;
-    [ObservableProperty] private int _largeMinAgeDays = 0;
-    [ObservableProperty] private string _largeSearchQuery = "";
+    [ObservableProperty] public partial LargeFileCategory LargeCategory { get; set; } = LargeFileCategory.All;
+    [ObservableProperty] public partial long LargeMinBytes { get; set; } = LargeFileScannerThreshold;
+    [ObservableProperty] public partial int LargeMinAgeDays { get; set; } = 0;
+    [ObservableProperty] public partial string LargeSearchQuery { get; set; } = "";
 
-    [ObservableProperty] private UninstallerSubTab _uninstallSubTab = UninstallerSubTab.InstalledApps;
-    [ObservableProperty] private string _uninstallSearchQuery = "";
-    [ObservableProperty] private AppSortOption _uninstallSortOption = AppSortOption.Largest;
-    [ObservableProperty] private bool _isUninstallGridView = true;
+    [ObservableProperty] public partial UninstallerSubTab UninstallSubTab { get; set; } = UninstallerSubTab.InstalledApps;
+    [ObservableProperty] public partial string UninstallSearchQuery { get; set; } = "";
+    [ObservableProperty] public partial AppSortOption UninstallSortOption { get; set; } = AppSortOption.Largest;
+    [ObservableProperty] public partial bool IsUninstallGridView { get; set; } = true;
 
     private const long LargeFileScannerThreshold = 5L * 1024 * 1024;
 
-    public ObservableCollection<CacheItem> FilteredCacheItems { get; } = [];
-    public ObservableCollection<DevItem> FilteredDevItems { get; } = [];
-    public ObservableCollection<LargeFileItem> FilteredLargeFiles { get; } = [];
-    public ObservableCollection<InstalledAppItem> FilteredInstalledApps { get; } = [];
-    public ObservableCollection<OrphanLeftoverItem> FilteredOrphanLeftovers { get; } = [];
-    public ObservableCollection<CliToolItem> FilteredCliTools { get; } = [];
+    public ObservableCollection<CacheItem> FilteredCacheItems { get; } = new BulkObservableCollection<CacheItem>();
+    public ObservableCollection<DevItem> FilteredDevItems { get; } = new BulkObservableCollection<DevItem>();
+    public ObservableCollection<LargeFileItem> FilteredLargeFiles { get; } = new BulkObservableCollection<LargeFileItem>();
+    public ObservableCollection<InstalledAppItem> FilteredInstalledApps { get; } = new BulkObservableCollection<InstalledAppItem>();
+    public ObservableCollection<OrphanLeftoverItem> FilteredOrphanLeftovers { get; } = new BulkObservableCollection<OrphanLeftoverItem>();
+    public ObservableCollection<CliToolItem> FilteredCliTools { get; } = new BulkObservableCollection<CliToolItem>();
 
     public int AllCount => CacheItems.Count;
-    public int CheckFirstCount => CacheItems.Count(i => i.Level == SafetyLevel.Medium);
+    public int CheckFirstCount => CacheItems.Count(i => !i.IsSafe);
     public int SelectedCount => CacheItems.Count(i => i.IsSelected);
     public long SelectedBytes => CacheItems.Where(i => i.IsSelected).Sum(i => i.Bytes);
 
@@ -65,23 +65,25 @@ public sealed partial class PurgeStore
 
     public string CacheSubtitle => CacheItems.Count == 0
         ? EmptyScanText(CachePhase)
-        : Loc.T($"{CacheItems.Count} éléments · {ByteFormatter.Format(CacheBytes)} récupérables",
-                $"{CacheItems.Count} items · {ByteFormatter.Format(CacheBytes)} reclaimable");
+        : Loc.T($"{CacheItems.Count} élément{(CacheItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(CacheBytes)} récupérables",
+                $"{CacheItems.Count} item{(CacheItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(CacheBytes)} reclaimable");
 
     public string DevSubtitle => DevItems.Count == 0
         ? EmptyScanText(DevPhase)
-        : Loc.T($"{DevItems.Count} éléments · {ByteFormatter.Format(DevBytes)} récupérables",
-                $"{DevItems.Count} items · {ByteFormatter.Format(DevBytes)} reclaimable");
+        : Loc.T($"{DevItems.Count} élément{(DevItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(DevBytes)} récupérables",
+                $"{DevItems.Count} item{(DevItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(DevBytes)} reclaimable");
 
     public string LargeSubtitle => LargeFileItems.Count == 0
         ? EmptyScanText(LargePhase)
-        : Loc.T($"{LargeFileItems.Count} fichiers · {ByteFormatter.Format(LargeFileBytes)} au total",
-                $"{LargeFileItems.Count} files · {ByteFormatter.Format(LargeFileBytes)} total");
+        : Loc.T($"{LargeFileItems.Count} fichier{(LargeFileItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(LargeFileBytes)} au total",
+                $"{LargeFileItems.Count} file{(LargeFileItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(LargeFileBytes)} total");
 
     public string UninstallSubtitle => (InstalledApps.Count + OrphanLeftovers.Count + CliTools.Count) == 0
         ? EmptyScanText(UninstallPhase)
-        : Loc.T($"{InstalledApps.Count} apps · {OrphanLeftovers.Count} restes possibles · {CliTools.Count} outils CLI",
-                $"{InstalledApps.Count} apps · {OrphanLeftovers.Count} possible leftovers · {CliTools.Count} CLI tools");
+        : Loc.T($"{InstalledApps.Count} application{Plural(InstalledApps.Count)} · {OrphanLeftovers.Count} reste{Plural(OrphanLeftovers.Count)} · {CliTools.Count} outil{Plural(CliTools.Count)} CLI",
+                $"{InstalledApps.Count} app{Plural(InstalledApps.Count)} · {OrphanLeftovers.Count} leftover{Plural(OrphanLeftovers.Count)} · {CliTools.Count} CLI tool{Plural(CliTools.Count)}");
+
+    private static string Plural(int count) => count == 1 || (!Loc.IsEn && count == 0) ? "" : "s";
 
     private static string EmptyScanText(ScanPhase phase) => phase switch
     {
@@ -110,7 +112,7 @@ public sealed partial class PurgeStore
         items = CurrentFilter switch
         {
             SafetyFilter.Safe => items.Where(i => i.IsSafe),
-            SafetyFilter.CheckFirst => items.Where(i => i.Level == SafetyLevel.Medium),
+            SafetyFilter.CheckFirst => items.Where(i => !i.IsSafe),
             _ => items
         };
         items = CurrentSort switch
@@ -119,13 +121,14 @@ public sealed partial class PurgeStore
             SortOrder.DateModified => items.OrderByDescending(i => i.LastModified),
             _ => items.OrderByDescending(i => i.Bytes)
         };
-        FilteredCacheItems.Clear();
-        foreach (var item in items) FilteredCacheItems.Add(item);
+        Replace(FilteredCacheItems, items);
         UpdateSelectAllState();
         NotifySelection();
     }
 
-    public void ApplyDevFilter()
+    public SafetyFilter DevSafety { get; set; }
+
+    public IEnumerable<DevItem> DevSectionItems()
     {
         var items = DevItems.AsEnumerable();
         items = DevFilter switch
@@ -133,44 +136,52 @@ public sealed partial class PurgeStore
             DevSectionFilter.GlobalCache => items.Where(i => i.Section == DevSectionKind.GlobalCache),
             DevSectionFilter.AndroidAvd => items.Where(i => i.Section == DevSectionKind.AndroidAvd),
             DevSectionFilter.ProjectArtifact => items.Where(i => i.Section == DevSectionKind.ProjectArtifact),
+            DevSectionFilter.ToolVersion => items.Where(i => i.Section == DevSectionKind.ToolVersion),
             DevSectionFilter.OrphanWorktree => items.Where(i => i.Section == DevSectionKind.OrphanWorktree),
             _ => items
         };
+        return items;
+    }
+
+    public void ApplyDevFilter()
+    {
+        var items = DevSectionItems().Where(i => DevSafety == SafetyFilter.All ||
+            (DevSafety == SafetyFilter.Safe ? i.IsSafe : !i.IsSafe));
         items = DevSort switch
         {
             SortOrder.Name => items.OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase),
             SortOrder.DateModified => items.OrderByDescending(i => i.LastModified),
             _ => items.OrderByDescending(i => i.Bytes)
         };
-        FilteredDevItems.Clear();
-        foreach (var item in items) FilteredDevItems.Add(item);
+        Replace(FilteredDevItems, items);
         NotifyDevSelection();
     }
 
     public void ApplyLargeFilter()
     {
-        var cutoff = LargeMinAgeDays <= 0 ? DateTime.MaxValue : DateTime.Now.AddDays(-LargeMinAgeDays);
-        var q = LargeSearchQuery.Trim();
-        var items = LargeFileItems.Where(i => i.Bytes >= LargeMinBytes && (LargeMinAgeDays <= 0 || i.LastModified <= cutoff));
-        if (!string.IsNullOrEmpty(q))
-            items = items.Where(i => i.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || i.FolderDisplay.Contains(q, StringComparison.OrdinalIgnoreCase));
-        items = LargeCategory switch
+        var query = LargeSearchQuery.Trim();
+        var cutoff = LargeMinAgeDays > 0 ? DateTime.Now.AddDays(-LargeMinAgeDays) : DateTime.MaxValue;
+        var matches = LargeFileItems.Where(i => i.Bytes >= LargeMinBytes && i.LastModified <= cutoff
+            && MatchesLargeSearch(i, query)).ToList();
+        UpdateLargeCounts(matches);
+        foreach (var item in FilteredLargeFiles) item.GroupHeading = null;
+        var visible = LargeCategory switch
         {
-            LargeFileCategory.All => items,
-            LargeFileCategory.Duplicate => items.Where(i => i.IsDuplicate),
-            LargeFileCategory.OneDrive => items.Where(i => i.IsOneDriveSynced),
-            _ => items.Where(i => i.Category == LargeCategory)
+            LargeFileCategory.All => matches,
+            LargeFileCategory.Duplicate => matches.Where(i => i.IsDuplicate),
+            LargeFileCategory.OneDrive => matches.Where(i => i.IsOneDriveSynced),
+            _ => matches.Where(i => i.Category == LargeCategory)
         };
-        FilteredLargeFiles.Clear();
-        foreach (var item in items.OrderByDescending(i => i.Bytes)) FilteredLargeFiles.Add(item);
+        Replace(FilteredLargeFiles, LargeCategory == LargeFileCategory.Duplicate
+            ? OrderDuplicateGroups(visible) : OrderLarge(visible, i => i.Bytes, i => i.LastModified, i => i.Name));
         NotifyLargeSelection();
     }
 
     public void KeepOneOfEachDuplicate()
     {
-        foreach (var item in LargeFileItems.Where(i => i.IsDuplicate))
-            item.IsSelected = !item.IsDuplicateKeeper;
-        NotifyLargeSelection();
+        if (IsScanning || IsCleaning) return;
+        var visible = FilteredLargeFiles.ToHashSet();
+        UpdateLargeSelection(LargeFileItems, item => visible.Contains(item) && item.IsDuplicate && item.CanSelect);
     }
 
     public void ApplyUninstallFilter()
@@ -183,16 +194,11 @@ public sealed partial class PurgeStore
             AppSortOption.NameAZ => apps.OrderBy(a => a.DisplayName, StringComparer.CurrentCultureIgnoreCase),
             _ => apps.OrderByDescending(a => a.TotalBytes)
         };
-        FilteredInstalledApps.Clear();
-        foreach (var a in apps) FilteredInstalledApps.Add(a);
+        Replace(FilteredInstalledApps, apps);
 
-        FilteredOrphanLeftovers.Clear();
-        foreach (var o in OrphanLeftovers.Where(o => string.IsNullOrEmpty(q) || o.FolderName.Contains(q, StringComparison.OrdinalIgnoreCase)))
-            FilteredOrphanLeftovers.Add(o);
+        Replace(FilteredOrphanLeftovers, OrphanLeftovers.Where(o => string.IsNullOrEmpty(q) || o.FolderName.Contains(q, StringComparison.OrdinalIgnoreCase)));
 
-        FilteredCliTools.Clear();
-        foreach (var c in CliTools.Where(c => string.IsNullOrEmpty(q) || c.Name.Contains(q, StringComparison.OrdinalIgnoreCase)))
-            FilteredCliTools.Add(c);
+        Replace(FilteredCliTools, CliTools.Where(c => string.IsNullOrEmpty(q) || c.Name.Contains(q, StringComparison.OrdinalIgnoreCase)));
 
         NotifyUninstallSelection();
     }
@@ -206,7 +212,7 @@ public sealed partial class PurgeStore
 
     public void SelectAllDev(bool select)
     {
-        foreach (var item in FilteredDevItems) item.IsSelected = select && item.CanSelect;
+        foreach (var item in FilteredDevItems) item.IsSelected = select && item.CanSelect && item.IsSafe;
         NotifyDevSelection();
     }
 

@@ -47,11 +47,11 @@ public static class CacheScanner
             token.ThrowIfCancellationRequested();
             if (entry.CleanMode == CleanMode.Contents)
             {
-                foreach (var child in FolderSizing.AgedChildren(path, entry.MinAgeHours))
+                foreach (var child in FolderSizing.AgedChildren(path, entry.MinAgeHours, token))
                 {
                     token.ThrowIfCancellationRequested();
                     if (!scope.CanDelete(child.FullName)) continue;
-                    bytes += FolderSizing.MeasureEntry(child);
+                    bytes += FolderSizing.MeasureEntry(child, token);
                     if (child.LastWriteTime > newest) newest = child.LastWriteTime;
                 }
             }

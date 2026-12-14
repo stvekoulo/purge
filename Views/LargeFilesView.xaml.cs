@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using PurgeWin.Controls;
 using PurgeWin.Models;
 using PurgeWin.Theme;
@@ -16,8 +17,12 @@ public sealed partial class LargeFilesView : UserControl
     {
         InitializeComponent();
         FilesListView.ItemsSource = Store.FilteredLargeFiles;
-        Store.PropertyChanged += (_, _) => SyncUi();
-        Store.FilteredLargeFiles.CollectionChanged += (_, _) => SyncUi();
+        Store.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(PurgeStore.SelectedLargeSummaryText) or nameof(PurgeStore.LargePhase)
+                or nameof(PurgeStore.IsScanning) or nameof(PurgeStore.IsCleaning) or nameof(PurgeStore.HasActiveDrives))
+                SyncUi();
+        };
         Loc.LanguageChanged += SyncUi;
         ThemeBrushes.ThemeChanged += SyncUi;
         SyncUi();
@@ -26,8 +31,11 @@ public sealed partial class LargeFilesView : UserControl
     private void SyncUi()
     {
         if (DispatcherQueue is { } q && !q.HasThreadAccess) { q.TryEnqueue(SyncUi); return; }
+        if (SortCombo.SelectedIndex != (int)Store.LargeSort) SortCombo.SelectedIndex = (int)Store.LargeSort;
         PageTitle.Text = Loc.T("Fichiers volumineux", "Large Files");
-        SubtitleText.Text = Store.LargeSubtitle;
+        SubtitleText.Text = Store.LargeCategory == LargeFileCategory.OneDrive
+            ? Loc.T("Copies locales · suppression synchronisée désactivée ici", "Local copies · synced deletion disabled here")
+            : Store.LargeSubtitle;
 
         ScanBtn.IsBusy = Store.LargePhase == ScanPhase.Scanning;
         ScanBtn.Content = Store.LargePhase == ScanPhase.Scanning
@@ -35,21 +43,47 @@ public sealed partial class LargeFilesView : UserControl
             : Loc.T("Analyser", "Scan");
         ScanBtn.IsEnabled = !Store.IsCleaning && !Store.IsScanning && Store.HasActiveDrives;
 
-        KeepOneBtn.Content = Loc.T("Garder un exemplaire de chaque", "Keep One of Each");
+        FilesListView.IsEnabled = ScanBtn.IsEnabled;
+        FoldersBtn.Content = Loc.T("Dossiers…", "Folders…");
+        FoldersBtn.IsEnabled = ScanBtn.IsEnabled;
+        KeepOneBtn.Content = Loc.T("Garder une copie", "Keep one of each");
+        KeepOneBtn.IsEnabled = ScanBtn.IsEnabled && Store.LargeCountFor(LargeFileCategory.Duplicate) > 0;
         KeepOneBtn.Visibility = Store.LargeCategory == LargeFileCategory.Duplicate ? Visibility.Visible : Visibility.Collapsed;
 
         CleanSelectedBtn.IsBusy = Store.IsCleaning;
         if (Store.IsCleaning)
         {
-            CleanSelectedBtn.Content = Loc.T("Suppression en cours...", "Deleting...");
+            CleanSelectedBtn.Content = Loc.T("En cours…", "Working…");
         }
         else
         {
             CleanSelectedBtn.Content = Store.SelectedLargeCount > 0
-                ? Loc.T($"Corbeille ({ByteFormatter.Format(Store.SelectedLargeBytes)})", $"Move to Trash ({ByteFormatter.Format(Store.SelectedLargeBytes)})")
+                ? Loc.T($"Corbeille ({ByteFormatter.Format(Store.SelectedLargeBytes)})", $"Move to Recycle Bin ({ByteFormatter.Format(Store.SelectedLargeBytes)})")
                 : Loc.T("Envoyer à la Corbeille", "Move to Recycle Bin");
         }
-        CleanSelectedBtn.IsEnabled = Store.SelectedLargeCount > 0 && !Store.IsScanning;
+        CleanSelectedBtn.IsEnabled = Store.SelectedLargeCount > 0 && ScanBtn.IsEnabled;
+
+        var selected = Store.SelectedLargeCount;
+        var visibleSelected = Store.FilteredLargeFiles.Count(i => i.IsSelected);
+        var selectable = Store.FilteredLargeFiles.Count(i => i.CanSelect);
+        SelectAllCheck.Content = Loc.T("Tout sélectionner", "Select all");
+        SelectAllCheck.IsEnabled = ScanBtn.IsEnabled && selectable > 0;
+        SelectAllCheck.IsChecked = visibleSelected == 0 ? false : visibleSelected == selectable ? true : null;
+        MoveBtn.Content = Loc.T("Déplacer…", "Move to…");
+        MoveBtn.IsEnabled = ScanBtn.IsEnabled && selected > 0;
+        MoveBtn.Visibility = ClearBtn.Visibility = selected > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClearBtn.IsEnabled = ScanBtn.IsEnabled;
+        ToolTipService.SetToolTip(ClearBtn, Loc.T("Tout désélectionner", "Clear selection"));
+        SortLargest.Content = Loc.T("Plus gros", "Largest");
+        SortSmallest.Content = Loc.T("Plus petits", "Smallest");
+        SortNewest.Content = Loc.T("Plus récents", "Newest");
+        SortOldest.Content = Loc.T("Plus anciens", "Oldest");
+        SortName.Content = Loc.T("Nom", "Name");
+        Size5.Content = Loc.T("Dès 5 Mo", "At least 5 MB");
+        Size50.Content = Loc.T("Dès 50 Mo", "At least 50 MB");
+        Size100.Content = Loc.T("Dès 100 Mo", "At least 100 MB");
+        Size250.Content = Loc.T("Dès 250 Mo", "At least 250 MB");
+        Size1000.Content = Loc.T("Dès 1 Go", "At least 1 GB");
 
         ChipAll.Content = Loc.T("Tout", "All");
         ChipVideo.Content = Loc.T("Vidéos", "Videos");
@@ -67,23 +101,58 @@ public sealed partial class LargeFilesView : UserControl
         foreach (var chip in chips)
         {
             var active = Enum.TryParse<LargeFileCategory>(chip.Tag as string, out var cat) && cat == Store.LargeCategory;
-            chip.Variant = active ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Ghost;
+            int count = Store.LargeCountFor(cat);
+            chip.Content = $"{chip.Content}  {count}";
+            chip.Visibility = active || count > 0 || cat == LargeFileCategory.All
+                ? Visibility.Visible : Visibility.Collapsed;
+            chip.Variant = active ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
         }
 
         SearchBox.PlaceholderText = Loc.T("Rechercher un fichier...", "Search files...");
-        SelectionSummary.Text = Store.SelectedLargeSummaryText;
-        AgeAllItem.Content = Loc.T("Tout âge", "Any age");
-        Age30Item.Content = Loc.T("> 30 jours", "> 30 days");
-        Age90Item.Content = Loc.T("> 90 jours", "> 90 days");
-        Age365Item.Content = Loc.T("> 1 an", "> 1 year");
+        int hidden = selected - visibleSelected;
+        SelectionSummary.Text = hidden > 0
+            ? Loc.T($"{hidden} hors filtre · ", $"{hidden} hidden · ") + Store.SelectedLargeSummaryText
+            : Store.SelectedLargeSummaryText;
+        ToolTipService.SetToolTip(SelectionSummary, SelectionSummary.Text);
+        AgeAllItem.Content = Loc.T("Modifié à tout moment", "Modified anytime");
+        Age30Item.Content = Loc.T("Modifié il y a ≥ 30 j", "Modified ≥ 30 days ago");
+        Age90Item.Content = Loc.T("Modifié il y a ≥ 90 j", "Modified ≥ 90 days ago");
+        Age365Item.Content = Loc.T("Modifié il y a ≥ 1 an", "Modified ≥ 1 year ago");
 
         EmptyTitle.Text = Loc.T("Aucun fichier volumineux à afficher", "No large files to display");
         EmptySubtitle.Text = Loc.T(
             "Lancez une analyse pour repérer vidéos, archives, ISO, VMs, modèles IA et doublons sur vos disques.",
             "Run a scan to find videos, archives, ISOs, VMs, AI models, and duplicates across your drives.");
 
+        if (Store.LargeFileItems.Count > 0)
+            EmptySubtitle.Text = Loc.T("Modifiez les filtres ou la recherche.", "Change the filters or search query.");
+        else if (Store.LargePhase == ScanPhase.Scanning)
+            EmptySubtitle.Text = Store.LargeSubtitle;
         EmptyState.Visibility = Store.FilteredLargeFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         FilesListView.Visibility = Store.FilteredLargeFiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnFind(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = SearchBox.Focus(FocusState.Keyboard);
+        SearchBox.SelectAll();
+    }
+
+    private void OnKeepClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: LargeFileItem file }) Store.ChooseLargeKeeper(file);
+    }
+
+    private void OnSelectAllClick(object sender, RoutedEventArgs e) =>
+        Store.SelectVisibleLarge(SelectAllCheck.IsChecked == true);
+
+    private void OnClearClick(object sender, RoutedEventArgs e) => Store.ClearLargeSelection();
+
+    private void OnSortChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SortCombo is null || SortCombo.SelectedIndex < 0) return;
+        Store.LargeSort = (LargeSortOption)SortCombo.SelectedIndex;
+        Store.ApplyLargeFilter();
     }
 
     private void OnScanClick(object sender, RoutedEventArgs e) => _ = Store.ScanLargeFilesAsync();
@@ -91,11 +160,9 @@ public sealed partial class LargeFilesView : UserControl
 
     private async void OnCleanSelectedClick(object sender, RoutedEventArgs e)
     {
-        var selected = Store.LargeFileItems.Where(i => i.IsSelected).ToList();
-        if (selected.Count == 0) return;
-        var candidates = selected.Select(i =>
-            new DeletionConfirmDialog.Candidate(i.Name, i.FullPath, i.Bytes, SafetyLevel.Medium)).ToList();
-        if (await DeletionConfirmDialog.ConfirmAsync(XamlRoot, candidates))
+        if (await DeletionConfirmDialog.ConfirmAsync(XamlRoot, () => Store.LargeFileItems
+            .Where(i => i.IsSelected && i.CanSelect).Select(i =>
+                new DeletionConfirmDialog.Candidate(i.Name, i.Ollama == null ? i.FullPath : string.Join(Environment.NewLine, i.Ollama.Paths), i.Bytes, SafetyLevel.Medium, Synced: i.IsOneDriveSynced))))
             await Store.CleanSelectedLargeFilesAsync();
     }
 
@@ -120,8 +187,9 @@ public sealed partial class LargeFilesView : UserControl
         Store.LargeMinBytes = SizeCombo.SelectedIndex switch
         {
             1 => 50L * 1024 * 1024,
-            2 => 250L * 1024 * 1024,
-            3 => 1024L * 1024 * 1024,
+            2 => 100L * 1024 * 1024,
+            3 => 250L * 1024 * 1024,
+            4 => 1024L * 1024 * 1024,
             _ => 5L * 1024 * 1024,
         };
         Store.ApplyLargeFilter();
@@ -140,10 +208,10 @@ public sealed partial class LargeFilesView : UserControl
         Store.ApplyLargeFilter();
     }
 
-    private void OnEvictCloudClick(object sender, RoutedEventArgs e)
+    private async void OnEvictCloudClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: LargeFileItem item })
-            Store.EvictOneDriveFile(item);
+            await Store.EvictOneDriveAsync(item.FullPath);
     }
 
     private void OnRevealClick(object sender, RoutedEventArgs e)

@@ -66,8 +66,29 @@ public sealed partial class AboutView : UserControl
             Loc.T("Progression du téléchargement", "Download progress"));
     }
 
+    private void OnShowHistory(object sender, RoutedEventArgs e)
+    {
+        var store = PurgeStore.Shared;
+        store.SelectedTab = AppTab.Settings;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (App.CurrentWindow?.Content is FrameworkElement root && root.FindName("DetailHost") is Grid host
+                && host.Children.FirstOrDefault() is SettingsView settings && settings.FindName("TxtSecHistory") is FrameworkElement history)
+                history.StartBringIntoView();
+        });
+    }
+
     private void SyncTexts()
     {
+        var entries = AppData.Load<HistoryLog>("history.json").Summaries
+            .Where(e => e.Trigger is "scheduled" or "manual" or "safe" or "transfer" or "deleted-app").ToList();
+        var total = entries.Sum(i => i.Bytes);
+        PageTitle.Text = Loc.T("À propos", "About");
+        StatsTitle.Text = Loc.T("Volume envoyé à la Corbeille", "Lifetime moved to Recycle Bin");
+        StatsValue.Text = total > 0 ? ByteFormatter.Format(total) : Loc.T("Aucun nettoyage", "Nothing cleaned yet");
+        StatsNote.Text = total > 0 ? SizeComparisonCatalog.Describe(total)?.Label ?? ""
+            : Loc.T("Vos prochains nettoyages apparaîtront ici.", "Your next cleanups will appear here.");
+        HistoryBtn.Content = Loc.T("Historique des nettoyages", "Cleaning history");
         TxtVersion.Text = Loc.T($"Version {UpdateService.CurrentVersion} pour Windows", $"Version {UpdateService.CurrentVersion} for Windows");
         TxtTagline.Text = Loc.T("Libérez votre PC. En toute sécurité.", "Declutter your PC. Safely.");
         TxtCard1Title.Text = Loc.T("Corbeille par défaut", "Recycle Bin by Default");

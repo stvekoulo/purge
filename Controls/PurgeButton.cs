@@ -30,6 +30,8 @@ public sealed class PurgeButton : Button
               <ProgressRing x:Name="BusySpinner" Width="13" Height="13"
                             IsActive="False" Visibility="Collapsed"
                             Foreground="{TemplateBinding Foreground}"/>
+              <FontIcon x:Name="ActionIcon" Visibility="Collapsed" FontSize="13"
+                        Foreground="{TemplateBinding Foreground}"/>
               <ContentPresenter Content="{TemplateBinding Content}"
                                 ContentTemplate="{TemplateBinding ContentTemplate}"
                                 Foreground="{TemplateBinding Foreground}"
@@ -42,6 +44,8 @@ public sealed class PurgeButton : Button
 
     private static ControlTemplate? _pillTemplate;
     private ProgressRing? _busySpinner;
+    private FontIcon? _icon;
+    public string Glyph { get; set; } = "";
 
     public static readonly DependencyProperty RoleProperty = DependencyProperty.Register(
         nameof(Role), typeof(ButtonRole), typeof(PurgeButton),
@@ -95,6 +99,8 @@ public sealed class PurgeButton : Button
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
+        _icon = GetTemplateChild("ActionIcon") as FontIcon;
+        if (_icon != null) _icon.Glyph = Glyph;
         _busySpinner = GetTemplateChild("BusySpinner") as ProgressRing;
         UpdateBusyUi();
     }
@@ -112,6 +118,7 @@ public sealed class PurgeButton : Button
             _busySpinner.IsActive = IsBusy;
             _busySpinner.Visibility = IsBusy ? Visibility.Visible : Visibility.Collapsed;
         }
+        if (_icon != null) _icon.Visibility = !IsBusy && Glyph.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         IsHitTestVisible = !IsBusy;
     }
 
@@ -119,7 +126,7 @@ public sealed class PurgeButton : Button
     {
         (Height, FontSize, Padding) = Size switch
         {
-            PurgeButtonSize.Small or PurgeButtonSize.Compact => (26d, 12d, new Thickness(11, 0, 11, 0)),
+            PurgeButtonSize.Small or PurgeButtonSize.Compact => (29d, 12d, new Thickness(11, 0, 11, 0)),
             PurgeButtonSize.Large => (38d, 15d, new Thickness(20, 0, 20, 0)),
             _ => (30d, 13d, new Thickness(14, 0, 14, 0)),
         };
@@ -141,7 +148,7 @@ public sealed class PurgeButton : Button
             case ButtonRole.Quiet or ButtonRole.Ghost:
                 fill = state == "" ? "" : "FillSecondary" + (state == "Pressed" ? "Hover" : ""); label = "TextPrimary"; break;
             case ButtonRole.Soft:
-                fill = "FillSecondary" + state; label = "TextPrimary"; break;
+                fill = "FillSecondary" + state; label = "TextSecondary"; break;
             default:
                 fill = "FillSecondary" + state; label = "TextPrimary"; border = "BorderStrong"; break;
         }

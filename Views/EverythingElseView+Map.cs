@@ -56,6 +56,23 @@ public sealed partial class EverythingElseView
         }
     }
 
+    internal static IEnumerable<TreemapTile> LayoutGroups(EverythingElseFolder[] items, Rect bounds)
+    {
+        var groups = items.GroupBy(i => i.Bucket)
+            .Select(g => new { Id = g.Key.ToString(), Bytes = g.Sum(i => i.Bytes), Items = g.ToArray() })
+            .OrderByDescending(g => g.Bytes).ToArray();
+        var frames = TreemapLayout.Squarify(groups.Select(g => new TreemapItem(g.Id, g.Bytes)).ToArray(),
+            bounds, groups.Length > 1 ? 7 : 0);
+        foreach (var frame in frames)
+        {
+            var group = groups.First(g => g.Id == frame.Id);
+            if (frame.Frame.Width < 4 || frame.Frame.Height < 4) continue;
+            foreach (var tile in TreemapLayout.Squarify(group.Items.Select(i => new TreemapItem(i.Id, i.Bytes)).ToArray(),
+                         frame.Frame, 2))
+                if (tile.Frame.Width >= 2 && tile.Frame.Height >= 2) yield return tile;
+        }
+    }
+
     private void RenderTreemap()
     {
         if (TreemapCanvas == null) return;
@@ -63,7 +80,7 @@ public sealed partial class EverythingElseView
         double width = TreemapCanvas.ActualWidth, height = TreemapCanvas.ActualHeight;
         if (width < 40 || height < 40 || _visible.Count == 0) return;
         var items = _visible.Where(i => i.Bytes > 0).Take(256).ToArray();
-        var tiles = TreemapLayout.Squarify(items.Select(i => new TreemapItem(i.Id, i.Bytes)).ToArray(), new Rect(0, 0, width, height));
+        var tiles = LayoutGroups(items, new Rect(0, 0, width, height));
         var index = items.ToDictionary(i => i.Id);
         foreach (var tile in tiles)
         {
@@ -137,7 +154,7 @@ public sealed partial class EverythingElseView
 
             tileBorder.Tapped += async (_, _) =>
             {
-                if (_selected?.Id == folder.Id && folder.IsDirectory && !string.IsNullOrEmpty(folder.FullPath))
+                if (_selected?.Id == folder.Id && folder.IsDirectory && !string.IsNullOrEmpty(folder.FullPath) && !_busy && _path != folder.FullPath)
                 {
                     await NavigateAsync(folder.FullPath);
                 }
@@ -150,7 +167,7 @@ public sealed partial class EverythingElseView
             };
             tileBorder.DoubleTapped += async (_, _) =>
             {
-                if (folder.IsDirectory && !string.IsNullOrEmpty(folder.FullPath))
+                if (folder.IsDirectory && !string.IsNullOrEmpty(folder.FullPath) && !_busy && _path != folder.FullPath)
                     await NavigateAsync(folder.FullPath);
             };
 

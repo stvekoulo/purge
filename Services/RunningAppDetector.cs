@@ -46,21 +46,24 @@ public static class RunningAppDetector
         if (requested.Count == 0) return [];
 
         int mySession;
-        try { mySession = Process.GetCurrentProcess().SessionId; }
+        try { using var current = Process.GetCurrentProcess(); mySession = current.SessionId; }
         catch { return []; }
 
-        HashSet<string> activeProcessNames;
+        var activeProcessNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            activeProcessNames = Process.GetProcesses()
-                .Where(p =>
+            foreach (var process in Process.GetProcesses())
+            {
+                using (process)
                 {
-                    try { return p.SessionId == mySession; }
-                    catch { return false; }
-                    finally { p.Dispose(); }
-                })
-                .Select(p => p.ProcessName)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    try
+                    {
+                        if (process.SessionId == mySession) activeProcessNames.Add(process.ProcessName);
+                    }
+                    catch (InvalidOperationException) { } // Process exited during enumeration.
+                    catch (System.ComponentModel.Win32Exception) { }
+                }
+            }
         }
         catch { return []; }
 
@@ -82,7 +85,7 @@ public static class RunningAppDetector
         await Task.Run(async () =>
         {
             int mySession;
-            try { mySession = Process.GetCurrentProcess().SessionId; }
+            try { using var current = Process.GetCurrentProcess(); mySession = current.SessionId; }
             catch { return; }
 
             var tracked = new List<Process>();

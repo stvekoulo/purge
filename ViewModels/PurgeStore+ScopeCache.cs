@@ -21,20 +21,22 @@ public sealed partial class PurgeStore
 
     private sealed record ScopeSnapshot(List<CacheItem> Caches, List<DevItem> Dev,
         List<LargeFileItem> Large, List<OneDriveFileItem> OneDrive, List<InstalledAppItem> Apps, List<OrphanLeftoverItem> Orphans,
-        List<CliToolItem> Cli, List<EverythingElseFolder> Folders, ScanPhase[] Phases, DateTime? LastScan);
+        List<CliToolItem> Cli, List<EverythingElseFolder> Folders, ScanPhase[] Phases, DateTime? LastScan, DateTime? LargeScan);
     private readonly Dictionary<string, ScopeSnapshot> _scopeCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private DateTime? _largeScan;
 
     public void SaveScanCache()
     {
         try
         {
-            if (LargeFileItems.Count == 0 && LastScan == null) return;
+            if (LargePhase != ScanPhase.Done || _largeScan == null) return;
             var record = new ScanCacheRecord
             {
-                LastScan = LastScan,
-                SchemaVersion = 2,
+                LastScan = _largeScan,
+                SchemaVersion = 4,
                 ScopeKey = _scopeSession.Current.Key,
-                LargeFiles = LargeFileItems.Select(l => new LargeFileCacheDto(l.FullPath, l.NameFr,
+                LargeFiles = LargeFileItems.Where(i => i.Ollama == null).Select(l => new LargeFileCacheDto(l.FullPath, l.NameFr,
                     l.FolderDisplayFr, l.Bytes, l.LastModified, l.Category, l.SpecialLabelFr,
                     l.SpecialExplanationFr, l.IsOneDriveSynced, l.NameEn, l.FolderDisplayEn,
                     l.SpecialLabelEn, l.SpecialExplanationEn, l.DuplicateGroupId,
@@ -50,8 +52,9 @@ public sealed partial class PurgeStore
         try
         {
             var cache = AppData.Load<ScanCacheRecord>("scan-cache.json");
-            if (HasActiveDrives && cache?.SchemaVersion == 2 && cache.LastScan != null
+            if (HasActiveDrives && cache?.SchemaVersion == 4 && cache.LastScan != null
                 && string.Equals(cache.ScopeKey, _scopeSession.Current.Key, StringComparison.OrdinalIgnoreCase)
+                && cache.LastScan.Value <= DateTime.Now
                 && (DateTime.Now - cache.LastScan.Value) < TimeSpan.FromHours(24)
                 && cache.LargeFiles.Count > 0)
             {
@@ -81,8 +84,8 @@ public sealed partial class PurgeStore
                 }).ToList();
                 DuplicateAndAiScanner.NormalizeDuplicateGroups(items);
                 if (items.Count == 0) return;
-                LastScan = cache.LastScan;
-                Replace(LargeFileItems, items);
+                LastScan = _largeScan = cache.LastScan;
+                Replace(LargeFileItems, items, AttachLargeFileItem);
                 LargePhase = ScanPhase.Done;
                 RefreshAllFilteredViews();
                 NotifyTotals();
@@ -97,7 +100,7 @@ public sealed partial class PurgeStore
         if (_scopeSession.Current.Generation == 0) return;
         _scopeCache[_scopeSession.Current.Key] = new(CacheItems.ToList(), DevItems.ToList(), LargeFileItems.ToList(),
             OneDriveItems.ToList(), InstalledApps.ToList(), OrphanLeftovers.ToList(), CliTools.ToList(), EverythingElseFolders.ToList(),
-            [CachePhase, DevPhase, LargePhase, OneDrivePhase, UninstallPhase, EverythingElsePhase], LastScan);
+            [CachePhase, DevPhase, LargePhase, OneDrivePhase, UninstallPhase, EverythingElsePhase], LastScan, _largeScan);
     }
 
     private void RestoreScopeSnapshot(string key)
@@ -106,7 +109,9 @@ public sealed partial class PurgeStore
         CacheItems.Clear(); DevItems.Clear(); LargeFileItems.Clear(); OneDriveItems.Clear(); InstalledApps.Clear();
         OrphanLeftovers.Clear(); CliTools.Clear(); EverythingElseFolders.Clear();
         CachePhase = DevPhase = LargePhase = OneDrivePhase = UninstallPhase = EverythingElsePhase = ScanPhase.NotScanned;
-        LastScan = null;
+        // Startup apps are global, but a cancelled scan belongs to the old context.
+        if (OptimizationPhase == ScanPhase.Scanning) OptimizationPhase = ScanPhase.NotScanned;
+        LastScan = _largeScan = null;
         ScanLabel = "";
         SetScanNotice(ScanNotice.None);
         if (HasActiveDrives && _scopeCache.TryGetValue(key, out var saved))
@@ -118,6 +123,7 @@ public sealed partial class PurgeStore
             Replace(OneDriveItems, saved.OneDrive); Replace(InstalledApps, saved.Apps); Replace(OrphanLeftovers, saved.Orphans); Replace(CliTools, saved.Cli);
             Replace(EverythingElseFolders, saved.Folders);
             LastScan = saved.LastScan;
+            _largeScan = saved.LargeScan;
             ClearSelections();
         }
         RefreshAllFilteredViews();

@@ -46,18 +46,23 @@ public static class SystemIntegration
         catch { return false; }
     }
 
-    public static bool ApplyScheduledCleaning(string frequency)
+    public static bool ApplyScheduledCleaning(string frequency, int amount = 0, string unit = "")
     {
         try
         {
-            if (string.IsNullOrEmpty(frequency) || frequency == "off")
+            if (frequency == "off")
             {
                 return RunSchtasks(["/Delete", "/TN", ScheduledTaskName, "/F"], allowMissing: true);
             }
 
+            if (frequency is not ("weekly" or "monthly" or "quarterly" or "custom")
+                || (frequency == "custom" && ScheduledCleanup.IntervalDays(amount, unit) == 0)) return false;
             var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Purge.exe");
             string[] scheduleArgs = frequency switch
             {
+                // Large intervals do not fit /MO. Wake at noon and check the
+                // due date before scanning, including after a missed day.
+                "custom" => ["/SC", "DAILY", "/ST", "12:00"],
                 "weekly" => ["/SC", "WEEKLY", "/D", "MON", "/ST", "12:00"],
                 "quarterly" => ["/SC", "MONTHLY", "/MO", "3", "/D", "1", "/ST", "12:00"],
                 _ => ["/SC", "MONTHLY", "/D", "1", "/ST", "12:00"],
@@ -68,53 +73,21 @@ public static class SystemIntegration
         catch { return false; }
     }
 
-    public static async Task RunHeadlessScheduledCleanAsync()
+    // A scheduled process only records a due date and posts a local reminder.
+    // The interactive window owns all review, scan and cleanup operations.
+    public static async Task RunScheduledReminderAsync()
     {
         var settings = AppData.Load<AppSettings>("settings.json");
+        if (settings.ScheduledFrequency is not ("weekly" or "monthly" or "quarterly" or "custom")) return;
+        var approval = AppData.Load<ScheduleApproval>("schedule-approval.json");
+        var now = DateTime.Now;
+        if (settings.ScheduledFrequency == "custom" &&
+            (ScheduledCleanup.CustomDueDate(settings, approval) is not { } due || due > DateOnly.FromDateTime(now))) return;
+        var pending = new ScheduleReminder { PlanId = settings.ScheduledPlanId, Created = now };
+        AppData.Save(ScheduleReminder.FileName, pending);
+        if (!Environment.UserInteractive || !pending.IsDue(settings, approval, now)) return;
         Loc.SetLanguage(settings.Language);
-        var history = AppData.Load<HistoryLog>("history.json");
-        var excluded = settings.ExcludedPaths.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var roots = PathScope.AvailableRoots().Where(root => settings.SelectedDrive == "ALL"
-            || root.Equals(settings.SelectedDrive, StringComparison.OrdinalIgnoreCase)).ToArray();
-        var scope = new PathScope(roots, excluded);
-
-        var items = await CacheScanner.ScanAsync(null, excluded, CancellationToken.None, roots);
-        var safeItems = items.Where(i => i.IsSafe).ToList();
-        var devItems = await DevScanner.ScanAsync(null, excluded, settings.StaleProjectDays,
-            settings.CustomProjectRoots, roots, CancellationToken.None, globalCachesOnly: true);
-        var devPaths = devItems.Where(i => i.IsSafe && i.Section == DevSectionKind.GlobalCache)
-            .SelectMany(i => i.Paths.Select(path => (i.Title, path))).ToList();
-        if (safeItems.Count == 0 && devPaths.Count == 0) return;
-
-        var caches = await FileDeleter.CleanAsync(safeItems, scope: scope);
-        var dev = await FileDeleter.CleanPathsAsync(devPaths, scope: scope);
-        var outcome = new CleanOutcome(caches.FreedBytes + dev.FreedBytes, caches.MovedCount + dev.MovedCount,
-            caches.MovedPaths.Concat(dev.MovedPaths).ToList(), caches.Failures.Concat(dev.Failures).ToList());
-        if (settings.EmptyRecycleBinAfterCleaning && outcome.MovedCount > 0)
-        {
-            var empty = await RecycleBin.EmptyAsync(roots);
-            outcome = outcome with
-            {
-                RecycleBinEmptied = empty.Failures.Count == 0,
-                RecycleBinEmptyRequested = true,
-                Failures = outcome.Failures.Concat(empty.Failures.Select(f => new CleanFailure(Loc.T("Corbeille", "Recycle Bin"), f))).ToList(),
-            };
-        }
-        if (outcome.MovedCount > 0 || outcome.Failures.Count > 0)
-        {
-            history.Entries.Insert(0, new HistoryEntry
-            {
-                Date = DateTime.Now,
-                Trigger = "scheduled",
-                FreedBytes = outcome.FreedBytes,
-                ItemCount = outcome.MovedCount,
-                RecycleBinEmptied = outcome.RecycleBinEmptied,
-                RecycleBinEmptyRequested = outcome.RecycleBinEmptyRequested,
-                Moved = outcome.MovedPaths.ToList(),
-                Skipped = outcome.Failures.Select(f => $"{f.Path}: {f.Reason}").ToList(),
-            });
-            AppData.Save("history.json", history);
-        }
+        await TrayIconService.ShowScheduledReminderAsync();
     }
 
     public static void UninstallPurge(bool removeAppData)

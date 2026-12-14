@@ -249,7 +249,7 @@ public static class UninstallScanner
                 if (sub?.GetValue("DisplayName") is string dn && !string.IsNullOrWhiteSpace(dn))
                     return true;
             }
-            catch { }
+            catch { return true; } // An unreadable registration cannot confirm removal.
         }
         return false;
     }

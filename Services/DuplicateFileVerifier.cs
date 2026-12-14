@@ -10,8 +10,12 @@ public static class DuplicateFileVerifier
         {
             if (PathScope.Normalize(candidate)?.Equals(PathScope.Normalize(keeper), StringComparison.OrdinalIgnoreCase) != false)
                 return false;
-            using var first = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var second = new FileStream(keeper, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (!ScanFiles.IsLocal(File.GetAttributes(candidate)) || !ScanFiles.IsLocal(File.GetAttributes(keeper)))
+                return false;
+            if (PathExpander.IsReparsePoint(keeper) || PathExpander.HasReparsePointAncestor(keeper))
+                return false;
+            using var first = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var second = new FileStream(keeper, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (first.Length != second.Length) return false;
 
             var firstBuffer = new byte[65536];
@@ -30,21 +34,20 @@ public static class DuplicateFileVerifier
         }
     }
 
-    /// <summary>Builds the map of selected duplicate paths to an unselected keeper path
-    /// when at least one unselected member remains in the duplicate group on disk.</summary>
+    /// An empty keeper blocks recycling if the intended remaining copy vanished.
+    /// Explicit selection of every member is still a manual removal.
     public static Dictionary<string, string> ResolveKeepers(
         IEnumerable<(string Path, string? GroupId, bool IsSelected)> items)
     {
-        var all = items.Where(i => !string.IsNullOrEmpty(i.GroupId) && File.Exists(i.Path)).ToList();
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var group in all.GroupBy(i => i.GroupId!, StringComparer.OrdinalIgnoreCase))
+        foreach (var group in items.Where(i => !string.IsNullOrEmpty(i.GroupId))
+                     .GroupBy(i => i.GroupId!, StringComparer.OrdinalIgnoreCase))
         {
-            var members = group.ToList();
-            if (members.Count < 2) continue;
-            var unselected = members.FirstOrDefault(m => !m.IsSelected);
-            if (unselected.Path is null) continue;
-            foreach (var selected in members.Where(m => m.IsSelected))
-                result[selected.Path] = unselected.Path;
+            var retained = group.Where(i => !i.IsSelected).ToArray();
+            if (retained.Length == 0 && group.Count() > 1) continue;
+            var keeper = retained.FirstOrDefault(i => File.Exists(i.Path)).Path ?? "";
+            foreach (var selected in group.Where(i => i.IsSelected))
+                result[PathScope.Normalize(selected.Path) ?? selected.Path] = keeper;
         }
         return result;
     }

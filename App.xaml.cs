@@ -85,7 +85,7 @@ public partial class App : Application
             }
             if (cliArgs.Any(a => string.Equals(a, "--scheduled-clean", StringComparison.OrdinalIgnoreCase)))
             {
-                await SystemIntegration.RunHeadlessScheduledCleanAsync();
+                await SystemIntegration.RunScheduledReminderAsync();
                 Environment.Exit(0);
                 return;
             }

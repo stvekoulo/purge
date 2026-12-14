@@ -4,12 +4,6 @@ namespace PurgeWin.Services;
 /// skipping reparse points so a junction can never inflate or redirect a size.
 public static class FolderSizing
 {
-    private static readonly EnumerationOptions FlatOptions = new()
-    {
-        IgnoreInaccessible = true,
-        ReturnSpecialDirectories = false,
-    };
-
     public static (long Bytes, DateTime LastModified) Measure(string path, CancellationToken token = default)
     {
         long total = 0;
@@ -17,7 +11,8 @@ public static class FolderSizing
         try
         {
             var root = new DirectoryInfo(path);
-            if (!root.Exists) return (0, newest);
+            token.ThrowIfCancellationRequested();
+            if (!ScanFiles.CanWalkRoot(path)) return (0, newest);
             newest = root.LastWriteTime;
             var stack = new Stack<DirectoryInfo>();
             stack.Push(root);
@@ -25,15 +20,11 @@ public static class FolderSizing
             {
                 token.ThrowIfCancellationRequested();
                 var current = stack.Pop();
-                IEnumerable<FileSystemInfo> entries;
-                try { entries = current.EnumerateFileSystemInfos("*", FlatOptions); }
-                catch { continue; }
-                foreach (var entry in entries)
+                foreach (var entry in ScanFiles.Entries(current, token, skip: 0))
                 {
                     token.ThrowIfCancellationRequested();
                     try
                     {
-                        if (PathExpander.IsReparseLink(entry)) continue;
                         if (entry is FileInfo file)
                         {
                             total += file.Length;
@@ -41,7 +32,7 @@ public static class FolderSizing
                         }
                         else if (entry is DirectoryInfo sub) stack.Push(sub);
                     }
-                    catch { }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                 }
             }
         }
@@ -50,28 +41,24 @@ public static class FolderSizing
         return (total, newest);
     }
 
-    public static long MeasureEntry(FileSystemInfo info)
+    public static long MeasureEntry(FileSystemInfo info, CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         if (info is FileInfo f) return f.Length;
-        return Measure(info.FullName).Bytes;
+        return Measure(info.FullName, token).Bytes;
     }
 
     /// Children of a "contents" location older than the entry's minimum age.
-    public static IEnumerable<FileSystemInfo> AgedChildren(string root, int minAgeHours)
+    public static IEnumerable<FileSystemInfo> AgedChildren(string root, int minAgeHours, CancellationToken token = default)
     {
         var cutoff = DateTime.Now.AddHours(-minAgeHours);
-        IEnumerable<FileSystemInfo> children;
-        try
-        {
-            children = new DirectoryInfo(root).EnumerateFileSystemInfos("*", new EnumerationOptions
-            {
-                IgnoreInaccessible = true,
-            }).ToList();
-        }
-        catch { yield break; }
+        token.ThrowIfCancellationRequested();
+        if (!ScanFiles.CanWalkRoot(root)) yield break;
+        // Cleanup may move children during iteration, so retain a snapshot.
+        var children = ScanFiles.Entries(new DirectoryInfo(root), token).ToList();
         foreach (var child in children)
         {
-            if (PathExpander.IsReparseLink(child)) continue;
+            token.ThrowIfCancellationRequested();
             DateTime modified;
             try { modified = child.LastWriteTime; }
             catch (IOException) { continue; }

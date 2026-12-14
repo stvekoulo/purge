@@ -13,6 +13,7 @@ public static class DeletionSafetyPolicy
 {
     private static readonly Lazy<HashSet<string>> Protected = new(BuildProtected);
     private static readonly Lazy<string[]> ProtectedVaultPrefixes = new(BuildProtectedVaultPrefixes);
+    private static readonly char[] InvalidNameChars = Path.GetInvalidFileNameChars();
     private static readonly HashSet<string> SystemRootNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "Windows", "Program Files", "Program Files (x86)", "ProgramData",
@@ -21,9 +22,8 @@ public static class DeletionSafetyPolicy
 
     public static DeletionDecision Evaluate(string path, CatalogEntry entry)
     {
-        string full;
-        try { full = Path.GetFullPath(path).TrimEnd('\\'); }
-        catch { return DeletionDecision.NotInAllowlist; }
+        var full = NormalizeTarget(path);
+        if (full is null) return DeletionDecision.NotInAllowlist;
 
         if (!File.Exists(full) && !Directory.Exists(full)) return DeletionDecision.Missing;
         if (IsProtected(full)) return DeletionDecision.ProtectedLocation;
@@ -52,12 +52,34 @@ public static class DeletionSafetyPolicy
         return DeletionDecision.NotInAllowlist;
     }
 
+    // The shell accepts wildcard lists and interprets trailing dots/spaces
+    // differently from managed file APIs. Only accept unambiguous local paths.
+    internal static string? NormalizeTarget(string path)
+    {
+        if (string.IsNullOrEmpty(path) || path.Length <= 3 || !char.IsAsciiLetter(path[0])
+            || path[1] != ':' || path[2] is not ('\\' or '/')) return null;
+        // GetFullPath can silently trim an ambiguous component.
+        var raw = path.Replace('/', '\\').TrimEnd('\\');
+        if (raw.Length <= 3) return null;
+        foreach (var part in raw[3..].Split('\\'))
+        {
+            if (part.Length == 0 || part.EndsWith('.') || part.EndsWith(' ')
+                || part.IndexOfAny(InvalidNameChars) >= 0) return null;
+        }
+        return PathScope.Normalize(raw);
+    }
+
     public static bool IsProtected(string fullPath)
     {
-        var normalized = PathScope.Normalize(fullPath);
+        var normalized = NormalizeTarget(fullPath);
         if (normalized is null) return true;
         if (Protected.Value.Contains(normalized)) return true;
-        if (ProtectedVaultPrefixes.Value.Any(v => PathScope.IsWithin(normalized, v))) return true;
+        // Moving a parent also moves every protected child, including
+        // redirected user folders and vaults below shared vendor directories.
+        var prefix = normalized + Path.DirectorySeparatorChar;
+        if (Protected.Value.Any(p => p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))) return true;
+        if (ProtectedVaultPrefixes.Value.Any(v => PathScope.IsWithin(normalized, v)
+            || v.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))) return true;
         // A removable drive can appear after the lazy protected-root snapshot.
         var root = Path.GetPathRoot(normalized);
         if (string.IsNullOrEmpty(root)) return true;

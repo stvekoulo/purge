@@ -27,21 +27,21 @@ public sealed partial class PurgeStore : ObservableObject
     public ObservableCollection<CliToolItem> CliTools { get; } = new BulkObservableCollection<CliToolItem>();
     public ObservableCollection<EverythingElseFolder> EverythingElseFolders { get; } = new BulkObservableCollection<EverythingElseFolder>();
 
-    [ObservableProperty] private AppTab _selectedTab = AppTab.Overview;
-    [ObservableProperty] private OverviewSubPage _overviewPage;
-    [ObservableProperty] private ScanPhase _cachePhase;
-    [ObservableProperty] private ScanPhase _devPhase;
-    [ObservableProperty] private ScanPhase _largePhase;
-    [ObservableProperty] private ScanPhase _uninstallPhase;
-    [ObservableProperty] private ScanPhase _everythingElsePhase;
-    [ObservableProperty] private DateTime? _lastScan;
-    [ObservableProperty] private long _diskTotal;
-    [ObservableProperty] private long _diskFree;
-    [ObservableProperty] private long _trashBytes;
-    [ObservableProperty] private long _trashItemCount;
-    [ObservableProperty] private bool _isCleaning;
-    [ObservableProperty] private string _cleaningLabel = "";
-    [ObservableProperty] private string _scanLabel = "";
+    [ObservableProperty] public partial AppTab SelectedTab { get; set; } = AppTab.Overview;
+    [ObservableProperty] public partial OverviewSubPage OverviewPage { get; set; }
+    [ObservableProperty] public partial ScanPhase CachePhase { get; set; }
+    [ObservableProperty] public partial ScanPhase DevPhase { get; set; }
+    [ObservableProperty] public partial ScanPhase LargePhase { get; set; }
+    [ObservableProperty] public partial ScanPhase UninstallPhase { get; set; }
+    [ObservableProperty] public partial ScanPhase EverythingElsePhase { get; set; }
+    [ObservableProperty] public partial DateTime? LastScan { get; set; }
+    [ObservableProperty] public partial long DiskTotal { get; set; }
+    [ObservableProperty] public partial long DiskFree { get; set; }
+    [ObservableProperty] public partial long TrashBytes { get; set; }
+    [ObservableProperty] public partial long TrashItemCount { get; set; }
+    [ObservableProperty] public partial bool IsCleaning { get; set; }
+    [ObservableProperty] public partial string CleaningLabel { get; set; } = "";
+    [ObservableProperty] public partial string ScanLabel { get; set; } = "";
     private enum ScanNotice { None, Stopped, Incomplete }
     private ScanNotice _scanNotice;
     public string ScanError => _scanNotice switch
@@ -103,17 +103,19 @@ public sealed partial class PurgeStore : ObservableObject
 
     public long DiskUsed => Math.Max(0, DiskTotal - DiskFree);
     public long CacheBytes => CacheItems.Sum(i => i.Bytes);
-    public long DevBytes => DevItems.Sum(i => i.Bytes);
+    public long DevBytes => DevItems.Where(i => i.CanSelect).Sum(i => i.Bytes);
     public long LargeFileBytes => LargeFileItems.Sum(i => i.Bytes);
-    public long InstalledAppBytes => InstalledApps.Sum(i => i.TotalBytes);
-    public long LeftoverBytes => OrphanLeftovers.Sum(i => i.Bytes) + CliTools.Sum(i => i.Bytes);
+    public long InstalledAppBytes => InstalledApps.Sum(i => i.AppBytes);
+    public long LeftoverBytes => OrphanLeftovers.Sum(i => i.Bytes);
     public long TotalReclaimableBytes => CacheBytes + DevBytes + LargeFileBytes + LeftoverBytes;
     public long SafeBytes => CacheItems.Where(i => i.IsSafe).Sum(i => i.Bytes)
         + DevItems.Where(i => i.IsSafe && i.Section == DevSectionKind.GlobalCache).Sum(i => i.Bytes);
     public int SafeCount => CacheItems.Count(i => i.IsSafe)
         + DevItems.Count(i => i.IsSafe && i.Section == DevSectionKind.GlobalCache);
-    public bool IsScanning => new[] { CachePhase, DevPhase, LargePhase, OneDrivePhase, UninstallPhase, OptimizationPhase, EverythingElsePhase }
-        .Contains(ScanPhase.Scanning);
+    private ScanPhase[] Phases => new[] { CachePhase, DevPhase, LargePhase, OneDrivePhase, UninstallPhase, OptimizationPhase, EverythingElsePhase };
+    public bool IsScanning => Phases.Contains(ScanPhase.Scanning);
+    private void UpdateScanNotice() => SetScanNotice(Phases.Contains(ScanPhase.Failed)
+        ? ScanNotice.Incomplete : ScanNotice.None);
     public string LastScanText => IsScanning ? Loc.T("Analyse en cours…", "Scanning…")
         : LastScan == null ? Loc.T("Pas encore analysé", "Not scanned yet")
         : Loc.T("Analysé ", "Scanned ") + RelativeDate.Format(LastScan.Value);
@@ -121,13 +123,13 @@ public sealed partial class PurgeStore : ObservableObject
     public bool IsCacheFresh(TimeSpan? maxAge = null)
     {
         var age = maxAge ?? TimeSpan.FromHours(24);
-        return LastScan.HasValue && (DateTime.Now - LastScan.Value) < age && HasActiveDrives;
+        return LastScan.HasValue && LastScan <= DateTime.Now && (DateTime.Now - LastScan.Value) < age && HasActiveDrives;
     }
 
     public async Task ScanEverythingAsync(bool force = true)
     {
         if (IsScanning || IsCleaning || !HasActiveDrives) return;
-        if (!force && IsCacheFresh()) return;
+        bool refreshAll = force || !IsCacheFresh();
         EnsureScanContext();
         var context = _scopeSession.Current;
         (Func<ScanPhase> Phase, Func<Task> Scan)[] scans =
@@ -140,7 +142,7 @@ public sealed partial class PurgeStore : ObservableObject
         foreach (var scan in scans)
         {
             if (!_scopeSession.IsCurrent(context)) return;
-            if (force || scan.Phase() != ScanPhase.Done) await scan.Scan();
+            if (refreshAll || scan.Phase() != ScanPhase.Done) await scan.Scan();
         }
     }
 
@@ -150,9 +152,9 @@ public sealed partial class PurgeStore : ObservableObject
         if (IsScanning || IsCleaning || !HasActiveDrives) return;
         EnsureScanContext();
         var context = _scopeSession.Current;
-        SetScanNotice(ScanNotice.None);
         ScanLabel = label;
         phase(ScanPhase.Scanning);
+        UpdateScanNotice();
         NotifyScanState();
         ScanPhase finalPhase = ScanPhase.NotScanned;
         try
@@ -173,16 +175,20 @@ public sealed partial class PurgeStore : ObservableObject
             OnUi(() =>
             {
                 if (!_scopeSession.IsCurrent(context)) return;
+                bool scanningLargeFiles = LargePhase == ScanPhase.Scanning;
                 phase(finalPhase);
                 ScanLabel = "";
                 if (finalPhase == ScanPhase.Done)
                 {
                     LastScan = DateTime.Now;
-                    SaveScopeSnapshot();
-                    SaveScanCache();
+                    if (scanningLargeFiles)
+                    {
+                        _largeScan = LastScan;
+                        SaveScanCache();
+                    }
                 }
-                if (finalPhase == ScanPhase.Failed)
-                    SetScanNotice(ScanNotice.Incomplete);
+                SaveScopeSnapshot();
+                UpdateScanNotice();
                 RefreshAllFilteredViews();
                 NotifyTotals();
                 NotifyScanState();
@@ -223,21 +229,44 @@ public sealed partial class PurgeStore : ObservableObject
         };
     }
 
+    // A streamed item can also occur in the final snapshot. Subscribe only once.
+    private void AttachCacheItem(CacheItem item) => WatchSelection(item, CacheSelectionChanged);
+    private void AttachDevItem(DevItem item) => WatchSelection(item, DevSelectionChanged);
+    private void AttachLargeFileItem(LargeFileItem item) => WatchSelection(item, LargeSelectionChanged);
+
+    private static void WatchSelection(ObservableObject item, System.ComponentModel.PropertyChangedEventHandler handler)
+    {
+        item.PropertyChanged -= handler;
+        item.PropertyChanged += handler;
+    }
+
+    private void CacheSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CacheItem.IsSelected)) NotifySelection();
+    }
+
+    private void DevSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DevItem.IsSelected)) NotifyDevSelection();
+    }
+
+    private void LargeSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (!_updatingLargeSelection && e.PropertyName == nameof(LargeFileItem.IsSelected)) NotifyLargeSelection();
+    }
+
     public Task ScanAppCachesAsync() => RunScanAsync(Loc.T("Caches d'apps", "App caches"), p => CachePhase = p,
-        c => { OnUi(() => CacheItems.Clear()); return CacheScanner.ScanAsync(StreamLive(CacheItems, c, item => item.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(CacheItem.IsSelected)) NotifySelection(); }), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Token, c.Scope.Roots); },
-        items => Replace(CacheItems, items, item => item.PropertyChanged += (_, e) =>
-        { if (e.PropertyName == nameof(CacheItem.IsSelected)) NotifySelection(); }));
+        c => { OnUi(() => CacheItems.Clear()); return CacheScanner.ScanAsync(StreamLive(CacheItems, c, AttachCacheItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Token, c.Scope.Roots); },
+        items => Replace(CacheItems, items, AttachCacheItem));
 
     public Task ScanDevToolsAsync() => RunScanAsync(Loc.T("Outils de dev", "Dev tools"), p => DevPhase = p,
-        c => { OnUi(() => DevItems.Clear()); return DevScanner.ScanAsync(StreamLive(DevItems, c, item => item.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DevItem.IsSelected)) NotifyDevSelection(); }), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase),
+        c => { OnUi(() => DevItems.Clear()); return DevScanner.ScanAsync(StreamLive(DevItems, c, AttachDevItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase),
             Settings.StaleProjectDays, Settings.CustomProjectRoots.ToArray(), c.Scope.Roots, c.Token); },
-        items => Replace(DevItems, items, item => item.PropertyChanged += (_, e) =>
-        { if (e.PropertyName == nameof(DevItem.IsSelected)) NotifyDevSelection(); }));
+        items => Replace(DevItems, items, AttachDevItem));
 
     public Task ScanLargeFilesAsync() => RunScanAsync(Loc.T("Fichiers volumineux", "Large files"), p => LargePhase = p,
-        c => { OnUi(() => LargeFileItems.Clear()); return LargeFileScanner.ScanAsync(StreamLive(LargeFileItems, c, item => item.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LargeFileItem.IsSelected)) NotifyLargeSelection(); }), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Scope.Roots, c.Token); },
-        items => Replace(LargeFileItems, items, item => item.PropertyChanged += (_, e) =>
-        { if (e.PropertyName == nameof(LargeFileItem.IsSelected)) NotifyLargeSelection(); }));
+        c => { OnUi(() => LargeFileItems.Clear()); return LargeFileScanner.ScanAsync(StreamLive(LargeFileItems, c, AttachLargeFileItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Scope.Roots, c.Token, Settings.CustomLargeFileRoots?.ToArray()); },
+        items => Replace(LargeFileItems, items, AttachLargeFileItem));
 
     public Task ScanUninstallerAsync() => RunScanAsync(Loc.T("Applications et restes", "Apps and leftovers"), p => UninstallPhase = p,
         c => UninstallScanner.ScanAllAsync(c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Token, c.Scope.Roots,

@@ -13,8 +13,46 @@ public sealed partial class MainWindow
         var shift = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Shift);
         bool isShift = shift.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
+        var store = PurgeStore.Shared;
+        var alt = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Menu);
+        if (alt.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down) &&
+            args.Key is >= Windows.System.VirtualKey.Number1 and <= Windows.System.VirtualKey.Number3)
+        {
+            var filter = args.Key switch
+            {
+                Windows.System.VirtualKey.Number2 => SafetyFilter.Safe,
+                Windows.System.VirtualKey.Number3 => SafetyFilter.CheckFirst,
+                _ => SafetyFilter.All
+            };
+            if (store.SelectedTab == AppTab.DevTools)
+            {
+                store.DevSafety = filter;
+                store.ApplyDevFilter();
+            }
+            else
+            {
+                store.CurrentFilter = filter;
+                store.SelectedTab = AppTab.AppCaches;
+                store.ApplyFilter();
+            }
+            args.Handled = true;
+            return;
+        }
         switch (args.Key)
         {
+            case Windows.System.VirtualKey.F:
+                if (DetailHost.Children.FirstOrDefault() is Microsoft.UI.Xaml.FrameworkElement view
+                    && (view.FindName("SearchBox") ?? view.FindName("FolderSearch")) is Microsoft.UI.Xaml.Controls.TextBox box)
+                {
+                    box.Focus(Microsoft.UI.Xaml.FocusState.Keyboard);
+                    box.SelectAll();
+                    args.Handled = true;
+                }
+                break;
+            case (Windows.System.VirtualKey)0xBC: // VK_OEM_COMMA
+                store.SelectedTab = AppTab.Settings;
+                args.Handled = true;
+                break;
             case Windows.System.VirtualKey.R:
                 args.Handled = true;
                 if (isShift)
@@ -54,6 +92,8 @@ public sealed partial class MainWindow
             AppTab.AppCaches => s.ScanAppCachesAsync(),
             AppTab.DevTools => s.ScanDevToolsAsync(),
             AppTab.LargeFiles => s.ScanLargeFilesAsync(),
+            AppTab.OneDrive => s.ScanOneDriveAsync(),
+            AppTab.Optimization => s.ScanOptimizationAsync(),
             AppTab.Uninstaller => s.ScanUninstallerAsync(),
             _ => s.ScanEverythingAsync(),
         };

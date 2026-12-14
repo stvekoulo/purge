@@ -41,6 +41,7 @@ public sealed partial class EverythingElseView : UserControl
             Store.EverythingElseFolders.CollectionChanged -= OnRootChanged;
             Loc.LanguageChanged -= SyncTexts;
             ThemeBrushes.ThemeChanged -= RenderTreemap;
+            StopWatching();
             _load?.Cancel();
         };
     }
@@ -56,6 +57,7 @@ public sealed partial class EverythingElseView : UserControl
 
     private void ResetScope()
     {
+        StopWatching();
         _revision = Store.ScopeRevision;
         _load?.Cancel(); _history.Clear(); _path = null; _selected = null;
         _bucket = 0; FolderSearch.Text = "";
@@ -71,6 +73,7 @@ public sealed partial class EverythingElseView : UserControl
         if (remember) _history.Push((_path, ExplorerScroll.VerticalOffset));
         _load?.Cancel(); _load?.Dispose();
         var load = _load = CancellationTokenSource.CreateLinkedTokenSource(context.Token);
+        WatchFolder(path);
         _path = path; _selected = null; _bucket = 0;
         _loadFailed = false;
         _busy = true; _entries = []; FolderSearch.Text = "";
@@ -120,7 +123,7 @@ public sealed partial class EverythingElseView : UserControl
     {
         _syncing = true;
         BackBtn.Content = Loc.T("← Vue d'ensemble", "← Overview");
-        PageTitle.Text = Loc.T("Explorer l'espace disque", "Explore disk space");
+        PageTitle.Text = Loc.T("Tout le reste", "Everything else");
         PageSubtitle.Text = Loc.T("Carte, recherche et navigation dans les dossiers. Aucune suppression ici.",
             "Map, search and folder navigation. Nothing is deleted here.");
         RefreshBtn.Content = Loc.T("Actualiser", "Refresh");

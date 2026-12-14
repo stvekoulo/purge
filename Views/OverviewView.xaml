@@ -23,8 +23,8 @@
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <c:PurgeButton x:Name="BtnScanAll" Content="Tout analyser" Role="Secondary" Size="Regular" Click="BtnScanAll_Click"/>
-          <c:PurgeButton x:Name="BtnCleanSafe" Content="Nettoyer les éléments sûrs" Role="Primary" Size="Regular" Click="BtnCleanSafe_Click"/>
+          <c:PurgeButton x:Name="BtnScanAll" Glyph="&#xE72C;" Content="Tout analyser" Role="Secondary" Size="Regular" Click="BtnScanAll_Click"/>
+          <c:PurgeButton x:Name="BtnCleanSafe" Glyph="&#xE74D;" Content="Nettoyer les éléments sûrs" Role="Primary" Size="Regular" Click="BtnCleanSafe_Click"/>
         </StackPanel>
       </Grid>
 
@@ -47,22 +47,7 @@
       </Border>
 
 
-      <!-- Multi-Drive Selector Bar -->
-      <Border Style="{StaticResource Card}" Padding="14,8">
-        <Grid ColumnSpacing="12">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="*"/>
-          </Grid.ColumnDefinitions>
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <FontIcon Glyph="&#xEDA2;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
-            <TextBlock x:Name="TxtDrivesLabel" Text="Disques :" Style="{StaticResource MetadataText}" FontWeight="SemiBold" Foreground="{ThemeResource TextSecondary}" VerticalAlignment="Center"/>
-          </StackPanel>
-          <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
-            <StackPanel x:Name="DrivePillsPanel" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"/>
-          </ScrollViewer>
-        </Grid>
-      </Border>
+
       <StackPanel Spacing="10">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -82,7 +67,7 @@
         </Grid>
 
         <Border Height="14" CornerRadius="7" Background="{ThemeResource ChartFreeSpace}">
-          <Grid x:Name="DiskBarGrid">
+          <Grid x:Name="DiskBarGrid" CornerRadius="7">
             <Grid.ColumnDefinitions>
               <ColumnDefinition x:Name="ColCaches" Width="0"/>
               <ColumnDefinition x:Name="ColDev" Width="0"/>
@@ -110,7 +95,7 @@
         <StackPanel Spacing="0">
 
           <!-- 1. App Caches -->
-          <Button Click="RowAppCaches_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,13" Background="Transparent" BorderThickness="0">
+          <Button Click="RowAppCaches_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -118,7 +103,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartAppCachesTile}">
+              <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartAppCachesTile}">
                 <FontIcon Glyph="&#xE7B8;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
@@ -132,7 +117,7 @@
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
           <!-- 2. Dev Tools -->
-          <Button Click="RowDevTools_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,13" Background="Transparent" BorderThickness="0">
+          <Button Click="RowDevTools_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -140,7 +125,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartDevToolsTile}">
+              <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartDevToolsTile}">
                 <FontIcon Glyph="&#xE943;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
@@ -154,7 +139,7 @@
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
           <!-- 3. Large Files -->
-          <Button Click="RowLargeFiles_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,13" Background="Transparent" BorderThickness="0">
+          <Button Click="RowLargeFiles_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -162,11 +147,16 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartLargeFiles}">
+              <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartLargeFiles}">
                 <FontIcon Glyph="&#xE8B7;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock x:Name="TxtLargeTitle" Text="Fichiers volumineux" Style="{StaticResource RowTitleText}"/>
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock x:Name="TxtLargeTitle" Text="Fichiers volumineux" Style="{StaticResource RowTitleText}"/>
+                  <Border Background="{ThemeResource StatusCheckFill}" CornerRadius="5" Padding="5,1">
+                    <TextBlock x:Name="LargeReview" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource StatusCheckText}"/>
+                  </Border>
+                </StackPanel>
                 <TextBlock x:Name="TxtLargeSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtLargePercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -175,27 +165,8 @@
           </Button>
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
-          <!-- 4. OneDrive (visible when OneDrive exists) -->
-          <Button x:Name="RowOneDrive" Click="RowOneDrive_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,13" Background="Transparent" BorderThickness="0">
-            <Grid ColumnSpacing="14">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-              </Grid.ColumnDefinitions>
-              <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartAppCaches}">
-                <FontIcon Glyph="&#xE753;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-              <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock x:Name="TxtOneDriveTitle" Text="OneDrive (espace local)" Style="{StaticResource RowTitleText}"/>
-                <TextBlock x:Name="TxtOneDriveSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
-              </StackPanel>
-              <TextBlock Grid.Column="2" x:Name="TxtOneDrivePercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <TextBlock Grid.Column="3" x:Name="TxtOneDriveSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
-            </Grid>
-          </Button>
-          <Border x:Name="SepOneDrive" Height="1" Background="{ThemeResource BorderSubtle}"/>
-
           <!-- 5. Installed Apps & Leftovers -->
-          <Button Click="RowUninstaller_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,13" Background="Transparent" BorderThickness="0">
+          <Button Click="RowUninstaller_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -203,11 +174,16 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartInstalledApps}">
+              <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartInstalledApps}">
                 <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock x:Name="TxtUninstallTitle" Text="Applications &amp; Restes orphelins" Style="{StaticResource RowTitleText}"/>
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock x:Name="TxtUninstallTitle" Text="Applications &amp; Restes orphelins" Style="{StaticResource RowTitleText}"/>
+                  <Border Background="{ThemeResource StatusCheckFill}" CornerRadius="5" Padding="5,1">
+                    <TextBlock x:Name="UninstallReview" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource StatusCheckText}"/>
+                  </Border>
+                </StackPanel>
                 <TextBlock x:Name="TxtUninstallSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtUninstallPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -216,23 +192,31 @@
           </Button>
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
-          <!-- 6. Optimization & Startup -->
-          <Button Click="RowOptimization_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,13" Background="Transparent" BorderThickness="0">
+          <!-- Leftovers -->
+          <Button Click="RowLeftovers_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource StatusSafeText}">
-                <FontIcon Glyph="&#xEC4A;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartAppLeftovers}">
+                <FontIcon Glyph="&#xE7B8;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock x:Name="TxtOptTitle" Text="Optimisation &amp; Démarrage" Style="{StaticResource RowTitleText}"/>
-                <TextBlock x:Name="TxtOptSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock x:Name="TxtLeftoverTitle" Text="Applications &amp; Restes orphelins" Style="{StaticResource RowTitleText}"/>
+                  <Border Background="{ThemeResource StatusCheckFill}" CornerRadius="5" Padding="5,1">
+                    <TextBlock x:Name="LeftoverReview" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource StatusCheckText}"/>
+                  </Border>
+                </StackPanel>
+                <TextBlock x:Name="TxtLeftoverSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
-              <TextBlock Grid.Column="2" x:Name="TxtOptBadge" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="2" x:Name="TxtLeftoverPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+              <TextBlock Grid.Column="3" x:Name="TxtLeftoverSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
             </Grid>
           </Button>
-
         </StackPanel>
       </Border>
 
@@ -246,19 +230,60 @@
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartEverythingElse}">
+            <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartEverythingElse}">
               <FontIcon Glyph="&#xE7C3;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock x:Name="TxtEverythingTitle" Text="Tout le reste" Style="{StaticResource RowTitleText}"/>
               <TextBlock x:Name="TxtEverythingSubtitle" Text="Windows, bibliothèques d'applications et dossiers personnels (cliquez pour ouvrir la carte)" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}" TextWrapping="Wrap"/>
             </StackPanel>
-            <TextBlock Grid.Column="2" x:Name="TxtRestOfDiskSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
-            <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="12" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" x:Name="TxtRestPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+            <TextBlock Grid.Column="3" x:Name="TxtRestOfDiskSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+
           </Grid>
         </Button>
       </Border>
 
+      <Border Style="{StaticResource Card}" Padding="0">
+        <StackPanel>
+          <!-- 4. OneDrive (visible when OneDrive exists) -->
+          <Button x:Name="RowOneDrive" Click="RowOneDrive_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+            <Grid ColumnSpacing="14">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartAppCaches}">
+                <FontIcon Glyph="&#xE753;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock x:Name="TxtOneDriveTitle" Text="OneDrive (espace local)" Style="{StaticResource RowTitleText}"/>
+                <TextBlock x:Name="TxtOneDriveSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
+              </StackPanel>
+              <TextBlock Grid.Column="2" x:Name="TxtOneDrivePercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+              <TextBlock Grid.Column="3" x:Name="TxtOneDriveSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+            </Grid>
+          </Button>
+          <Border x:Name="SepOneDrive" Height="1" Background="{ThemeResource BorderSubtle}"/>
+
+          <!-- 6. Optimization & Startup -->
+          <Button Click="RowOptimization_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+            <Grid ColumnSpacing="14">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource StatusSafeText}">
+                <FontIcon Glyph="&#xEC4A;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock x:Name="TxtOptTitle" Text="Optimisation &amp; Démarrage" Style="{StaticResource RowTitleText}"/>
+                <TextBlock x:Name="TxtOptSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
+              </StackPanel>
+              <TextBlock Grid.Column="2" x:Name="TxtOptBadge" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+            </Grid>
+          </Button>
+
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

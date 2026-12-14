@@ -9,13 +9,13 @@ namespace PurgeWin.ViewModels;
 public sealed partial class PurgeStore
 {
     public ObservableCollection<OneDriveFileItem> OneDriveItems { get; } = new BulkObservableCollection<OneDriveFileItem>();
-    public ObservableCollection<OneDriveFileItem> FilteredOneDriveItems { get; } = [];
+    public ObservableCollection<OneDriveFileItem> FilteredOneDriveItems { get; } = new BulkObservableCollection<OneDriveFileItem>();
 
-    [ObservableProperty] private ScanPhase _oneDrivePhase;
-    [ObservableProperty] private OneDriveFilter _oneDriveStateFilter = OneDriveFilter.All;
-    [ObservableProperty] private string _oneDriveSearchQuery = "";
-    [ObservableProperty] private SortOrder _oneDriveSort = SortOrder.Largest;
-    [ObservableProperty] private bool? _isAllOneDriveSelected = false;
+    [ObservableProperty] public partial ScanPhase OneDrivePhase { get; set; }
+    [ObservableProperty] public partial OneDriveFilter OneDriveStateFilter { get; set; } = OneDriveFilter.All;
+    [ObservableProperty] public partial string OneDriveSearchQuery { get; set; } = "";
+    [ObservableProperty] public partial SortOrder OneDriveSort { get; set; } = SortOrder.Largest;
+    [ObservableProperty] public partial bool? IsAllOneDriveSelected { get; set; } = false;
 
     public bool IsOneDriveAvailable => OneDriveScanner.IsOneDriveAvailable;
     public long OneDriveLocalBytes => OneDriveItems.Where(i => i.IsLocalOnDisk).Sum(i => i.Bytes);
@@ -35,8 +35,8 @@ public sealed partial class PurgeStore
     public string OneDriveSubtitle => OneDriveItems.Count == 0
         ? EmptyScanText(OneDrivePhase)
         : Loc.T(
-            $"{OneDriveItems.Count} fichiers · {ByteFormatter.Format(OneDriveLocalBytes)} sur ce PC · {ByteFormatter.Format(OneDriveCloudOnlyBytes)} en ligne",
-            $"{OneDriveItems.Count} files · {ByteFormatter.Format(OneDriveLocalBytes)} on this PC · {ByteFormatter.Format(OneDriveCloudOnlyBytes)} online-only");
+            $"{OneDriveItems.Count} fichier{(OneDriveItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(OneDriveLocalBytes)} sur ce PC · {ByteFormatter.Format(OneDriveCloudOnlyBytes)} en ligne",
+            $"{OneDriveItems.Count} file{(OneDriveItems.Count == 1 ? "" : "s")} · {ByteFormatter.Format(OneDriveLocalBytes)} on this PC · {ByteFormatter.Format(OneDriveCloudOnlyBytes)} online-only");
 
     public string SelectedOneDriveSummaryText => SelectedOneDriveCount == 0
         ? Loc.T("Aucun élément sélectionné", "No items selected")
@@ -74,8 +74,7 @@ public sealed partial class PurgeStore
             SortOrder.DateModified => items.OrderByDescending(i => i.LastModified),
             _ => items.OrderByDescending(i => i.Bytes),
         };
-        FilteredOneDriveItems.Clear();
-        foreach (var item in items) FilteredOneDriveItems.Add(item);
+        Replace(FilteredOneDriveItems, items);
         NotifyOneDriveSelection();
     }
 
@@ -108,52 +107,43 @@ public sealed partial class PurgeStore
         OnPropertyChanged(nameof(OneDriveSubtitle));
     }
 
-    public bool EvictOneDriveItem(OneDriveFileItem item)
-    {
-        if (!CanClean || !item.CanEvictLocalCopy || !CreateScope().CanDelete(item.FullPath)) return false;
-        var ok = OneDriveScanner.EvictLocalCopy(item.FullPath);
-        if (ok)
-        {
-            item.SyncState = OneDriveSyncState.CloudOnly;
-            RefreshDisk();
-            ApplyOneDriveFilter();
-            NotifyTotals();
-        }
-        return ok;
-    }
-
-    public async Task<int> EvictSelectedOneDriveAsync()
+    public async Task<int> EvictOneDriveAsync(string? path = null)
     {
         if (!CanClean) return 0;
-        var scope = CreateScope();
-        var targets = OneDriveItems.Where(i => i.IsSelected && i.CanEvictLocalCopy && scope.CanDelete(i.FullPath)).ToList();
-        if (targets.Count == 0) return 0;
-
+        EnsureScanContext();
+        var context = CurrentScanContext;
+        var targets = OneDriveItems.Where(i => i.CanEvictLocalCopy && (path == null ? i.IsSelected :
+                i.FullPath.Equals(path, StringComparison.OrdinalIgnoreCase))).Select(i => i.FullPath).ToList();
+        if (path != null && LargeFileItems.Any(i => i.FullPath == path && i.IsOneDriveSynced)) targets.Add(path);
+        var paths = targets.Where(context.Scope.CanDelete).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (paths.Count == 0) return 0;
         IsCleaning = true;
-        CleaningLabel = Loc.T("Libération de l'espace local OneDrive…", "Freeing local OneDrive space…");
+        CleaningLabel = Loc.T("Libération de l’espace local OneDrive…", "Freeing local OneDrive space…");
         NotifyScope();
-        var evicted = new List<OneDriveFileItem>();
         try
         {
-            await Task.Run(() =>
+            var evicted = await Task.Run(() => paths.TakeWhile(_ => !context.Token.IsCancellationRequested)
+                .Where(OneDriveScanner.EvictLocalCopy).ToHashSet(StringComparer.OrdinalIgnoreCase));
+            if (!_scopeSession.IsCurrent(context)) return evicted.Count;
+            foreach (var item in OneDriveItems.Where(i => evicted.Contains(i.FullPath)))
             {
-                foreach (var item in targets)
-                {
-                    if (OneDriveScanner.EvictLocalCopy(item.FullPath))
-                        evicted.Add(item);
-                }
-            });
-            OnUi(() =>
+                item.SyncState = OneDriveSyncState.CloudOnly;
+                item.IsSelected = false;
+            }
+            if (evicted.Count > 0)
             {
-                foreach (var item in evicted)
-                {
-                    item.SyncState = OneDriveSyncState.CloudOnly;
-                    item.IsSelected = false;
-                }
+                var remaining = LargeFileItems.Where(i => !evicted.Contains(i.FullPath)).ToList();
+                DuplicateAndAiScanner.NormalizeDuplicateGroups(remaining);
+                Replace(LargeFileItems, remaining);
+                ApplyLargeFilter();
                 ApplyOneDriveFilter();
                 NotifyTotals();
-            });
-            RefreshDisk();
+                _scopeCache.Clear();
+                SaveScopeSnapshot();
+                SaveScanCache();
+                RefreshDisk();
+            }
+            return evicted.Count;
         }
         finally
         {
@@ -161,7 +151,6 @@ public sealed partial class PurgeStore
             CleaningLabel = "";
             NotifyScope();
         }
-        return evicted.Count;
     }
 
     public async Task<CleanOutcome?> CleanSelectedOneDriveAsync()

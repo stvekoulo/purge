@@ -32,7 +32,7 @@ public sealed partial class StartupAppItem : ObservableObject
     public required StartupSourceKind SourceKind { get; init; }
     public required bool CanToggle { get; init; }
 
-    [ObservableProperty] private bool _isEnabled;
+    [ObservableProperty] public partial bool IsEnabled { get; set; }
 
     private ImageSource? _cachedIcon;
     public ImageSource? IconSource
@@ -111,11 +111,11 @@ public sealed partial class MaintenanceTaskItem : ObservableObject
     public required string DescriptionFr { get; init; }
     public required string DescriptionEn { get; init; }
 
-    [ObservableProperty] private bool _isSelected = true;
-    [ObservableProperty] private bool _isRunning;
-    [ObservableProperty] private bool _lastSucceeded = true;
-    [ObservableProperty] private string _lastResultFr = "";
-    [ObservableProperty] private string _lastResultEn = "";
+    [ObservableProperty] public partial bool IsSelected { get; set; } = true;
+    [ObservableProperty] public partial bool IsRunning { get; set; }
+    [ObservableProperty] public partial bool LastSucceeded { get; set; } = true;
+    [ObservableProperty] public partial string LastResultFr { get; set; } = "";
+    [ObservableProperty] public partial string LastResultEn { get; set; } = "";
 
     public string Title => Loc.T(TitleFr, TitleEn);
     public string Description => Loc.T(DescriptionFr, DescriptionEn);

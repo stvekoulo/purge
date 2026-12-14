@@ -119,7 +119,7 @@ public static class OneDriveScanner
             token.ThrowIfCancellationRequested();
             try
             {
-                if (excluded.Contains(entry.FullName) || PathExpander.IsReparseLink(entry)) continue;
+                if (!scope.Allows(entry.FullName) || excluded.Contains(entry.FullName) || PathExpander.IsReparseLink(entry)) continue;
 
                 if (entry is DirectoryInfo subDir)
                 {
@@ -165,6 +165,10 @@ public static class OneDriveScanner
 
         try
         {
+            if (!GetOneDriveRoots().Any(root => PathScope.IsWithin(full, root))
+                || InspectSyncState(File.GetAttributes(full)) != OneDriveSyncState.Local
+                || File.GetLastWriteTimeUtc(full) > DateTime.UtcNow.AddMinutes(-5)) return false;
+            using (File.Open(full, FileMode.Open, FileAccess.Read, FileShare.None)) { }
             var attribExe = Path.Combine(Environment.SystemDirectory, "attrib.exe");
             var psi = new ProcessStartInfo(attribExe)
             {
@@ -175,8 +179,9 @@ public static class OneDriveScanner
             psi.ArgumentList.Add("-P");
             psi.ArgumentList.Add(full);
             using var proc = Process.Start(psi);
-            proc?.WaitForExit(4000);
-            return proc?.ExitCode == 0;
+            if (proc == null || !proc.WaitForExit(4000) || proc.ExitCode != 0) return false;
+            // A successful unpin request can precede actual dehydration.
+            return InspectSyncState(File.GetAttributes(full)) == OneDriveSyncState.CloudOnly;
         }
         catch { return false; }
     }

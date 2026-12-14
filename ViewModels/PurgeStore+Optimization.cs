@@ -9,13 +9,13 @@ namespace PurgeWin.ViewModels;
 public sealed partial class PurgeStore
 {
     public ObservableCollection<StartupAppItem> StartupItems { get; } = new BulkObservableCollection<StartupAppItem>();
-    public ObservableCollection<StartupAppItem> FilteredStartupItems { get; } = [];
+    public ObservableCollection<StartupAppItem> FilteredStartupItems { get; } = new BulkObservableCollection<StartupAppItem>();
     public ObservableCollection<MaintenanceTaskItem> MaintenanceTasks { get; } =
         new(MaintenanceRunner.CreateDefaultTasks());
 
-    [ObservableProperty] private ScanPhase _optimizationPhase;
-    [ObservableProperty] private OptimizationSubTab _optimizationSubTab = OptimizationSubTab.StartupApps;
-    [ObservableProperty] private string _startupSearchQuery = "";
+    [ObservableProperty] public partial ScanPhase OptimizationPhase { get; set; }
+    [ObservableProperty] public partial OptimizationSubTab OptimizationSubTab { get; set; } = OptimizationSubTab.StartupApps;
+    [ObservableProperty] public partial string StartupSearchQuery { get; set; } = "";
 
     public int EnabledStartupCount => StartupItems.Count(i => i.IsEnabled);
     public int DisabledStartupCount => StartupItems.Count(i => !i.IsEnabled);
@@ -49,8 +49,7 @@ public sealed partial class PurgeStore
                 i.Publisher.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 i.Command.Contains(q, StringComparison.OrdinalIgnoreCase));
         }
-        FilteredStartupItems.Clear();
-        foreach (var item in items) FilteredStartupItems.Add(item);
+        Replace(FilteredStartupItems, items);
         NotifyOptimizationChanged();
     }
 
@@ -64,7 +63,7 @@ public sealed partial class PurgeStore
 
     public async Task RunSingleMaintenanceAsync(MaintenanceTaskItem task)
     {
-        if (IsCleaning) return;
+        if (IsScanning || IsCleaning) return;
         IsCleaning = true;
         CleaningLabel = task.Title;
         NotifyScope();
@@ -87,7 +86,7 @@ public sealed partial class PurgeStore
     public async Task RunSelectedMaintenanceAsync()
     {
         var picked = MaintenanceTasks.Where(t => t.IsSelected).ToList();
-        if (IsCleaning || picked.Count == 0) return;
+        if (IsScanning || IsCleaning || picked.Count == 0) return;
 
         IsCleaning = true;
         NotifyScope();

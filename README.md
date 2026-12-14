@@ -128,7 +128,7 @@ dotnet run --project PurgeWin.csproj -p:Platform=x64
 | Flag | Description |
 | :--- | :--- |
 | *(none)* | Launches the full WinUI 3 desktop interface. |
-| `--scheduled-clean` | Headless background mode registered by Windows Task Scheduler (`PurgeScheduledClean`): scans only verified `Safe` caches and moves them to the Recycle Bin. |
+| `--scheduled-clean` | Windows Task Scheduler only sends a reminder. On return to Purge, review the first cleanup and confirm again after scope changes. Subsequent approved cleanups run in the foreground and never empty the Recycle Bin. |
 | `--selftest` | Runs an automated end-to-end verification pass across all scanners, tabs, themes, and languages, then exits with code `0`. |
 
 ---

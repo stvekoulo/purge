@@ -1,11 +1,10 @@
 ﻿using PurgeWin.Models;
-using PurgeWin.Utilities;
 
 namespace PurgeWin.Services;
 
 /// Purge for Windows:
 /// with multi-drive support (scans C:\, D:\, E:\, etc. when selected).
-public static class DevScanner
+public static partial class DevScanner
 {
     private sealed record GlobalToolSpec(
         string Id, string TitleFr, string TitleEn, string Icon, SafetyLevel Level, string ExplainFr, string ExplainEn, string[] Paths);
@@ -15,6 +14,15 @@ public static class DevScanner
 
     private static readonly GlobalToolSpec[] GlobalSpecs =
     [
+        new("dev-unity-cache", "Cache de paquets Unity", "Unity package cache", "unity", SafetyLevel.Medium,
+            "Unity téléchargera à nouveau les paquets nécessaires aux projets.",
+            "Unity will download project packages again.", [@"%LOCALAPPDATA%\Unity\cache"]),
+        new("dev-unity-assets", "Téléchargements Unity Asset Store", "Unity Asset Store downloads", "unity", SafetyLevel.Medium,
+            "Vérifiez que les paquets restent disponibles avant de les retirer.",
+            "Check the packages are still available before removal.", [@"%APPDATA%\Unity\Asset Store-5.x"]),
+        new("dev-prek", "Cache prek", "prek cache", "git", SafetyLevel.Medium,
+            "Les environnements de hooks devront être reconstruits.", "Hook environments will need rebuilding.",
+            [@"%USERPROFILE%\.cache\prek"]),
         new("dev-npm", "Cache npm", "npm Cache", "nodedotjs", SafetyLevel.Safe,
             "Archive des paquets téléchargés par npm. Recréé automatiquement lors du prochain npm install.",
             "Downloaded package tarballs cached by npm. Rebuilt automatically on the next npm install.",
@@ -26,7 +34,7 @@ public static class DevScanner
         new("dev-yarn", "Cache Yarn", "Yarn Cache", "yarn", SafetyLevel.Safe,
             "Archive globale des paquets Yarn. Les projets installés ne sont pas touchés.",
             "Global package archive cached by Yarn. Installed projects are untouched.",
-            ["%LOCALAPPDATA%\\Yarn\\Cache"]),
+            ["%LOCALAPPDATA%\\Yarn\\Cache", "%USERPROFILE%\\.yarn\\berry\\cache"]),
         new("dev-bun", "Cache Bun", "Bun Cache", "bun", SafetyLevel.Safe,
             "Paquets mis en cache par le gestionnaire Bun.",
             "Packages cached by the Bun package manager.",
@@ -39,14 +47,14 @@ public static class DevScanner
             "Wheels et archives téléchargés par pip. Vos environnements virtuels restent intacts.",
             "Downloaded wheels and source archives cached by pip. Virtual environments stay intact.",
             ["%LOCALAPPDATA%\\pip\\Cache"]),
-        new("dev-uv", "Cache uv (Python)", "uv Cache (Python)", "uv", SafetyLevel.Safe,
+        new("dev-uv", "Cache uv (Python)", "uv Cache (Python)", "uv", SafetyLevel.Medium,
             "Cache de roues et d'environnements construit par uv.",
             "Wheel and environment cache managed by uv.",
             ["%LOCALAPPDATA%\\uv\\cache"]),
         new("dev-gradle", "Caches Gradle", "Gradle Caches", "gradle", SafetyLevel.Safe,
             "Artefacts et wrappers compilés par Gradle. Le prochain build retéléchargera le nécessaire.",
             "Compiled artifacts and wrappers cached by Gradle. Re-downloaded on next build.",
-            ["%USERPROFILE%\\.gradle\\caches", "%USERPROFILE%\\.gradle\\daemon"]),
+            ["%USERPROFILE%\\.gradle\\caches", "%USERPROFILE%\\.gradle\\wrapper\\dists"]),
         new("dev-cargo", "Cache Cargo (Rust)", "Cargo Registry Cache", "rust", SafetyLevel.Safe,
             "Crates téléchargées depuis crates.io dans ~/.cargo/registry/cache.",
             "Crates downloaded from crates.io in ~/.cargo/registry/cache.",
@@ -71,6 +79,27 @@ public static class DevScanner
             "Index et caches locaux d'IntelliJ, Rider, WebStorm ou PyCharm.",
             "Local indexes and caches for IntelliJ, Rider, WebStorm, or PyCharm.",
             ["%LOCALAPPDATA%\\JetBrains\\*\\caches", "%LOCALAPPDATA%\\JetBrains\\*\\index"]),
+        new("dev-expo", "Cache Expo", "Expo cache", "expo", SafetyLevel.Medium,
+            "Archives Android, modèles et schémas téléchargés par Expo CLI. Les identifiants restent en place.",
+            "Android packages, templates and schemas downloaded by Expo CLI. Sign-in data stays in place.",
+            ["%USERPROFILE%\\.expo\\android-apk-cache", "%USERPROFILE%\\.expo\\native-modules-cache",
+             "%USERPROFILE%\\.expo\\schema-cache", "%USERPROFILE%\\.expo\\template-cache", "%USERPROFILE%\\.expo\\versions-cache"]),
+        new("dev-puppeteer", "Navigateurs Puppeteer", "Puppeteer browsers", "puppeteer", SafetyLevel.Medium,
+            "Fermez les tests en cours. Puppeteer devra télécharger les navigateurs à nouveau.",
+            "Stop running tests first. Puppeteer will need to download these browsers again.",
+            ["%USERPROFILE%\\.cache\\puppeteer"]),
+        new("dev-pub", "Cache Dart Pub", "Dart Pub cache", "dart", SafetyLevel.Medium,
+            "Paquets téléchargés pour Dart et Flutter. Relancez dart pub get dans les projets concernés.",
+            "Packages downloaded for Dart and Flutter. Run dart pub get again in affected projects.",
+            ["%LOCALAPPDATA%\\Pub\\Cache\\hosted"]),
+        new("dev-pyenv-downloads", "Téléchargements pyenv", "pyenv downloads", "python", SafetyLevel.Medium,
+            "Installateurs Python conservés par pyenv-win. Les versions installées restent en place.",
+            "Python installers cached by pyenv-win. Installed versions stay in place.",
+            ["%USERPROFILE%\\.pyenv\\pyenv-win\\install_cache"]),
+        new("dev-firebase", "Émulateurs Firebase", "Firebase emulators", "firebase", SafetyLevel.Medium,
+            "Fermez les émulateurs avant le nettoyage. Firebase CLI téléchargera les binaires manquants.",
+            "Close the emulators before cleaning. Firebase CLI will download missing binaries.",
+            ["%USERPROFILE%\\.cache\\firebase\\emulators"]),
         new("dev-composer", "Cache Composer (PHP)", "Composer Cache (PHP)", "composer", SafetyLevel.Safe,
             "Archives de paquets PHP mises en cache par Composer.",
             "PHP package archives cached by Composer.",
@@ -85,6 +114,9 @@ public static class DevScanner
         new(".svelte-kit", "SvelteKit", "nodedotjs", ["package.json"], SafetyLevel.Safe, "npm run build"),
         new(".astro", "Astro", "nodedotjs", ["package.json"], SafetyLevel.Safe, "npm run build"),
         new(".turbo", "Turborepo", "turbo", ["package.json"], SafetyLevel.Safe, "npx turbo build"),
+        new(@"node_modules\.cache\turbo", "Turborepo", "turborepo", ["package.json"], SafetyLevel.Medium, "npx turbo build"),
+        new(@".angular\cache", "Angular", "angular", ["angular.json"], SafetyLevel.Medium, "ng build"),
+        new(".parcel-cache", "Parcel", "nodedotjs", ["package.json"], SafetyLevel.Medium, "npm run build"),
         new("target", "Rust", "rust", ["Cargo.toml"], SafetyLevel.Safe, "cargo build"),
         new(".venv", "Python venv", "python", ["pyproject.toml", "requirements.txt"], SafetyLevel.Medium, "uv venv / python -m venv .venv"),
         new("venv", "Python venv", "python", ["pyproject.toml", "requirements.txt"], SafetyLevel.Medium, "python -m venv venv"),
@@ -138,30 +170,34 @@ public static class DevScanner
 
             if (!globalCachesOnly)
             {
-                ScanAndroidAvds(Emit, excluded, token, scope);
-                ScanProjects(Emit, excluded, staleDays, customRoots, activeDrives, token);
-                ScanOrphanWorktrees(Emit, excluded, token, scope);
+                ScanAndroidAvds(Emit, token, scope);
+                ScanToolVersions(Emit, scope, token);
+                var worktreeRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                ScanProjects(Emit, staleDays, customRoots, scope, worktreeRoots, token);
+                ScanAgentWorktrees(Emit, worktreeRoots, token, scope);
             }
         }, token);
         return list.OrderByDescending(i => i.Bytes).ToList();
     }
 
-    private static void ScanAndroidAvds(Action<DevItem> emit, ISet<string> excluded, CancellationToken token, PathScope scope)
+    private static void ScanAndroidAvds(Action<DevItem> emit, CancellationToken token, PathScope scope)
     {
         var avdRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".android", "avd");
-        if (!Directory.Exists(avdRoot)) return;
-        foreach (var dir in Directory.EnumerateDirectories(avdRoot, "*.avd"))
+        if (!scope.Allows(avdRoot) || !ScanFiles.CanWalkRoot(avdRoot)) return;
+        foreach (var candidate in ScanFiles.Entries(new DirectoryInfo(avdRoot), token).OfType<DirectoryInfo>())
         {
-            token.ThrowIfCancellationRequested();
-            if (!scope.CanDelete(dir) || File.Exists(Path.Combine(dir, "hardware-qemu.ini.lock"))) continue;
+            if (!candidate.Extension.Equals(".avd", StringComparison.OrdinalIgnoreCase)) continue;
+            var dir = candidate.FullName;
+            var emulatorLock = Path.Combine(dir, "hardware-qemu.ini.lock");
+            if (!scope.CanDelete(dir) || File.Exists(emulatorLock) || Directory.Exists(emulatorLock)) continue;
             var (bytes, mod) = FolderSizing.Measure(dir, token);
             if (bytes < 1024 * 1024) continue;
             var name = Path.GetFileNameWithoutExtension(dir).Replace('_', ' ');
             var ini = Path.Combine(avdRoot, Path.GetFileNameWithoutExtension(dir) + ".ini");
-            var paths = File.Exists(ini) ? new List<string> { dir, ini } : new List<string> { dir };
+            var paths = File.Exists(ini) && scope.CanDelete(ini) && !PathExpander.IsReparsePoint(ini) ? new List<string> { dir, ini } : new List<string> { dir };
             emit(new DevItem
             {
-                Id = $"avd:{name}", Title = $"AVD : {name}", Subtitle = dir,
+                Id = $"avd:{dir}", Title = $"AVD : {name}", Subtitle = dir,
                 Explanation = "Image système et données de l'émulateur Android. À vérifier avant suppression.",
                 ExplanationEn = "Android Emulator system image and userdata. Check before removing.",
                 Paths = paths, Bytes = bytes, LastModified = mod, Level = SafetyLevel.Medium,
@@ -170,114 +206,4 @@ public static class DevScanner
         }
     }
 
-    private static void ScanProjects(
-        Action<DevItem> emit, ISet<string> excluded, int staleDays,
-        IReadOnlyList<string> extraRoots, IReadOnlyList<string> activeDrives, CancellationToken token)
-    {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            Path.Combine(home, "source"), Path.Combine(home, "repos"), Path.Combine(home, "projects"),
-            Path.Combine(home, "Documents", "GitHub"),
-        };
-        string[] devRootNames = ["DEVS", "dev", "devs", "Projects", "Repos", "Source", "GitHub", "Workspace", "Code"];
-        foreach (var drive in activeDrives)
-        {
-            foreach (var name in devRootNames)
-            {
-                var candidate = Path.Combine(drive, name);
-                if (Directory.Exists(candidate)) roots.Add(candidate);
-            }
-        }
-        foreach (var r in extraRoots) if (Directory.Exists(r)) roots.Add(r);
-
-        var cutoff = staleDays <= 0 ? DateTime.MaxValue : DateTime.Now.AddDays(-staleDays);
-        var currentDir = AppContext.BaseDirectory.TrimEnd('\\');
-
-        var scope = new PathScope(activeDrives, excluded);
-        foreach (var root in roots.Where(r => Directory.Exists(r) && scope.Allows(r) && !PathExpander.IsReparsePoint(r)))
-        {
-            WalkProjectDirs(root, 0, 3, projectDir =>
-            {
-                token.ThrowIfCancellationRequested();
-                if (!scope.Allows(projectDir) || PathScope.IsWithin(currentDir, projectDir)) return;
-                foreach (var rule in ProjectRules)
-                {
-                    var artifactPath = Path.Combine(projectDir, rule.Folder);
-                    if (!Directory.Exists(artifactPath) || !scope.CanDelete(artifactPath) || PathExpander.IsReparsePoint(artifactPath))
-                        continue;
-                    if (!rule.RootMarkers.Any(m => File.Exists(Path.Combine(projectDir, m))))
-                        continue;
-                    var (bytes, mod) = FolderSizing.Measure(artifactPath, token);
-                    if (bytes < 512 * 1024 || (staleDays > 0 && mod > cutoff)) continue;
-                    var projName = Path.GetFileName(projectDir);
-                    emit(new DevItem
-                    {
-                        Id = $"proj:{artifactPath}",
-                        Title = $"{projName} — {rule.Folder}",
-                        Subtitle = $"{rule.ProjectType} · {projectDir}",
-                        Explanation = $"Artefact de build ({rule.Folder}). Reconstructible via : {rule.Reinstall}",
-                        ExplanationEn = $"Build artifact ({rule.Folder}). Rebuild with: {rule.Reinstall}",
-                        Paths = [artifactPath], Bytes = bytes, LastModified = mod, Level = rule.Level,
-                        Section = DevSectionKind.ProjectArtifact, Icon = rule.Icon,
-                        ProjectRoot = projectDir, ReinstallHint = rule.Reinstall,
-                    });
-                }
-            });
-        }
-    }
-
-    private static void WalkProjectDirs(string dir, int depth, int maxDepth, Action<string> visit)
-    {
-        if (depth > maxDepth) return;
-        visit(dir);
-        if (depth == maxDepth) return;
-        try
-        {
-            foreach (var sub in Directory.EnumerateDirectories(dir))
-            {
-                var name = Path.GetFileName(sub);
-                if (name.StartsWith('.') || name.Equals("node_modules", StringComparison.OrdinalIgnoreCase)
-                    || name.Equals("target", StringComparison.OrdinalIgnoreCase)
-                    || name.Equals("bin", StringComparison.OrdinalIgnoreCase)
-                    || name.Equals("obj", StringComparison.OrdinalIgnoreCase)
-                    || PathExpander.IsReparsePoint(sub)) continue;
-                WalkProjectDirs(sub, depth + 1, maxDepth, visit);
-            }
-        }
-        catch (OperationCanceledException) { throw; }
-        catch { }
-    }
-
-    private static void ScanOrphanWorktrees(Action<DevItem> emit, ISet<string> excluded, CancellationToken token, PathScope scope)
-    {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string[] roots = [Path.Combine(home, ".cursor", "worktrees"), Path.Combine(home, ".codex", "worktrees"),
-            Path.Combine(home, ".claude", "worktrees")];
-        foreach (var root in roots.Where(Directory.Exists))
-        {
-            try
-            {
-                foreach (var dir in Directory.EnumerateDirectories(root))
-                {
-                    token.ThrowIfCancellationRequested();
-                    if (!scope.CanDelete(dir)) continue;
-                    var gitState = GitWorktreeInspector.Inspect(dir);
-                    var (bytes, mod) = FolderSizing.Measure(dir, token);
-                    if (bytes < 512 * 1024) continue;
-                    emit(new DevItem
-                    {
-                        Id = $"wt:{dir}", Title = $"Worktree : {Path.GetFileName(dir)}", Subtitle = dir,
-                        Explanation = "Worktree Git potentiellement actif. Les modifications non enregistrées ou non vérifiables sont protégées.",
-                        ExplanationEn = "Potentially active Git worktree. Uncommitted or unverifiable changes are protected.",
-                        Paths = [dir], Bytes = bytes, LastModified = mod, Level = SafetyLevel.Medium,
-                        Section = DevSectionKind.OrphanWorktree, Icon = "git",
-                        GitState = gitState,
-                    });
-                }
-            }
-            catch (OperationCanceledException) { throw; }
-            catch { }
-        }
-    }
 }

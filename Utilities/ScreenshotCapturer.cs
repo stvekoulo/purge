@@ -11,12 +11,8 @@ public static class ScreenshotCapturer
 {
     public static async Task RunAsync(Window window)
     {
-        var dirs = new List<string>
-        {
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "readme")),
-            @"C:\Users\steve\.gemini\antigravity\brain\194b66a5-9218-4c1f-8aee-d60de4357e8c"
-        };
-        foreach (var d in dirs) Directory.CreateDirectory(d);
+        var dirs = new List<string> { Path.Combine(Services.AppData.Folder, "Screenshots") };
+        Directory.CreateDirectory(dirs[0]);
 
         var s = PurgeStore.Shared;
         s.CancelScan();
@@ -46,22 +42,16 @@ public static class ScreenshotCapturer
         await Task.Delay(500);
         await CaptureMultiAsync(window, dirs, "screenshot-optimization-startup-dark.png");
 
-        // 3. Optimization — System Maintenance (Dark) + run maintenance live to verify UI thread safety
+        // Capturing a screenshot must never execute maintenance tasks.
         s.OptimizationSubTab = Models.OptimizationSubTab.Maintenance;
-        await Task.Delay(400);
-        await s.RunSelectedMaintenanceAsync();
-        await Task.Delay(500);
-        await CaptureMultiAsync(window, dirs, "screenshot-optimization-maintenance-celebration-dark.png");
-        s.DismissCelebration();
-        await Task.Delay(400);
         await CaptureMultiAsync(window, dirs, "screenshot-optimization-maintenance-dark.png");
 
         window.Close();
     }
 
-    private static async Task CaptureMultiAsync(Window window, List<string> dirs, string fileName)
+    internal static async Task CaptureMultiAsync(Window window, List<string> dirs, string fileName)
     {
-        await Task.Delay(600);
+        await Task.Delay(350);
         if (window.Content is not UIElement root) return;
 
         var rtb = new RenderTargetBitmap();

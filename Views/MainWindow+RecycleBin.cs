@@ -23,7 +23,26 @@ public sealed partial class MainWindow
 
     private void OnOpenTrashInWindows(object sender, RoutedEventArgs e) => ExplorerReveal.Show("shell:RecycleBinFolder");
 
-    private async void OnEmptyTrash(object sender, RoutedEventArgs e)
+    private bool _reviewingTrayAction;
+
+    internal async void ReviewTrayAction(bool emptyTrash)
+    {
+        var store = PurgeStore.Shared;
+        if (_reviewingTrayAction || _deletedAppDialog != null || _scheduleBusy || store.IsScanning || store.IsCleaning || !store.HasActiveDrives ||
+            OnboardingControl.Visibility == Visibility.Visible || CelebrationControl.Visibility == Visibility.Visible) return;
+        _reviewingTrayAction = true;
+        try
+        {
+            if (emptyTrash) await ReviewEmptyTrashAsync();
+            else if (await DeletionConfirmDialog.ConfirmSafeAsync(RootGrid.XamlRoot)) await store.CleanSafeItemsAsync();
+        }
+        catch (Exception ex) { App.LogCrash("Tray review", ex); }
+        finally { _reviewingTrayAction = false; }
+    }
+
+    private async void OnEmptyTrash(object sender, RoutedEventArgs e) => await ReviewEmptyTrashAsync();
+
+    private async Task ReviewEmptyTrashAsync()
     {
         var store = PurgeStore.Shared;
         var context = store.CurrentScanContext;
@@ -55,8 +74,8 @@ public sealed partial class MainWindow
         var store = PurgeStore.Shared;
         if (!AutoEmptyTrashItem.IsChecked) { store.SetAutoEmptyRecycleBin(false); return; }
         var dialog = TrashDialog(Loc.T("Vider automatiquement après nettoyage ?", "Empty automatically after cleaning?"),
-            Loc.T("Après un nettoyage manuel ou planifié, toute la Corbeille des disques concernés sera vidée définitivement, y compris les anciens éléments. Cette option est désactivée par défaut.",
-                "After a manual or scheduled cleanup, the entire Recycle Bin on the affected drives will be permanently emptied, including older items. This option is off by default."),
+            Loc.T("Après un nettoyage manuel, toute la Corbeille des disques concernés sera vidée définitivement, y compris les anciens éléments. Cette option est désactivée par défaut.",
+                "After a manual cleanup, the entire Recycle Bin on the affected drives will be permanently emptied, including older items. This option is off by default."),
             Loc.T("Activer l'option", "Enable option"));
         bool enable = await dialog.ShowAsync() == ContentDialogResult.Primary;
         store.SetAutoEmptyRecycleBin(enable);

@@ -32,8 +32,8 @@ public sealed partial class OneDriveFileItem : ObservableObject
     public required DateTime LastModified { get; init; }
     public required LargeFileCategory Category { get; init; }
 
-    [ObservableProperty] private bool _isSelected;
-    [ObservableProperty] private OneDriveSyncState _syncState;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty] public partial OneDriveSyncState SyncState { get; set; }
 
     partial void OnSyncStateChanged(OneDriveSyncState value)
     {
@@ -51,7 +51,7 @@ public sealed partial class OneDriveFileItem : ObservableObject
     }
 
     public bool IsLocalOnDisk => SyncState is OneDriveSyncState.Local or OneDriveSyncState.Pinned;
-    public bool CanEvictLocalCopy => IsLocalOnDisk;
+    public bool CanEvictLocalCopy => SyncState == OneDriveSyncState.Local && LastModified <= DateTime.Now.AddMinutes(-5);
     public Visibility EvictButtonVisibility => CanEvictLocalCopy ? Visibility.Visible : Visibility.Collapsed;
 
     public string SizeText => ByteFormatter.Format(Bytes);
