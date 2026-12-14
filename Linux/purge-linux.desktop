@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Purge
+Comment=Inspect disk usage and review files before moving them to Trash
+Comment[fr]=Analyser le stockage et vérifier les fichiers avant leur mise à la corbeille
+Exec=/opt/purge-linux/Purge.Linux
+Icon=purge-linux
+Terminal=false
+Categories=Utility;System;
+StartupNotify=true

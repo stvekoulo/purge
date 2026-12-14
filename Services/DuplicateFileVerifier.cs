@@ -8,7 +8,7 @@ public static class DuplicateFileVerifier
     {
         try
         {
-            if (PathScope.Normalize(candidate)?.Equals(PathScope.Normalize(keeper), StringComparison.OrdinalIgnoreCase) != false)
+            if (PathScope.Normalize(candidate)?.Equals(PathScope.Normalize(keeper), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) != false)
                 return false;
             if (!ScanFiles.IsLocal(File.GetAttributes(candidate)) || !ScanFiles.IsLocal(File.GetAttributes(keeper)))
                 return false;
@@ -39,7 +39,7 @@ public static class DuplicateFileVerifier
     public static Dictionary<string, string> ResolveKeepers(
         IEnumerable<(string Path, string? GroupId, bool IsSelected)> items)
     {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         foreach (var group in items.Where(i => !string.IsNullOrEmpty(i.GroupId))
                      .GroupBy(i => i.GroupId!, StringComparer.OrdinalIgnoreCase))
         {
