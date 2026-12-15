@@ -1,14 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using System.Diagnostics;
-using PurgeWin.Services;
 
 namespace Purge.Linux;
 
@@ -21,6 +18,8 @@ sealed partial class Shell : Window
     readonly HashSet<Item> selected = [];
     Inventory? scan;
     CancellationTokenSource? running;
+    TextBlock? statusLine;
+    TextBox? searchBox;
     Page page;
     string status = "", query = "";
     bool busy;
@@ -34,10 +33,10 @@ sealed partial class Shell : Window
     IBrush Ink => C(settings.Light ? "#211f1c" : "#eeebe7");
     IBrush Muted => C(settings.Light ? "#655f59" : "#aca7a1");
     IBrush Accent => C(settings.Light ? "#6637a0" : "#d69be2");
-    string[] Names => [T("Vue d’ensemble","Overview"),T("Caches d’apps","App caches"),T("Outils de dev","Dev tools"),
-        T("Fichiers volumineux","Large files"),T("Doublons","Duplicates"),T("Applications","Applications"),
-        T("Optimisation","Optimization"),T("Réglages","Settings"),T("À propos","About")];
-    static readonly string[] Colors = ["#928680","#3498d3","#1976bb","#e9a729","#eb7729","#df87ab","#5ac180"];
+    string[] Names => [T("Vue d’ensemble", "Overview"), T("Caches d’apps", "App caches"), T("Outils de dev", "Dev tools"),
+        T("Fichiers volumineux", "Large files"), T("Doublons", "Duplicates"), T("Applications", "Applications"),
+        T("Optimisation", "Optimization"), T("Réglages", "Settings"), T("À propos", "About")];
+    static readonly string[] Colors = ["#928680", "#3498d3", "#1976bb", "#e9a729", "#eb7729", "#df87ab", "#5ac180"];
     static readonly string[] Icons = [
         "M2 2h8v8H2z M14 2h8v8h-8z M2 14h8v8H2z M14 14h8v8h-8z",
         "M2 3h20v5H2z M4 8v13h16V8 M9 12h6",
@@ -48,189 +47,186 @@ sealed partial class Shell : Window
         "M2 18a10 10 0 1 1 20 0 M12 15l6-7 M4 12h2 M12 5v2",
         "M2 6h9 M15 6h7 M2 18h4 M10 18h12 M11 3h4v6h-4z M6 15h4v6H6z",
         "M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20 M12 10v7 M12 6v1"];
+
     public Shell()
     {
         Title = "Purge"; Width = 1184; Height = 727; MinWidth = 840; MinHeight = 600;
         FontFamily = new FontFamily("avares://Purge.Linux/Assets#Onest");
         Icon = new WindowIcon(logo);
-        if(Application.Current?.PlatformSettings is { } platform)
-            platform.ColorValuesChanged+=(_,_)=>{if(settings.FollowSystem) Dispatcher.UIThread.Post(Paint);};
+        if (Application.Current?.PlatformSettings is { } platform)
+            platform.ColorValuesChanged += (_, _) => { if (settings.FollowSystem) Dispatcher.UIThread.Post(Paint); };
+        KeyDown += OnShortcut;
         Paint();
-        Opened += async (_,_) =>
+        Opened += async (_, _) =>
         {
             if (Program.Capture != null) await CaptureAll();
-            else await Reminder();
+            else
+            {
+                if (settings.AutoCheckUpdates) _ = CheckUpdatesAsync(silent: true);
+                await Reminder();
+            }
         };
-        Activated += async (_,_)=>{ if(IsLoaded) await Reminder(); };
-        Closing += (_,e) => { if (busy) e.Cancel = true; else running?.Cancel(); };
+        Activated += async (_, _) => { if (IsLoaded) await Reminder(); };
+        Closing += (_, e) => { if (busy) e.Cancel = true; else running?.Cancel(); };
     }
-    TextBlock Text(string value, double size=13, IBrush? color=null, bool bold=false) => new()
+
+    TextBlock Text(string value, double size = 13, IBrush? color = null, bool bold = false) => new()
     {
-        Text=value, FontSize=size, Foreground=color ?? Ink, FontWeight=bold ? FontWeight.SemiBold : FontWeight.Medium,
-        VerticalAlignment=VerticalAlignment.Center, TextTrimming=TextTrimming.CharacterEllipsis
+        Text = value, FontSize = size, Foreground = color ?? Ink, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Medium,
+        VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
     };
-    static StackPanel Stack(double gap=0, bool horizontal=false) => new()
-        { Spacing=gap, Orientation=horizontal ? Orientation.Horizontal : Orientation.Vertical };
+    static StackPanel Stack(double gap = 0, bool horizontal = false) => new()
+        { Spacing = gap, Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical };
     static Grid Row(Control left, Control right)
     {
-        var grid = new Grid { ColumnDefinitions=new ColumnDefinitions("*,Auto") };
-        Grid.SetColumn(right,1); grid.Children.Add(left); grid.Children.Add(right); return grid;
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        Grid.SetColumn(right, 1); grid.Children.Add(left); grid.Children.Add(right); return grid;
     }
-    Border Card(Control child,int pad=15) => new() { Child=child, Background=Panel, BorderBrush=Line,
-        BorderThickness=new(1), CornerRadius=new(14), Padding=new(pad) };
-    Button ButtonOf(Control label, Action action, bool primary=false)
+    Border Card(Control child, int pad = 15) => new() { Child = child, Background = Panel, BorderBrush = Line,
+        BorderThickness = new(1), CornerRadius = new(14), Padding = new(pad) };
+    Button ButtonOf(Control label, Action action, bool primary = false)
     {
-        var button = new Button { Content=label, Background=primary ? Ink : Line, Foreground=primary ? Bg : Ink,
-            CornerRadius=new(16), Padding=new(13,6), MinHeight=29, BorderThickness=new(0), FontSize=12,
-            HorizontalContentAlignment=HorizontalAlignment.Center, VerticalContentAlignment=VerticalAlignment.Center };
-        button.Click += (_,_) => action();
+        var button = new Button { Content = label, Background = primary ? Ink : Line, Foreground = primary ? Bg : Ink,
+            CornerRadius = new(16), Padding = new(13, 6), MinHeight = 29, BorderThickness = new(0), FontSize = 12,
+            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+        button.Click += (_, _) => action();
         return button;
     }
-    Button Btn(string label, Action action, bool primary=false) =>
-        ButtonOf(Text(label,12,primary ? Bg : Ink,true),action,primary);
+    Button Btn(string label, Action action, bool primary = false) =>
+        ButtonOf(Text(label, 12, primary ? Bg : Ink, true), action, primary);
     string SizeOf(long n)
     {
-        double value=n;
-        string[] units=settings.French ? ["o","Ko","Mo","Go","To","Po"] : ["B","KB","MB","GB","TB","PB"];
-        int i=0;
-        while(value>=1000 && i<units.Length-1) { value/=1000; i++; }
+        double value = n;
+        string[] units = settings.French ? ["o", "Ko", "Mo", "Go", "To", "Po"] : ["B", "KB", "MB", "GB", "TB", "PB"];
+        int i = 0;
+        while (value >= 1000 && i < units.Length - 1) { value /= 1000; i++; }
         return $"{value:0.#} {units[i]}";
     }
-    IEnumerable<Item> Items(Page p) => scan?.Rows.Where(x=>x.Page==p) ?? [];
+    IEnumerable<Item> Items(Page p) => scan?.Rows.Where(x => x.Page == p) ?? [];
     string Metric(Page p) => p is Page.Apps or Page.Startup ? Items(p).Count().ToString()
-        : SizeOf(Items(p).Sum(x=>x.Size));
+        : SizeOf(Items(p).Sum(x => x.Size));
     void Go(Page next)
     {
-        if(scan!=null && running==null) status="";
-        page=next; cacheDetail=null; filterType=""; maintenance=false; mapRoot=null; recap=false; selected.Clear(); offset=0; query=""; Paint();
+        if (scan != null && running == null) status = "";
+        page = next; cacheDetail = null; filterType = ""; largeKind = LargeKind.All;
+        maintenance = false; mapRoot = null; recap = false; selected.Clear(); offset = 0; query = ""; Paint();
     }
     void Save()
     {
-        if (!settings.Save()) status=T("Échec de l’enregistrement","Failed to save settings");
+        if (!settings.Save()) status = T("Échec de l’enregistrement", "Failed to save settings");
         Paint();
     }
-    Control Nav(Page p, bool big=false)
+    Control Nav(Page p, bool big = false)
     {
-        var i=(int)p;
-        var icon=new Avalonia.Controls.Shapes.Path { Data=Geometry.Parse(Icons[i]), Stroke=big ? Brushes.White : Muted,
-            StrokeThickness=1.5, Width=big ? 16 : 13, Height=big ? 16 : 13, Stretch=Stretch.Uniform,
-            HorizontalAlignment=HorizontalAlignment.Center, VerticalAlignment=VerticalAlignment.Center };
-        var mark=new Border { Child=icon, CornerRadius=new(8), Width=big?30:14, Height=big?30:14,
-            Background=big ? C(Colors[i]) : Brushes.Transparent };
-        var label=new Grid { ColumnDefinitions=new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing=9 };
+        var i = (int)p;
+        var icon = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(Icons[i]), Stroke = big ? Brushes.White : Muted,
+            StrokeThickness = 1.5, Width = big ? 16 : 13, Height = big ? 16 : 13, Stretch = Stretch.Uniform,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var mark = new Border { Child = icon, CornerRadius = new(8), Width = big ? 30 : 14, Height = big ? 30 : 14,
+            Background = big ? C(Colors[i]) : Brushes.Transparent };
+        var label = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 9 };
         label.Children.Add(mark);
-        Control title=Text(Names[i],13,big || page==p ? Ink : Muted,big || page==p);
+        Control title = Text(Names[i], 13, big || page == p ? Ink : Muted, big || page == p);
         if (big)
         {
-            string[] subtitles = ["", T("Fichiers temporaires et caches anciens","Temporary files and older caches"),
-                T("Dépendances et sorties de compilation","Dependencies and build output"),
-                T("Examiner avant de déplacer","Review before moving"),
-                T("Copies vérifiées par SHA-256","Copies verified with SHA-256"),
-                T("Lanceurs du bureau Linux","Desktop launchers"),
-                T("Applications au démarrage de la session","Session startup applications")];
-            var lines=Stack(1); lines.Children.Add(title); lines.Children.Add(Text(subtitles[i],11,Muted)); title=lines;
+            string[] subtitles = ["", T("Fichiers temporaires et caches d’applications", "Temporary files and app caches"),
+                T("Dossiers de compilation et dépendances", "Build folders and dependencies"),
+                T("Fichiers volumineux et modèles IA locaux", "Large files and local AI models"),
+                T("Copies vérifiées par SHA-256", "Copies verified with SHA-256"),
+                T("Lanceurs du bureau Linux", "Desktop launchers"),
+                T("Applications au démarrage et maintenance", "Startup apps and maintenance")];
+            var lines = Stack(1); lines.Children.Add(title); lines.Children.Add(Text(subtitles[i], 11, Muted)); title = lines;
         }
-        Grid.SetColumn(title,1); label.Children.Add(title);
-        if(scan!=null && p>Page.Home && p<Page.Settings)
+        Grid.SetColumn(title, 1); label.Children.Add(title);
+        if (scan != null && p > Page.Home && p < Page.Settings)
         {
-            var count=Text(Metric(p), big ? 13 : 11, big ? Ink : Muted, big);
-            Grid.SetColumn(count,2); label.Children.Add(count);
+            var count = Text(Metric(p), big ? 13 : 11, big ? Ink : Muted, big);
+            Grid.SetColumn(count, 2); label.Children.Add(count);
         }
-        var b=ButtonOf(label,()=>Go(p));
-        b.HorizontalAlignment=HorizontalAlignment.Stretch; b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-        b.Padding=big ? new(15,12) : new(9,6); b.CornerRadius=new(9);
-        b.Background=page==p ? Line : Brushes.Transparent;
+        else if (p == Page.About && updateInfo?.AssetUrl != null)
+        {
+            var badge = new Border { Background = Accent, CornerRadius = new(8), Padding = new(5, 1), Child = Text("1", 10, Bg, true) };
+            Grid.SetColumn(badge, 2); label.Children.Add(badge);
+        }
+        var b = ButtonOf(label, () => Go(p));
+        b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        b.Padding = big ? new(15, 12) : new(9, 6); b.CornerRadius = new(9);
+        b.Background = page == p ? Line : Brushes.Transparent;
         return b;
     }
+
+    string TrashLabel() => scan == null ? T("Corbeille", "Trash") + "   ↗"
+        : scan.TrashBytes > 0 ? T("Corbeille · ", "Trash · ") + SizeOf(scan.TrashBytes) + "  ↗"
+        : scan.TrashCount > 0 ? T($"Corbeille · {scan.TrashCount} éléments  ↗", $"Trash · {scan.TrashCount} items  ↗")
+        : T("Corbeille · vide  ↗", "Trash · empty  ↗");
+
     void Paint()
     {
-        if(settings.FollowSystem)
-            settings.Light=Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant==PlatformThemeVariant.Light;
-        RequestedThemeVariant=settings.Light ? ThemeVariant.Light : ThemeVariant.Dark;
-        Background=Bg;
-        var root=new Grid { Background=Bg, ColumnDefinitions=new ColumnDefinitions("245*,755*"), IsEnabled=!busy };
-        var left=new Grid { RowDefinitions=new RowDefinitions("*,Auto"), Margin=new(10,32,10,14) };
-        var nav=Stack(4);
-        var brand=Stack(9,true);
-        brand.Children.Add(new Image {Source=logo,Width=27,Height=27});
-        brand.Children.Add(Text("Purge",15,Ink,true));
-        var tools=Stack(5,true);
-        tools.Children.Add(Btn(settings.Light ? "☾" : "☀",()=>{settings.FollowSystem=false;settings.Light=!settings.Light; Save();}));
-        tools.Children.Add(Btn(settings.French ? "FR" : "EN",()=>{ settings.French=!settings.French; Save();}));
-        var top=Row(brand,tools); top.Margin=new(7,0,3,20); nav.Children.Add(top);
-        foreach(var p in Enum.GetValues<Page>().Where(x=>x<Page.Settings))
+        if (settings.FollowSystem)
+            settings.Light = Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Light;
+        RequestedThemeVariant = settings.Light ? ThemeVariant.Light : ThemeVariant.Dark;
+        Background = Bg;
+        searchBox = null;
+        var root = new Grid { Background = Bg, ColumnDefinitions = new ColumnDefinitions("245*,755*"), IsEnabled = !busy };
+        var left = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Margin = new(10, 32, 10, 14) };
+        var nav = Stack(4);
+        var brand = Stack(9, true);
+        brand.Children.Add(new Image { Source = logo, Width = 27, Height = 27 });
+        brand.Children.Add(Text("Purge", 15, Ink, true));
+        var tools = Stack(5, true);
+        tools.Children.Add(Btn(settings.Light ? "☾" : "☀", () => { settings.FollowSystem = false; settings.Light = !settings.Light; Save(); }));
+        tools.Children.Add(Btn(settings.French ? "FR" : "EN", () => { settings.French = !settings.French; Save(); }));
+        var top = Row(brand, tools); top.Margin = new(7, 0, 3, 20); nav.Children.Add(top);
+        foreach (var p in Enum.GetValues<Page>().Where(x => x < Page.Settings))
         {
-            if(p is Page.Cache or Page.Large)
+            if (p is Page.Cache or Page.Large)
             {
-                var section=Text(p==Page.Cache ? T("Nettoyer","Clean") : T("Vérifier","Review"),11,Muted,true);
-                section.Margin=new(9,10,0,0); nav.Children.Add(section);
+                var section = Text(p == Page.Cache ? T("Nettoyer", "Clean") : T("Vérifier", "Review"), 11, Muted, true);
+                section.Margin = new(9, 10, 0, 0); nav.Children.Add(section);
             }
             nav.Children.Add(Nav(p));
         }
         left.Children.Add(Scroll(nav));
-        var bottom=Stack(4); Grid.SetRow(bottom,1);
-        if(scan!=null)
+        var bottom = Stack(4); Grid.SetRow(bottom, 1);
+        if (scan != null)
         {
-            var map=Btn(T("Carte du stockage","Storage map")+"    ↗",ShowMap);
-            map.HorizontalAlignment=HorizontalAlignment.Stretch;
+            var map = Btn(T("Carte du stockage", "Storage map") + "    ↗", ShowMap);
+            map.HorizontalAlignment = HorizontalAlignment.Stretch;
             bottom.Children.Add(map);
         }
-        var choose=Btn(scope==null?T("Dossier personnel   ▾","Home folder   ▾"):Path.GetFileName(scope)+"   ▾",()=>_=PickScope());
-        choose.HorizontalAlignment=HorizontalAlignment.Stretch;
-        ToolTip.SetTip(choose,BaseFolder);
-        var reset=Btn("↻",()=>{if(running!=null)return;scope=null;Go(Page.Home);_=StartScan();});
-        ToolTip.SetTip(reset,T("Réinitialiser et analyser le dossier personnel","Reset and scan home"));
-        bottom.Children.Add(Row(choose,reset));
+        var choose = Btn(scope == null ? T("Dossier personnel   ▾", "Home folder   ▾") : Path.GetFileName(scope) + "   ▾", () => _ = PickScope());
+        choose.HorizontalAlignment = HorizontalAlignment.Stretch;
+        ToolTip.SetTip(choose, BaseFolder);
+        var reset = Btn("↻", () => { if (running != null) return; scope = null; Go(Page.Home); _ = StartScan(); });
+        ToolTip.SetTip(reset, T("Réinitialiser et analyser le dossier personnel", "Reset and scan home"));
+        bottom.Children.Add(Row(choose, reset));
         bottom.Children.Add(Nav(Page.Settings)); bottom.Children.Add(Nav(Page.About));
-        var trash=Btn(T("Corbeille","Trash")+"   ↗",()=>Open("trash:///"));
-        trash.HorizontalAlignment=HorizontalAlignment.Stretch; bottom.Children.Add(trash); left.Children.Add(bottom);
-        root.Children.Add(new Border {Child=left,Background=Panel,BorderBrush=Line,BorderThickness=new(0,0,1,0)});
-        var main=new Grid { RowDefinitions=new RowDefinitions("Auto,*"), Margin=new(28,52,28,20) };
-        var head=Stack(3); head.Children.Add(Text(recap?T("Bilan annuel","Annual recap"):mapRoot!=null?T("Carte du stockage","Storage map"):Names[(int)page],21,Ink,true));
-        var summary=scope!=null?scope:scan!=null && page>Page.Home && page<Page.Settings
-            ? Items(page).Count()+T(" éléments"," items")+"  ·  "+(page<Page.Apps?Metric(page):distro) : distro;
-        head.Children.Add(Text(status.Length>0 ? status : summary,12,Muted));
-        var actions=Stack(8,true);
-        if(mapRoot!=null || recap)
-            actions.Children.Add(Btn(T("Retour","Back"),()=>Go(page)));
-        else if(page<Page.Settings)
+        var trash = Btn(TrashLabel(), () => Open("trash:///"));
+        trash.HorizontalAlignment = HorizontalAlignment.Stretch; bottom.Children.Add(trash); left.Children.Add(bottom);
+        root.Children.Add(new Border { Child = left, Background = Panel, BorderBrush = Line, BorderThickness = new(0, 0, 1, 0) });
+        var main = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Margin = new(28, 52, 28, 20) };
+        var head = Stack(3); head.Children.Add(Text(recap ? T("Bilan annuel", "Annual recap") : mapRoot != null ? T("Carte du stockage", "Storage map") : Names[(int)page], 21, Ink, true));
+        var countNow = Items(page).Count();
+        var summary = scope != null ? scope : scan != null && page > Page.Home && page < Page.Settings
+            ? countNow + (countNow == 1 ? T(" élément", " item") : T(" éléments", " items")) + "  ·  " + (page < Page.Apps ? Metric(page) : distro) : distro;
+        statusLine = Text(status.Length > 0 ? status : summary, 12, Muted);
+        head.Children.Add(statusLine);
+        var actions = Stack(8, true);
+        if (mapRoot != null || recap)
+            actions.Children.Add(Btn(T("Retour", "Back"), () => Go(page)));
+        else if (page < Page.Settings)
         {
-            actions.Children.Add(Btn(running==null ? T("Tout analyser","Scan all") : T("Annuler","Cancel"),()=>{
-                if(running!=null) running.Cancel(); else _=StartScan();
-            },scan==null));
-            if(scan!=null && running==null && page==Page.Home && scope==null)
-                actions.Children.Add(Btn(T("Vérifier les caches","Review caches"),()=>Go(Page.Cache),true));
+            actions.Children.Add(Btn(running == null ? T("Tout analyser", "Scan all") : T("Annuler", "Cancel"), () =>
+            {
+                if (running != null) running.Cancel(); else _ = StartScan();
+            }, scan == null));
+            if (scan != null && running == null && page == Page.Home && scope == null)
+                actions.Children.Add(Btn(T("Vérifier les caches", "Review caches"), () => Go(Page.Cache), true));
         }
-        var header=Row(head,actions); header.Margin=new(0,0,0,24); main.Children.Add(header);
-        Control body=recap?Recap():mapRoot!=null?Map():page switch { Page.Settings=>Settings(), Page.About=>About(),
-            _ when scan==null || page==Page.Home=>Overview(), Page.Startup=>Optimizer(), _=>Listing() };
-        Grid.SetRow(body,1); main.Children.Add(body); Grid.SetColumn(main,1); root.Children.Add(main);
-        Content=root;
-    }
-    void Open(string path)
-    {
-        if (!OperatingSystem.IsLinux() || Program.Capture!=null) return;
-        try { Process.Start(new ProcessStartInfo("/usr/bin/gio") { ArgumentList={"open","--",path}, UseShellExecute=false })?.Dispose(); }
-        catch { status=T("Ouverture impossible","Cannot open folder"); Paint(); }
-    }
-    async Task StartScan()
-    {
-        if(Program.Capture!=null || running!=null) return;
-        using var work=running=new();
-        selected.Clear(); scan=null; offset=0;
-        status=T("Analyse… ","Scanning… ")+BaseFolder; Paint();
-        try
-        {
-            cacheDetail=null; filterType=""; query="";
-            var scanner=new Scanner(home,settings.Limit*1000000L,settings.Days,scope:scope);
-            var result=await Task.Run(()=>scanner.Run(work.Token));
-            work.Token.ThrowIfCancellationRequested();
-            scan=result;
-            status=(page==Page.Home?T("Analysé à ","Scanned at ")+DateTime.Now.ToShortTimeString():"")+
-                (scan.Skipped>0 ? $" · {scan.Skipped} "+T("ignorés","skipped") : "");
-        }
-        catch(OperationCanceledException) { status=T("Analyse annulée","Scan cancelled"); }
-        catch(Exception ex) { status=ex.Message; }
-        finally { running=null; Paint(); }
+        var header = Row(head, actions); header.Margin = new(0, 0, 0, 24); main.Children.Add(header);
+        Control body = recap ? Recap() : mapRoot != null ? Map() : page switch { Page.Settings => Settings(), Page.About => About(),
+            _ when scan == null || page == Page.Home => Overview(), Page.Startup => Optimizer(), _ => Listing() };
+        Grid.SetRow(body, 1); main.Children.Add(body); Grid.SetColumn(main, 1); root.Children.Add(main);
+        Content = root;
     }
 }

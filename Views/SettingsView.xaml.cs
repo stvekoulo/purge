@@ -17,6 +17,7 @@ public sealed partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        ResetSection.CanReset = () => CmbSchedule.IsEnabled;
         Loc.LanguageChanged += SyncTexts;
         ThemeBrushes.ThemeChanged += UpdateThemeCardBorders;
         Loaded += (_, _) => LoadSettings();
@@ -207,16 +208,7 @@ public sealed partial class SettingsView : UserControl
         RefreshFolderList(CustomRootsPanel, PurgeStore.Shared.Settings.CustomProjectRoots, OnRemoveCustomRootClick);
         RefreshExclusions();
 
-        TxtSecReset.Text = Loc.T("Réinitialisation et désinstallation", "Reset and uninstall");
-        TxtResetTitle.Text = Loc.T("Réinitialiser Purge", "Reset Purge");
-        TxtSelfUninstallDesc.Text = Loc.T(
-            "Retire le démarrage automatique et le rappel planifié. Les réglages et l’historique locaux vont à la Corbeille.",
-            "Removes the startup entry and scheduled reminder. Local settings and history go to the Recycle Bin.");
-        BtnSelfUninstall.Content = Loc.T("Réinitialiser…", "Reset…");
-        TxtRemoveTitle.Text = Loc.T("Désinstaller Purge", "Uninstall Purge");
-        TxtRemoveSub.Text = Loc.T("Recherchez Purge dans les applications installées de Windows.",
-            "Find Purge in Windows installed apps.");
-        BtnInstalledApps.Content = Loc.T("Ouvrir les paramètres", "Open settings");
+        ResetSection.SyncTexts();
     }
 
     private void RefreshComboSelection(ComboBox cmb)

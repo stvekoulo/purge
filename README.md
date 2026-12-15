@@ -6,7 +6,7 @@
   <strong>English</strong> · <a href="./README.fr.md">Français</a> · <a href="https://github.com/stvekoulo/purge/releases/latest"><strong>⬇ Download Latest Release</strong></a>
 </p>
 
-**Linux preview** · [Linux installation and feature guide](Linux/README.md) · [Download packages](https://github.com/stvekoulo/purge/releases/tag/v1.0.16) — Choose DEB for Ubuntu or Zorin OS, RPM for Fedora, or the portable tar.gz. Linux packages target x64 and ARM64.
+**Linux preview** · [Linux installation and feature guide](Linux/README.md) · [Download packages](https://github.com/stvekoulo/purge/releases/tag/v1.0.17) — Choose DEB for Ubuntu or Zorin OS, RPM for Fedora, or the portable tar.gz. Linux packages target x64 and ARM64.
 
 <p align="center">
   <a href="https://github.com/stvekoulo/purge/releases/latest"><img src="https://img.shields.io/github/v/release/stvekoulo/purge?style=flat-square&label=Download&color=8A6CF6" alt="Download Latest Release"></a>

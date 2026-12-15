@@ -149,11 +149,14 @@ sealed partial class Shell
             {
                 var file=await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions{
                     SuggestedFileName="Purge-"+year+".png",DefaultExtension="png",FileTypeChoices=[FilePickerFileTypes.ImagePng]});
-                if(file==null)return;
-                using var bitmap=new RenderTargetBitmap(new PixelSize((int)card.Bounds.Width,(int)card.Bounds.Height));
+                if (file == null) return;
+                double scale = Math.Clamp(RenderScaling, 1.0, 2.0);
+                int w = Math.Max(1, (int)Math.Ceiling(card.Bounds.Width * scale));
+                int h = Math.Max(1, (int)Math.Ceiling(card.Bounds.Height * scale));
+                using var bitmap = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scale, 96 * scale));
                 bitmap.Render(card);
-                await using var output=await file.OpenWriteAsync();
-                output.SetLength(0);bitmap.Save(output);
+                await using var output = await file.OpenWriteAsync();
+                output.SetLength(0); bitmap.Save(output);
             }
             catch(Exception ex){status=ex.Message;Paint();}
         },true);

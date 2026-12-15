@@ -1,4 +1,4 @@
-# Purge Linux · préversion 0.1.0-preview.2
+# Purge Linux · préversion 0.1.0-preview.3
 
 Application de bureau Avalonia pour les sessions Linux x64 et ARM64 avec X11 ou XWayland. Utiliser un compte ordinaire. L’application refuse de fonctionner en mode interactif en tant que root.
 
@@ -8,13 +8,13 @@ Depuis le dossier qui contient les six archives, contrôler les sommes avec `sha
 
 ```sh
 # Ubuntu et Zorin OS
-sudo apt install ./Purge-0.1.0-preview.2-linux-x64.deb
+sudo apt install ./Purge-0.1.0-preview.3-linux-x64.deb
 
 # Fedora Workstation
-sudo dnf install ./Purge-0.1.0-preview.2-linux-x64.rpm
+sudo dnf install ./Purge-0.1.0-preview.3-linux-x64.rpm
 
 # Variante portable, sans installation
-tar -xzf Purge-0.1.0-preview.2-linux-x64.tar.gz
+tar -xzf Purge-0.1.0-preview.3-linux-x64.tar.gz
 ./purge-linux/Purge.Linux
 ```
 
@@ -22,21 +22,30 @@ Le paquet installe le lanceur Purge dans le menu du bureau. Le runtime .NET est 
 
 ## Périmètre
 
-- Le scanner part du dossier personnel réel et conserve les noms localisés. Le sélecteur permet de cibler un sous-dossier visible ou un volume monté sous /mnt, /media ou /run/media. Ces volumes externes sont analysés en lecture seule. Les fichiers cachés sont ignorés hors emplacements connus. Les liens symboliques, fichiers spéciaux et fichiers à plusieurs liens sont écartés des candidats au nettoyage. Les fichiers du système et les caches APT et DNF restent hors du nettoyage.
-- Les caches courants sont recherchés dans XDG_CACHE_HOME, par défaut ~/.cache. Les caches Flatpak sous ~/.var/app et Snap sous ~/snap sont en consultation uniquement. Les lanceurs proviennent des répertoires XDG, Flatpak et Snap. Un lanceur ne garantit pas qu’un paquet est installé ou actif.
-- Les dossiers de projets sont mesurés en lecture seule. Les fichiers volumineux et les doublons exigent une sélection puis une confirmation. La comparaison des doublons utilise la taille, un échantillon, le SHA-256 complet et une relecture avant déplacement. La copie conservée est exclue de la sélection. Les dossiers synchronisés portant des noms personnalisés peuvent être inclus. Un déplacement local peut se répercuter sur un fournisseur cloud.
-- Les paramètres, les 50 dernières opérations et les totaux des nettoyages réussis restent dans XDG_CONFIG_HOME/purge-linux/settings.json. Le délai des caches est de 7, 30 ou 90 jours. Le seuil des fichiers volumineux est de 10, 100 ou 500 Mo, celui des doublons est de 1 Mo.
-- La carte représente les volumes logiques des dossiers analysés et permet de descendre dans les dossiers. Elle n’inclut pas les fichiers non accessibles. Une analyse de sous-dossier remplace la précédente. Le bouton de réinitialisation revient au dossier personnel.
-- Les vues grille et liste présentent les lanceurs. Gérer ouvre une fiche dans la logithèque si un identifiant compatible est disponible. Le retrait d’un paquet reste sous le contrôle de la logithèque et n’est jamais lancé en arrière-plan.
-- Les modifications du démarrage XDG restent dans la configuration de l’utilisateur. Pour une entrée système, Purge crée une surcharge locale désactivée et ne touche pas à /etc. Les outils de maintenance utilisent les commandes installées pour les polices, les associations MIME, Disques de GNOME et la corbeille.
-- L’interface propose le thème système, clair ou sombre, le français et l’anglais. Le rappel périodique propose une analyse à l’ouverture ou lorsque la fenêtre redevient active. Le bilan par mois exporte une image PNG. Le bilan compte les fichiers déplacés et ne mesure pas l’espace réellement récupéré.
-- Cette préversion ne propose pas de nettoyage de projets, de suppression de restes d’applications, d’intégration cloud native, de nettoyage automatique ni de contrôle de plusieurs volumes simultanément. Un environnement de bureau peut masquer certaines entrées XDG ou ne pas fournir la logithèque attendue.
+- Le scanner part du dossier personnel réel et conserve les noms localisés. Le sélecteur permet de cibler un sous-dossier visible ou un volume monté sous /mnt, /media ou /run/media (en lecture seule). Les dossiers exclus configurés dans Réglages sont ignorés par l’analyse et protégés de la corbeille. Les liens symboliques, fichiers spéciaux et fichiers à plusieurs liens sont écartés. Les fichiers système et les caches APT/DNF restent hors du nettoyage.
+- Le catalogue Linux couvre plus de 30 caches d’applications, navigateurs et outils de développement (Chrome, Chromium, Firefox, Brave, Edge, Vivaldi, Opera, Zen, LibreWolf, VS Code, Cursor, JetBrains, Discord, Slack, Spotify, Obsidian, Steam, pip, uv, npm, pnpm, Yarn, Bun, Cargo, Go, NuGet, Gradle, Playwright, Puppeteer, ccache, Composer, prek, Mesa/NVIDIA/AMD, miniatures, Fontconfig) avec noms et explications FR/EN. Les caches Flatpak (`~/.var/app`) et Snap (`~/snap`) restent en lecture seule.
+- Les artefacts de projets (`node_modules`, `target`, `.next`, `.nuxt`, `.turbo`, `dist`, `bin`, `obj`, `.venv`, `__pycache__`, `.gradle`) sont vérifiés par marqueurs de projet et par absence de verrou actif (`.git/index.lock`, `.next/dev/lock`) avant envoi vers la corbeille GIO. Les projets verrouillés restent en lecture seule.
+- Les fichiers volumineux proposent des filtres par catégorie (Vidéos, Images, Archives, ISO/Disques, Modèles IA, Documents, Audio), un aperçu local (images et métadonnées), un déplacement vérifié octet par octet sans écrasement, et la détection des modèles IA locaux (Ollama par manifeste avec blobs exclusifs uniquement, Hugging Face Hub, LM Studio, GPT4All, Jan).
+- Les doublons sont vérifiés par taille, échantillon, SHA-256 complet et relecture avant déplacement. La copie conservée est protégée et peut être inversée directement dans la liste.
+- La barre latérale affiche la taille réelle de la corbeille XDG (`~/.local/share/Trash/files`) et l’interface gère les raccourcis clavier (`Ctrl+R`, `Ctrl+F`, `Ctrl+1..7`, `Ctrl+,`, `Échap`).
+- Les paramètres, exclusions, 50 dernières opérations et totaux des nettoyages réussis restent dans `XDG_CONFIG_HOME/purge-linux/settings.json`. Le délai des caches est de 7, 30 ou 90 jours. Le seuil des fichiers volumineux est de 10, 100 ou 500 Mo, celui des doublons est de 1 Mo.
+- La carte représente les volumes logiques des dossiers analysés et permet de descendre dans les dossiers. Le bouton de réinitialisation revient au dossier personnel.
+- Les vues grille et liste affichent les lanceurs avec leurs noms localisés et icônes `.desktop` (XDG, Flatpak, Snap). Gérer ouvre la fiche dans la logithèque détectée (`gnome-software`, `plasma-discover`, `cosmic-store`, `pamac-manager` ou `gio open appstream://`).
+- Les modifications du démarrage XDG restent dans la configuration utilisateur sans toucher `/etc`. La page À propos propose une vérification facultative des mises à jour GitHub adaptée au format de la distribution (`.deb`, `.rpm` ou `.tar.gz`).
+- L’interface propose le thème système, clair ou sombre, le français et l’anglais, le rappel périodique au retour dans l’app et le bilan annuel exportable en PNG haute résolution.
+- Cette préversion ne propose pas de suppression automatique de restes d’applications, d’intégration cloud native, de nettoyage en arrière-plan sans confirmation ni de contrôle simultané de plusieurs volumes.
 
 ## Construction et tests
 
 Le projet WinUI exclut Linux de sa compilation. Le projet Linux inclut les sources de parcours, mesure et vérification des doublons de Services par référence, avec ses propres adaptateurs de chemins. Aucun paquet Avalonia n’est ajouté au projet Windows.
 
-Depuis la racine avec .NET 10, Python 3.11+ et nFPM 2.49.2 dans le PATH, publier dans des dossiers de sortie neufs.
+Sous Windows, un script local exécute les tests, la cross-compilation `linux-x64` / `linux-arm64`, l’empaquetage `.deb`/`.rpm`/`.tar.gz` et la vérification binaire :
+
+```powershell
+.\scripts\Build-LinuxRelease.ps1
+```
+
+Depuis la racine avec .NET 10, Python 3.11+ et nFPM dans le PATH (ou `artifacts/nfpm/nfpm.exe`), publier dans des dossiers de sortie neufs :
 
 ```sh
 dotnet restore Linux/Purge.Linux.csproj

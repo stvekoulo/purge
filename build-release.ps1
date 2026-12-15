@@ -1,5 +1,6 @@
 param([switch]$SkipStartupTest, [switch]$NoRestore)
 $ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $env:DOTNET_ROOT = "E:\dev\dotnet"
 $env:PATH = "E:\dev\dotnet;$env:PATH"
 $dotnet = "E:\dev\dotnet\dotnet.exe"
