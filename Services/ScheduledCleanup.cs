@@ -67,13 +67,16 @@ internal sealed record ScheduledCleanup(PathScope Scope, List<CacheItem> Caches,
     }
 
     // Keep approval separate: saving unrelated preferences in an already open
-    // app must not overwrite a decision from the scheduled task.
+    // app must not overwrite a decision from the scheduled task. An update that
+    // changes what the catalogs may delete also needs a new approval.
     internal static string Plan(AppSettings settings) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
             ForegroundReview = 1, settings.ScheduledPlanId, settings.ScheduledFrequency, settings.SelectedDrive,
             settings.CustomIntervalAmount, settings.CustomIntervalUnit, settings.CustomIntervalStart,
-            settings.ExcludedPaths, settings.CustomProjectRoots, settings.StaleProjectDays
+            settings.ExcludedPaths, settings.CustomProjectRoots, settings.StaleProjectDays,
+            App = typeof(ScheduledCleanup).Assembly.GetName().Version?.ToString(),
+            Catalog = CacheCatalog.Entries.Select(e => JsonSerializer.Serialize(e)), Dev = DevScanner.GlobalScope,
         })));
 
     internal static async Task<ScheduledCleanup> ScanAsync(AppSettings settings, CancellationToken token = default)

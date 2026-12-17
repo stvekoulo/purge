@@ -27,7 +27,7 @@ public static class LargeFileScanner
                 scope.CanDelete(p);
 
             var roots = GetScanRoots(scope, token, customRoots);
-            var oneDriveRoots = OneDriveScanner.GetOneDriveRoots();
+            var oneDriveRoots = OneDriveScanner.GetSyncRoots();
             var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var (rootPath, labelFr, labelEn, maxDepth) in roots)
@@ -136,7 +136,7 @@ public static class LargeFileScanner
                         using var probe = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.None);
                     }
                     var (specialLabelFr, specialLabelEn, specialExplainFr, specialExplainEn) = InspectSpecialFile(ext, file.FullName, file.LastWriteTime);
-                    var isOneDrive = oneDriveRoots.Any(root => PathScope.IsWithin(file.FullName, root));
+                    var isOneDrive = oneDriveRoots.Any(root => PathScope.IsWithin(file.FullName, root)) || PathExpander.IsCloudPlaceholder(file.FullName);
 
                     emit(new LargeFileItem
                     {

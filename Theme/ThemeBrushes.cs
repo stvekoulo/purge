@@ -17,7 +17,7 @@ public static class ThemeBrushes
     {
         ["TextPrimary"] = (0x2E2D2B, 0xECEAE6),
         ["TextSecondary"] = (0x64625E, 0xA6A39D),
-        ["TextTertiary"] = (0x85827C, 0x807D78),
+        ["TextTertiary"] = (0x6B6863, 0x94918B),
         ["SurfaceBase"] = (0xF6F5F3, 0x171615),
         ["SurfacePrimary"] = (0xF6F5F3, 0x171615),
         ["SurfaceCard"] = (0xFFFFFF, 0x1E1D1C),
@@ -43,19 +43,13 @@ public static class ThemeBrushes
         ["StatusCheckFill"] = (0xFAEEDA, 0x332910),
         ["StatusDangerText"] = (0xB4302A, 0xF47468),
         ["StatusDangerFill"] = (0xFBE8E5, 0x321B19),
-        ["StatusUnsureText"] = (0x5A5853, 0xA9A6A0),
-        ["StatusUnsureFill"] = (0xEFEDEA, 0x282725),
-        ["AccentCelebrate"] = (0xD18F00, 0xFFC70D),
         ["ChartAppCaches"] = (0x56B4E9, 0x6CC3F0),
         ["ChartDevTools"] = (0x0072B2, 0x3A94D0),
         ["ChartLargeFiles"] = (0xE69F00, 0xF0B020),
-        ["ChartApps"] = (0xD55E00, 0xE8772A),
         ["ChartInstalledApps"] = (0xD55E00, 0xE8772A),
-        ["ChartLeftovers"] = (0xCC79A7, 0xDA93BA),
         ["ChartAppLeftovers"] = (0xCC79A7, 0xDA93BA),
         ["ChartAppCachesTile"] = (0x3399D3, 0x3A9BD5),
         ["ChartDevToolsTile"] = (0x0072B2, 0x1E78BA),
-        ["ChartLeftoversTile"] = (0xB35A8D, 0xBE6C9C),
         ["ChartEverythingElse"] = (0x8C8983, 0xA8A49D),
         ["ChartFreeSpace"] = (0xDAD7D2, 0x4E4B47),
         ["ManagedInApps"] = (0x3E8FD3, 0x5AA9E6),
@@ -64,6 +58,24 @@ public static class ThemeBrushes
         ["ManagedByWindows"] = (0x8A8781, 0x6E6B66),
         ["BucketLabel"] = (0x171615, 0x171615),
         ["ManagedByWindowsLabel"] = (0x171615, 0xF4F2EE),
+    };
+
+    /// Set by the main window from the Windows contrast theme.
+    public static bool HighContrast { get; set; }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetSysColor(int index);
+
+    /// GetSysColor index for a role, or -1 to keep the palette (chart colours identify categories).
+    private static int HighContrastIndex(string key) => key switch
+    {
+        "OnActionPrimary" => 14, // highlight text
+        "ChartFreeSpace" => 17, // gray text
+        "BorderSubtle" or "Hairline" or "BorderStrong" => 8, // window text
+        _ when key.StartsWith("Action") => 13, // highlight
+        _ when key.StartsWith("Text") || key.EndsWith("Text") => 8,
+        _ when key.StartsWith("Surface") || key.StartsWith("FillSecondary") || key.EndsWith("Fill") => 5, // window
+        _ => -1,
     };
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
@@ -101,9 +113,10 @@ public static class ThemeBrushes
                 _ => ElementTheme.Default,
             };
         }
-        UpdateWindowTitleBar(win);
-        ThemeChanged?.Invoke();
+        UpdateWindowTitleBar(win); // views repaint from RootGrid.ActualThemeChanged
     }
+
+    public static void NotifyThemeChanged() => ThemeChanged?.Invoke();
 
     public static void UpdateWindowTitleBar(Window? window = null)
     {
@@ -120,11 +133,12 @@ public static class ThemeBrushes
             var appWindow = AppWindow.GetFromWindowId(windowId);
             if (appWindow?.TitleBar is { } tb && AppWindowTitleBar.IsCustomizationSupported())
             {
+                if (HighContrast) { tb.ResetToDefault(); tb.ExtendsContentIntoTitleBar = true; return; }
                 var bg = Colors.Transparent;
                 var fg = FromHex(dark ? 0xECEAE6u : 0x2E2D2Bu);
                 var hoverBg = FromHex(dark ? 0x2F2E2Cu : 0xE8E6E2u);
                 var pressedBg = FromHex(dark ? 0x373533u : 0xDFDCD8u);
-                var mutedFg = FromHex(dark ? 0x807D78u : 0x85827Cu);
+                var mutedFg = FromHex(dark ? 0x94918Bu : 0x6B6863u);
 
                 tb.BackgroundColor = bg;
                 tb.ForegroundColor = fg;
@@ -148,6 +162,11 @@ public static class ThemeBrushes
 
     public static SolidColorBrush Get(string key, bool? isDark = null)
     {
+        if (HighContrast && HighContrastIndex(key) is >= 0 and var index)
+        {
+            var bgr = GetSysColor(index);
+            return new SolidColorBrush(Color.FromArgb(255, (byte)bgr, (byte)(bgr >> 8), (byte)(bgr >> 16)));
+        }
         var dark = isDark ?? IsDarkTheme();
         if (Palette.TryGetValue(key, out var pair))
         {

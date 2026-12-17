@@ -116,8 +116,8 @@
 
                                 <!-- Top Row: CheckBox and context review -->
                                 <Grid Grid.Row="0">
-                                    <CheckBox IsEnabled="{x:Bind CanUninstall}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                                    <Button Click="OnLaunchUninstallClick" IsEnabled="{x:Bind CanUninstall}" ToolTipService.ToolTip="{x:Bind UninstallHint, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" BorderThickness="0" Padding="4" Margin="0,-4,-4,0" Opacity="0.5">
+                                    <CheckBox AutomationProperties.Name="{x:Bind DisplayName}" IsEnabled="{x:Bind CanUninstall}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                    <Button Click="OnLaunchUninstallClick" IsEnabled="{x:Bind CanUninstall}" ToolTipService.ToolTip="{x:Bind UninstallHint, Mode=OneWay}" AutomationProperties.Name="{x:Bind UninstallHint, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" BorderThickness="0" Padding="4" Margin="0,-4,-4,0" Opacity="0.5">
                                         <FontIcon Glyph="&#xE74D;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
                                 </Grid>
@@ -161,7 +161,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <CheckBox IsEnabled="{x:Bind CanUninstall}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
+                                <CheckBox AutomationProperties.Name="{x:Bind DisplayName}" IsEnabled="{x:Bind CanUninstall}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
 
                                 <!-- Real App Icon (36x36) -->
                                 <Border Grid.Column="1" Width="36" Height="36" CornerRadius="8" Background="{ThemeResource FillSecondary}" VerticalAlignment="Center">
@@ -213,7 +213,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
+                                <CheckBox AutomationProperties.Name="{x:Bind FolderName}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
                                 <Border Grid.Column="1" Width="36" Height="36" CornerRadius="8" Background="{ThemeResource FillSecondary}" VerticalAlignment="Center">
                                     <FontIcon Glyph="&#xE74D;" FontSize="15" Foreground="{ThemeResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
@@ -223,7 +223,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind SizeText, Mode=OneWay}" Style="{StaticResource PurgeMono}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                    <Button Tag="{x:Bind FullPath}" Click="OnRevealClick" Background="Transparent" BorderThickness="0" Padding="6">
+                                    <Button Tag="{x:Bind FullPath}" Click="OnRevealClick" Loaded="OnRevealLoaded" Background="Transparent" BorderThickness="0" Padding="6">
                                         <FontIcon Glyph="&#xE8DA;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
                                 </StackPanel>
@@ -253,7 +253,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
+                                <CheckBox AutomationProperties.Name="{x:Bind Name}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Center"/>
                                 <Border Grid.Column="1" Width="36" Height="36" CornerRadius="8" Background="{ThemeResource FillSecondary}" VerticalAlignment="Center">
                                     <FontIcon Glyph="&#xE756;" FontSize="15" Foreground="{ThemeResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
@@ -263,7 +263,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind SizeText, Mode=OneWay}" Style="{StaticResource PurgeMono}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                    <Button Tag="{x:Bind Path}" Click="OnRevealClick" Background="Transparent" BorderThickness="0" Padding="6">
+                                    <Button Tag="{x:Bind Path}" Click="OnRevealClick" Loaded="OnRevealLoaded" Background="Transparent" BorderThickness="0" Padding="6">
                                         <FontIcon Glyph="&#xE8DA;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
                                 </StackPanel>

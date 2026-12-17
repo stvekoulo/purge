@@ -42,7 +42,7 @@ public sealed partial class LargeFilesView
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
             or System.Runtime.InteropServices.COMException) { /* Metadata remains available. */ }
         if (XamlRoot == null || !ReferenceEquals(context, Store.CurrentScanContext)) return;
-        foreach (var line in new[] { file.Name, file.SizeText + " · " + file.LastModified.ToString("g"),
+        foreach (var line in new[] { file.Name, file.SizeText + " · " + file.LastModified.ToString("g", Loc.Culture),
             file.SpecialExplanation, file.FullPath })
             if (!string.IsNullOrWhiteSpace(line))
                 panel.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true });

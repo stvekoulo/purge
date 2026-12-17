@@ -46,6 +46,13 @@ public sealed partial class PurgeStore
                     "The Recycle Bin for this scope has been emptied.");
             return result;
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            App.LogCrash(restore ? "Restore Recycle Bin" : "Empty Recycle Bin", ex);
+            SetTrashActionMessage("Windows n’a pas pu terminer l’opération sur la Corbeille.",
+                "Windows could not complete the Recycle Bin operation.");
+            return null;
+        }
         finally { IsCleaning = false; CleaningLabel = ""; RefreshDisk(); NotifyScope(); }
     }
 }

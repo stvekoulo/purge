@@ -61,6 +61,25 @@ public static class OneDriveScanner
 
     public static bool IsOneDriveAvailable => GetOneDriveRoots().Count > 0;
 
+    /// Every synced folder: OneDrive, the sync roots registered with Windows
+    /// (SharePoint libraries, extra business accounts, iCloud, Dropbox, Box…)
+    /// and the usual folders of sync clients that do not register one.
+    public static IReadOnlyList<string> GetSyncRoots()
+    {
+        var roots = new List<string>(GetOneDriveRoots());
+        try
+        {
+            foreach (var info in Windows.Storage.Provider.StorageProviderSyncRootManager.GetCurrentSyncRoots())
+                if (info.Path?.Path is { Length: > 0 } path) roots.Add(path);
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException or InvalidOperationException) { }
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        roots.AddRange(new[] { "Dropbox", "Google Drive", "My Drive", "iCloudDrive", "Box", "pCloud Drive", "MEGA" }
+            .Select(name => Path.Combine(home, name)).Where(Directory.Exists));
+        return roots.Select(p => Path.GetFullPath(p).TrimEnd('\\'))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     public static OneDriveSyncState InspectSyncState(FileAttributes attrs)
     {
         int raw = (int)attrs;

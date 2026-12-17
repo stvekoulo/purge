@@ -54,7 +54,7 @@ public sealed partial class DriveScopeBar : UserControl
             ScopeLabel.Text = Loc.T("Afficher", "Show");
             ScopeStatus.Text = Store.IsCleaning ? Store.CleaningLabel : Store.ScopeStatus;
             StopButton.Content = Loc.T("Arrêter", "Stop");
-            StopButton.Visibility = Store.IsScanning ? Visibility.Visible : Visibility.Collapsed;
+            StopButton.Visibility = Store.IsScanning || Store.IsCleaning ? Visibility.Visible : Visibility.Collapsed;
             ScanRing.Visibility = Store.IsScanning ? Visibility.Visible : Visibility.Collapsed;
             ScanRing.IsActive = Store.IsScanning;
             AutomationProperties.SetName(DrivePicker, Loc.T("Disque affiché dans toutes les analyses", "Drive shown in all scans"));
@@ -69,5 +69,9 @@ public sealed partial class DriveScopeBar : UserControl
         if (!_syncing && DrivePicker.SelectedItem is DriveVolumeItem drive) Store.SetDrive(drive.Key);
     }
     private async void OnRefresh(object sender, RoutedEventArgs e) => await Store.RefreshCurrentScopeAsync();
-    private void OnStop(object sender, RoutedEventArgs e) => Store.CancelScan();
+    private void OnStop(object sender, RoutedEventArgs e)
+    {
+        if (Store.IsCleaning) Store.CancelClean();
+        else Store.CancelScan();
+    }
 }

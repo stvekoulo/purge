@@ -94,7 +94,8 @@ public sealed partial class AppCachesView : UserControl
         }
         BtnCleanSelected.IsEnabled = store.SelectedCount > 0 && BtnScan.IsEnabled;
 
-        ItemsList.IsEnabled = BtnScan.IsEnabled;
+        // Other sections may scan meanwhile: this list stays usable.
+        ItemsList.IsEnabled = !store.IsCleaning && store.CachePhase != ScanPhase.Scanning;
         var safe = _visible.Count(i => i.IsSafe);
         var selected = _visible.Count(i => i.IsSelected);
         var hidden = store.SelectedCount - selected;
@@ -187,10 +188,10 @@ public sealed partial class AppCachesView : UserControl
     }
 
     private void OnRevealLoaded(object sender, RoutedEventArgs e) =>
-        ToolTipService.SetToolTip((Button)sender, Loc.T("Afficher dans l’Explorateur", "Show in File Explorer"));
+        Hint.Set((Button)sender, Loc.T("Afficher dans l’Explorateur", "Show in File Explorer"));
 
     private void OnExcludeLoaded(object sender, RoutedEventArgs e) =>
-        ToolTipService.SetToolTip((Button)sender, Loc.T("Exclure le dossier", "Exclude folder"));
+        Hint.Set((Button)sender, Loc.T("Exclure le dossier", "Exclude folder"));
 
     private void OnRevealClick(object sender, RoutedEventArgs e)
     {

@@ -25,3 +25,28 @@ jobs:
 
       - name: Build Windows app
         run: dotnet build PurgeWin.csproj -c Release -r win-x64 -p:Platform=x64 --no-restore
+
+  linux-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install GIO for the trash test
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libglib2.0-bin
+
+      - name: Build Linux app (x64 and ARM64)
+        run: |
+          dotnet build Linux/Purge.Linux.csproj -c Release
+          dotnet publish Linux/Purge.Linux.csproj -c Release -r linux-arm64 --self-contained true -o "$RUNNER_TEMP/purge-arm64"
+
+      # Runs on a real Linux filesystem: Unix modes, owners, inodes and the GIO trash.
+      - name: Run Linux self-test
+        env:
+          PURGE_TEST_TRASH: '1'
+        run: dotnet run --project Linux/Purge.Linux.csproj -c Release --no-build -- --self-test

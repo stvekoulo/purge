@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
 namespace PurgeWin.Services;
 
 /// <summary>Recheck duplicate candidates immediately before recycling one.
@@ -17,6 +20,8 @@ public static class DuplicateFileVerifier
             using var first = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var second = new FileStream(keeper, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (first.Length != second.Length) return false;
+            // Two names for one file (hard link, SUBST drive): removing one "copy" removes the data.
+            if (OperatingSystem.IsWindows() && SameFile(first.SafeFileHandle, second.SafeFileHandle)) return false;
 
             var firstBuffer = new byte[65536];
             var secondBuffer = new byte[65536];
@@ -33,6 +38,22 @@ public static class DuplicateFileVerifier
             return false;
         }
     }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] // FILETIME is two DWORDs
+    private struct FileInformation
+    {
+        public uint Attributes;
+        public long Created, Accessed, Written;
+        public uint VolumeSerial, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandle(SafeFileHandle handle, out FileInformation info);
+
+    /// Unknown identity counts as the same file: a failed check never allows a delete.
+    internal static bool SameFile(SafeFileHandle a, SafeFileHandle b) =>
+        !GetFileInformationByHandle(a, out var x) || !GetFileInformationByHandle(b, out var y)
+        || (x.VolumeSerial == y.VolumeSerial && x.IndexHigh == y.IndexHigh && x.IndexLow == y.IndexLow);
 
     /// An empty keeper blocks recycling if the intended remaining copy vanished.
     /// Explicit selection of every member is still a manual removal.

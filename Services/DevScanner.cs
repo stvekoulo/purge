@@ -12,6 +12,10 @@ public static partial class DevScanner
     private sealed record ArtifactRule(
         string Folder, string ProjectType, string Icon, string[] RootMarkers, SafetyLevel Level, string Reinstall);
 
+    /// What unattended cleaning may touch: any change requires a new approval.
+    internal static IEnumerable<string> GlobalScope =>
+        GlobalSpecs.Select(s => $"{s.Id}|{s.Level}|{string.Join(';', s.Paths)}");
+
     private static readonly GlobalToolSpec[] GlobalSpecs =
     [
         new("dev-unity-cache", "Cache de paquets Unity", "Unity package cache", "unity", SafetyLevel.Medium,
@@ -34,7 +38,12 @@ public static partial class DevScanner
         new("dev-yarn", "Cache Yarn", "Yarn Cache", "yarn", SafetyLevel.Safe,
             "Archive globale des paquets Yarn. Les projets installés ne sont pas touchés.",
             "Global package archive cached by Yarn. Installed projects are untouched.",
-            ["%LOCALAPPDATA%\\Yarn\\Cache", "%USERPROFILE%\\.yarn\\berry\\cache"]),
+            ["%LOCALAPPDATA%\\Yarn\\Cache"]),
+        // Yarn Berry's global cache doubles as the offline mirror of Plug'n'Play projects.
+        new("dev-yarn-berry", "Cache Yarn Berry", "Yarn Berry Cache", "yarn", SafetyLevel.Medium,
+            "Cache global de Yarn 2+. Les projets Plug'n'Play hors ligne devront retélécharger leurs paquets.",
+            "Global cache of Yarn 2+. Offline Plug'n'Play projects will need to download their packages again.",
+            ["%USERPROFILE%\\.yarn\\berry\\cache"]),
         new("dev-bun", "Cache Bun", "Bun Cache", "bun", SafetyLevel.Safe,
             "Paquets mis en cache par le gestionnaire Bun.",
             "Packages cached by the Bun package manager.",

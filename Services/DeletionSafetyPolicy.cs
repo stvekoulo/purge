@@ -44,8 +44,15 @@ public static class DeletionSafetyPolicy
                 if (parent is null || !roots.Contains(parent)) return DeletionDecision.NotInAllowlist;
                 if (entry.MinAgeHours > 0)
                 {
-                    var changed = Directory.Exists(full) ? Directory.GetLastWriteTime(full) : File.GetLastWriteTime(full);
-                    if (changed > DateTime.Now.AddHours(-entry.MinAgeHours)) return DeletionDecision.TooYoung;
+                    try
+                    {
+                        var changed = FolderSizing.NewestChange(Directory.Exists(full) ? new DirectoryInfo(full) : new FileInfo(full));
+                        if (changed > DateTime.Now.AddHours(-entry.MinAgeHours)) return DeletionDecision.TooYoung;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        return DeletionDecision.TooYoung; // age unknown: keep it
+                    }
                 }
                 return DeletionDecision.Allowed;
         }
@@ -66,8 +73,20 @@ public static class DeletionSafetyPolicy
             if (part.Length == 0 || part.EndsWith('.') || part.EndsWith(' ')
                 || part.IndexOfAny(InvalidNameChars) >= 0) return null;
         }
+        // An 8.3 alias (C:\PROGRA~1) would slip past the protected-path comparisons.
+        if (raw.Contains('~') && (File.Exists(raw) || Directory.Exists(raw)))
+        {
+            var buffer = new char[32768];
+            var length = GetLongPathName(raw, buffer, buffer.Length);
+            if (length == 0 || length >= buffer.Length) return null;
+            raw = new string(buffer, 0, (int)length);
+        }
         return PathScope.Normalize(raw);
     }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "GetLongPathNameW",
+        CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint GetLongPathName(string shortPath, char[] longPath, int length);
 
     public static bool IsProtected(string fullPath)
     {

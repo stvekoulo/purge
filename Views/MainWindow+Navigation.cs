@@ -135,11 +135,6 @@ public sealed partial class MainWindow
     private void BtnLangToggle_Click(object sender, RoutedEventArgs e) =>
         PurgeStore.Shared.SetLanguage(Loc.IsEn ? "fr" : "en");
 
-    private void BtnOpenRecycleBin_Click(object sender, RoutedEventArgs e)
-    {
-        // The native flyout exposes open, restore and empty actions.
-    }
-
     private void NavOverview_Click(object sender, RoutedEventArgs e) { PurgeStore.Shared.OverviewPage = OverviewSubPage.Summary; PurgeStore.Shared.SelectedTab = AppTab.Overview; }
     private void NavAppCaches_Click(object sender, RoutedEventArgs e) => PurgeStore.Shared.SelectedTab = AppTab.AppCaches;
     private void NavDevTools_Click(object sender, RoutedEventArgs e) => PurgeStore.Shared.SelectedTab = AppTab.DevTools;

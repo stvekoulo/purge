@@ -196,76 +196,17 @@ public sealed partial class PurgeStore : ObservableObject
         }
     }
 
-    private Action<T> StreamLive<T>(ObservableCollection<T> collection, ScanContext context, Action<T>? attach = null)
-    {
-        long lastTick = 0;
-        var buffer = new List<T>();
-        return item =>
-        {
-            List<T>? batch = null;
-            lock (buffer)
-            {
-                buffer.Add(item);
-                long now = Environment.TickCount64;
-                if (now - lastTick >= 220)
-                {
-                    lastTick = now;
-                    batch = [..buffer];
-                    buffer.Clear();
-                }
-            }
-            if (batch is null) return;
-            OnUi(() =>
-            {
-                if (!_scopeSession.IsCurrent(context)) return;
-                foreach (var entry in batch)
-                {
-                    attach?.Invoke(entry);
-                    collection.Add(entry);
-                }
-                RefreshAllFilteredViews();
-                NotifyTotals();
-            });
-        };
-    }
-
-    // A streamed item can also occur in the final snapshot. Subscribe only once.
-    private void AttachCacheItem(CacheItem item) => WatchSelection(item, CacheSelectionChanged);
-    private void AttachDevItem(DevItem item) => WatchSelection(item, DevSelectionChanged);
-    private void AttachLargeFileItem(LargeFileItem item) => WatchSelection(item, LargeSelectionChanged);
-
-    private static void WatchSelection(ObservableObject item, System.ComponentModel.PropertyChangedEventHandler handler)
-    {
-        item.PropertyChanged -= handler;
-        item.PropertyChanged += handler;
-    }
-
-    private void CacheSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(CacheItem.IsSelected)) NotifySelection();
-    }
-
-    private void DevSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(DevItem.IsSelected)) NotifyDevSelection();
-    }
-
-    private void LargeSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (!_updatingLargeSelection && e.PropertyName == nameof(LargeFileItem.IsSelected)) NotifyLargeSelection();
-    }
-
     public Task ScanAppCachesAsync() => RunScanAsync(Loc.T("Caches d'apps", "App caches"), p => CachePhase = p,
-        c => { OnUi(() => CacheItems.Clear()); return CacheScanner.ScanAsync(StreamLive(CacheItems, c, AttachCacheItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Token, c.Scope.Roots); },
+        c => { OnUi(() => CacheItems.Clear()); return CacheScanner.ScanAsync(StreamLive(CacheItems, c, ApplyFilter, AttachCacheItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Token, c.Scope.Roots); },
         items => Replace(CacheItems, items, AttachCacheItem));
 
     public Task ScanDevToolsAsync() => RunScanAsync(Loc.T("Outils de dev", "Dev tools"), p => DevPhase = p,
-        c => { OnUi(() => DevItems.Clear()); return DevScanner.ScanAsync(StreamLive(DevItems, c, AttachDevItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase),
+        c => { OnUi(() => DevItems.Clear()); return DevScanner.ScanAsync(StreamLive(DevItems, c, ApplyDevFilter, AttachDevItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase),
             Settings.StaleProjectDays, Settings.CustomProjectRoots.ToArray(), c.Scope.Roots, c.Token); },
         items => Replace(DevItems, items, AttachDevItem));
 
     public Task ScanLargeFilesAsync() => RunScanAsync(Loc.T("Fichiers volumineux", "Large files"), p => LargePhase = p,
-        c => { OnUi(() => LargeFileItems.Clear()); return LargeFileScanner.ScanAsync(StreamLive(LargeFileItems, c, AttachLargeFileItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Scope.Roots, c.Token, Settings.CustomLargeFileRoots?.ToArray()); },
+        c => { OnUi(() => LargeFileItems.Clear()); return LargeFileScanner.ScanAsync(StreamLive(LargeFileItems, c, ApplyLargeFilter, AttachLargeFileItem), c.Scope.Excluded.ToHashSet(StringComparer.OrdinalIgnoreCase), c.Scope.Roots, c.Token, Settings.CustomLargeFileRoots?.ToArray()); },
         items => Replace(LargeFileItems, items, AttachLargeFileItem));
 
     public Task ScanUninstallerAsync() => RunScanAsync(Loc.T("Applications et restes", "Apps and leftovers"), p => UninstallPhase = p,

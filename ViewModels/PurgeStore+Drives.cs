@@ -84,8 +84,6 @@ public sealed partial class PurgeStore
         _ = ScanEverythingAsync(force: false);
     }
 
-    public void RefreshDrives() => RefreshDisk();
-
     public void RefreshDisk()
     {
         var items = new List<DriveVolumeItem>();
@@ -93,7 +91,8 @@ public sealed partial class PurgeStore
         {
             try
             {
-                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable)) continue;
+                // DriveType first: IsReady can block on an empty optical or a network drive.
+                if (drive.DriveType is not (DriveType.Fixed or DriveType.Removable) || !drive.IsReady) continue;
                 items.Add(new() { Key = drive.RootDirectory.FullName, Name = drive.Name,
                     VolumeLabel = drive.VolumeLabel, TotalBytes = drive.TotalSize, FreeBytes = drive.AvailableFreeSpace,
                     IsAllDrives = false, IsActive = drive.Name.Equals(Settings.SelectedDrive, StringComparison.OrdinalIgnoreCase) });

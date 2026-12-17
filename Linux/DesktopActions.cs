@@ -163,7 +163,29 @@ sealed partial class Shell
         Tool(T("Base des applications", "Application database"), T("Mettre à jour les associations MIME personnelles.", "Refresh user MIME associations."),
             "update-desktop-database", () => _ = RunTool("update-desktop-database", Path.Combine(new DesktopPaths(home, true).Data, "applications")));
         Tool(T("Utilitaire de disques", "Disk utility"), T("Examiner les volumes dans Disques de GNOME.", "Inspect volumes in GNOME Disks."), "gnome-disks", () => _ = RunTool("gnome-disks"));
-        Tool(T("Corbeille", "Trash"), T("Examiner les fichiers et restaurer une sélection.", "Review files and restore a selection."), null, () => Open("trash:///"));
+        Tool(T("Corbeille", "Trash"), T("Examiner les fichiers et restaurer une sélection.", "Review files and restore a selection."), null, () => _ = RestoreAsync());
+        // Optional tools are listed only when installed. Root ones go through pkexec (polkit prompt).
+        void Maintain(string name, string desc, string bin, bool root, params string[] args)
+        {
+            if (Program.Capture == null && (DesktopMeta.ResolveTool(bin) == null || root && DesktopMeta.ResolveTool("pkexec") == null)) return;
+            Tool(name, desc, bin, async () =>
+            {
+                if (!await Ask(name, desc + "\n\n" + bin + " " + string.Join(' ', args), T("Exécuter", "Run"))) return;
+                if (!root) await RunTool(bin, args);
+                else if (DesktopMeta.ResolveTool(bin) is { } full) await RunTool("pkexec", [full, .. args]);
+            });
+        }
+        Maintain(T("Runtimes Flatpak inutilisés", "Unused Flatpak runtimes"), T("Désinstaller les runtimes qu’aucune application n’utilise.", "Remove runtimes no app uses."),
+            "flatpak", false, "uninstall", "--unused", "-y", "--noninteractive");
+        Maintain(T("Journaux système", "System journal"), T("Garder deux semaines de journaux systemd.", "Keep two weeks of systemd logs."),
+            "journalctl", true, "--vacuum-time=2weeks");
+        Maintain(T("Anciennes révisions Snap", "Old Snap revisions"), T("Ne garder que 2 révisions par snap (appliqué à la prochaine mise à jour).", "Keep only 2 revisions per snap (applied at next refresh)."),
+            "snap", true, "set", "system", "refresh.retain=2");
+        Maintain(T("Cache APT", "APT cache"), T("Supprimer les paquets .deb déjà installés du cache.", "Remove downloaded .deb packages from the cache."), "apt-get", true, "clean");
+        Maintain(T("Cache DNF", "DNF cache"), T("Supprimer les paquets RPM téléchargés.", "Remove downloaded RPM packages."), "dnf", true, "clean", "packages");
+        Maintain(T("Cache pacman", "pacman cache"), T("Garder les 2 dernières versions de chaque paquet.", "Keep the last 2 versions of each package."), "paccache", true, "-rk2");
+        Maintain(T("Images Docker orphelines", "Dangling Docker images"), T("Supprimer les images sans étiquette ni conteneur.", "Remove untagged images no container uses."), "docker", false, "image", "prune", "-f");
+        Maintain(T("Images Podman orphelines", "Dangling Podman images"), T("Supprimer les images sans étiquette ni conteneur.", "Remove untagged images no container uses."), "podman", false, "image", "prune", "-f");
         var content = maintenance ? Scroll(tools) : Listing();
         Grid.SetRow(content, 1); result.Children.Add(content); return result;
     }

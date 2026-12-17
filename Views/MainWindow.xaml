@@ -209,7 +209,7 @@
       </StackPanel>
 
       <!-- Bottom Card: Recycle Bin Summary (click to open Windows Recycle Bin) -->
-      <Button Grid.Row="3" x:Name="BtnOpenRecycleBin" Click="BtnOpenRecycleBin_Click"
+      <Button Grid.Row="3" x:Name="BtnOpenRecycleBin"
               Margin="12,8,12,14" Padding="12,10"
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
               Background="{ThemeResource FillSecondary}" BorderThickness="0"

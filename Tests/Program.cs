@@ -113,6 +113,21 @@ try
 }
 finally { fixture.Cleanup(); }
 
+var stallFixture = new UpdateScenarios { Slow = true };
+try
+{
+    // The fixture takes about a second: far longer than either limit.
+    var silent = stallFixture.Create(stall: TimeSpan.FromMilliseconds(20));
+    await silent.CheckAsync();
+    await silent.DownloadAsync();
+    Check("A stalled download is an error, not a user cancel", silent.State is { Stage: UpdateStage.Error, Error: UpdateError.Download });
+    var steady = stallFixture.Create(stall: TimeSpan.FromMilliseconds(600));
+    await steady.CheckAsync();
+    await steady.DownloadAsync();
+    Check("A slow but steady download completes", steady.State.Stage == UpdateStage.Ready);
+}
+finally { stallFixture.Cleanup(); }
+
 var cancelFixture = new UpdateScenarios { Slow = true };
 try
 {
@@ -148,6 +163,8 @@ var plan = UpdateInstaller.BuildStartInfo(@"C:\Downloads\Purge Setup.exe", @"C:\
 Check("Installer targets existing folder with correct scope", plan.ArgumentList.Contains(@"/DIR=C:\Program Files\Purge") && plan.ArgumentList.Contains("/ALLUSERS"));
 Check("Installer waits for parent and requests relaunch", plan.ArgumentList.Contains("/PURGEPID=123") && plan.ArgumentList.Contains("/PURGEUPDATE=1"));
 Check("Update never reboots Windows or force-closes applications", plan.ArgumentList.Contains("/NORESTART") && plan.ArgumentList.Contains("/NOCLOSEAPPLICATIONS"));
+await SignatureTests.Run(Check);
+DeletionPolicyTests.Run(Check);
 await ScopeTests.Run(Check);
 ScannerTests.Run(Check);
 await FolderAndTrashTests.Run(Check);
@@ -161,7 +178,9 @@ Check("MSI uninstall commands need no cmd.exe wrapper", UninstallCommand.CreateS
 var quietPreferred = UninstallCommand.CreateUnattendedStartInfo(
     "\"C:\\Program Files\\App\\uninstall.exe\"", "\"C:\\Program Files\\App\\uninstall.exe\" /VERYSILENT");
 Check("QuietUninstallString is preferred when present", quietPreferred.Arguments == "/VERYSILENT");
-var msiUnattended = UninstallCommand.CreateUnattendedStartInfo("MsiExec.exe /I{1234-5678}", null, preferUnattended: true, isMsi: true);
+var msiUnattended = UninstallCommand.CreateUnattendedStartInfo("MsiExec.exe /I{1234-5678}", null, preferUnattended: true);
+Check("A bootstrapper of an MSI app gets no msiexec switches",
+    UninstallCommand.CreateUnattendedStartInfo("\"C:\\App\\setup.exe\" /I").Arguments == "/I");
 Check("MSI interactive /I is converted to unattended /X /passive /norestart",
     msiUnattended.Arguments.Contains("/X{1234-5678}") && msiUnattended.Arguments.Contains("/passive") && msiUnattended.Arguments.Contains("/norestart"));
 var innoUnattended = UninstallCommand.CreateUnattendedStartInfo("\"C:\\Program Files\\App\\unins000.exe\"");
@@ -197,7 +216,7 @@ try
 finally { if (Directory.Exists(tmpUpd)) Directory.Delete(tmpUpd, true); }
 var fallbackDigestHex = new string('a', 64);
 var bodyFallbackJson = $$"""
-{"tag_name":"v1.0.9","draft":false,"prerelease":false,"name":"v1.0.9","body":"{{fallbackDigestHex}}  Purge-1.0.9-win-x64-Setup.exe","assets":[{"name":"Purge-1.0.9-win-x64-Setup.exe","browser_download_url":"https://github.com/stvekoulo/purge/releases/download/v1.0.9/Purge-1.0.9-win-x64-Setup.exe","size":1024}]}
+{"tag_name":"v1.0.9","draft":false,"prerelease":false,"name":"v1.0.9","body":"{{fallbackDigestHex}}  Purge-1.0.9-win-x64-Setup.exe","assets":[{"name":"Purge-1.0.9-win-x64-Setup.exe","browser_download_url":"https://github.com/stvekoulo/purge/releases/download/v1.0.9/Purge-1.0.9-win-x64-Setup.exe","size":1024},{"name":"Purge-1.0.9-win-x64-Setup.exe.sig","browser_download_url":"https://github.com/stvekoulo/purge/releases/download/v1.0.9/Purge-1.0.9-win-x64-Setup.exe.sig","size":88}]}
 """;
 Check("Release parser falls back to verified SHA-256 in release body when API digest is omitted",
     UpdateRelease.Parse(bodyFallbackJson, "1.0.3", "x64")?.Asset?.Sha256 == fallbackDigestHex);

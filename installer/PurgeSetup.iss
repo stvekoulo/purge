@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.17"
+  #define MyAppVersion "1.0.18"
 #endif
 #ifndef MyArch
   #define MyArch "x64"
@@ -31,7 +31,8 @@ UninstallDisplayName=Purge
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
-AppMutex=Local\PurgeWin_SingleInstance_Mutex,PurgeWin_SingleInstance_Mutex
+MinVersion=10.0.17763
+AppMutex=Local\PurgeWin_SingleInstance_Mutex
 CloseApplications=yes
 RestartApplications=no
 #if MyArch == "x64"
@@ -59,6 +60,9 @@ Name: "{autodesktop}\Purge"; Filename: "{app}\Purge.exe"; IconFilename: "{app}\A
 [Run]
 Filename: "{app}\Purge.exe"; Description: "{cm:LaunchProgram,Purge}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Purge.exe"; Flags: nowait runasoriginaluser; Check: IsPurgeUpdate
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\Purge\Updates"
 
 [UninstallRun]
 Filename: "{app}\Purge.exe"; Parameters: "--uninstall-cleanup"; Flags: runhidden; RunOnceId: "CleanupPurgeTasks"

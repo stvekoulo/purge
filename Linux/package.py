@@ -8,6 +8,8 @@ import sys
 import tarfile
 import xml.etree.ElementTree as ET
 
+import appimage
+
 
 def read_version() -> str:
     tree = ET.parse(Path("Linux/Purge.Linux.csproj"))
@@ -26,7 +28,7 @@ packages = []
 for arch, cpu, machine in [("x64", "amd64", 62), ("arm64", "arm64", 183)]:
     root = Path("artifacts/purge-linux-" + arch)
     base = out / f"Purge-{version}-linux-{arch}"
-    entries = []
+    entries, files = [], []
     for name in [
         "Purge.Linux",
         "Purge.Linux.dll",
@@ -50,11 +52,15 @@ for arch, cpu, machine in [("x64", "amd64", 62), ("arm64", "arm64", 183)]:
                 assert header[:4] == b"\x7fELF" and int.from_bytes(header[18:20], "little") == machine, name
             mode = 0o755 if name in ["Purge.Linux", "createdump"] else 0o644
             entries.append(dict(src=src.as_posix(), dst="/opt/purge-linux/" + name, file_info=dict(mode=mode)))
+            files.append((src, name, mode))
             info = archive.gettarinfo(str(src), "purge-linux/" + name)
             info.mode = mode
             with src.open("rb") as stream:
                 archive.addfile(info, stream)
     packages.append(Path(str(base) + ".tar.gz"))
+    target = Path(str(base) + ".AppImage")
+    appimage.build(target, arch, version, files)
+    packages.append(target)
 
     entries.extend([
         dict(src="Assets/AppIcon.png", dst="/usr/share/pixmaps/purge-linux.png", file_info=dict(mode=420)),

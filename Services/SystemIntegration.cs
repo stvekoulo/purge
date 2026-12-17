@@ -26,6 +26,16 @@ public static class SystemIntegration
         catch { return false; }
     }
 
+    /// Registrations from before --tray existed opened a full window at every sign-in.
+    /// Only this copy's own entry is upgraded: a portable or test build must not take over the installed one.
+    public static void UpgradeLaunchAtStartup()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
+        if (key?.GetValue(RunValueName) is string value && Environment.ProcessPath is { } exe
+            && value.Trim().Trim('"').Equals(exe, StringComparison.OrdinalIgnoreCase))
+            SetLaunchAtStartup(true);
+    }
+
     public static bool SetLaunchAtStartup(bool enabled)
     {
         try
@@ -35,7 +45,7 @@ public static class SystemIntegration
             if (enabled)
             {
                 var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Purge.exe");
-                key.SetValue(RunValueName, $"\"{exe}\"");
+                key.SetValue(RunValueName, $"\"{exe}\" --tray"); // starts in the tray, without a window
             }
             else
             {
@@ -101,7 +111,7 @@ public static class SystemIntegration
                 RecycleBin.MoveToRecycleBin(AppData.Folder);
             }
         }
-        catch { }
+        catch (Exception ex) { App.LogCrash("Uninstall cleanup", ex); }
     }
 
     private static bool RunSchtasks(IReadOnlyList<string> arguments, bool allowMissing = false)

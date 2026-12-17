@@ -8,6 +8,15 @@ public static class UpdateService
     public static string CurrentVersion { get; } =
         GetCurrentVersion();
 
+    /// True for the ZIP archive: Inno Setup leaves its uninstaller beside every installed copy.
+    /// Running Setup there would turn the portable folder into an installation.
+    public static bool IsPortable { get; } =
+#if PURGE_UPDATE_PREVIEW
+        false;
+#else
+        !Directory.EnumerateFiles(AppContext.BaseDirectory, "unins*.exe").Any();
+#endif
+
     public static UpdateCoordinator Shared { get; } = CreateCoordinator();
 
     public static int CompareVersions(string left, string right) => UpdateRelease.CompareVersions(left, right);
@@ -39,6 +48,7 @@ public static class UpdateService
             foreach (var file in Directory.EnumerateFiles(updatesFolder))
             {
                 var name = Path.GetFileName(file);
+                if (name.EndsWith("-Setup.exe.sig", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
                 bool stalePartial = name.Contains(".partial-", StringComparison.OrdinalIgnoreCase);
                 bool installedSetup = false;
                 if (name.StartsWith("Purge-", StringComparison.OrdinalIgnoreCase)

@@ -179,11 +179,11 @@ public sealed partial class OneDriveView : UserControl
     private void OnSelectAllClick(object sender, RoutedEventArgs e) =>
         Store.SelectAllOneDrive(Store.IsAllOneDriveSelected != true);
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    private void OnSearchChanged(object sender, TextChangedEventArgs e) => Hint.AfterTyping(SearchBox, text =>
     {
-        Store.OneDriveSearchQuery = SearchBox.Text ?? "";
+        Store.OneDriveSearchQuery = text;
         Store.ApplyOneDriveFilter();
-    }
+    });
 
     private void OnSortChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -14,7 +14,7 @@ static class LinuxUpdater
     static string ReadAssemblyVersion()
     {
         var raw = typeof(LinuxUpdater).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        if (string.IsNullOrWhiteSpace(raw)) return "0.1.0-preview.3";
+        if (string.IsNullOrWhiteSpace(raw)) return "0.0.0";
         int plus = raw.IndexOf('+');
         return plus >= 0 ? raw[..plus] : raw;
     }
@@ -28,7 +28,12 @@ static class LinuxUpdater
         return client;
     }
 
-    public static string PreferredPackageExt(string distro)
+    /// Set by the AppImage runtime: the path of the image itself, not of its temporary mount.
+    public static string? AppImage => Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } image ? image : null;
+
+    public static string PreferredPackageExt(string distro) => AppImage != null ? ".AppImage" : DistroPackageExt(distro);
+
+    public static string DistroPackageExt(string distro)
     {
         var lower = distro.ToLowerInvariant();
         if (lower.Contains("fedora") || lower.Contains("red hat") || lower.Contains("centos") || lower.Contains("suse") || lower.Contains("rocky") || lower.Contains("alma"))
@@ -91,7 +96,20 @@ static class LinuxUpdater
         if (aPre == bPre) return 0;
         if (aPre.Length == 0) return 1;
         if (bPre.Length == 0) return -1;
-        return string.CompareOrdinal(aPre, bPre);
+        return ComparePrerelease(aPre.Split('.'), bPre.Split('.'));
+    }
+
+    // SemVer 2.0 §11: numeric identifiers compare as numbers (preview.10 > preview.3),
+    // numbers sort before text, and a longer list wins when all shared parts match.
+    static int ComparePrerelease(string[] a, string[] b)
+    {
+        for (int i = 0; i < Math.Min(a.Length, b.Length); i++)
+        {
+            bool aNum = long.TryParse(a[i], out var an), bNum = long.TryParse(b[i], out var bn);
+            int c = aNum && bNum ? an.CompareTo(bn) : aNum ? -1 : bNum ? 1 : string.CompareOrdinal(a[i], b[i]);
+            if (c != 0) return c;
+        }
+        return a.Length.CompareTo(b.Length);
     }
 
     static (int[] Core, string Pre) SplitVersion(string raw)

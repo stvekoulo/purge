@@ -22,6 +22,6 @@ public static class RelativeDate
             var d = (int)span.TotalDays;
             return Loc.T($"il y a {d} j", $"{d}d ago");
         }
-        return Loc.IsEn ? $"on {date:MMM d, yyyy}" : $"le {date:d MMM yyyy}";
+        return Loc.T("le " + date.ToString("d MMM yyyy", Loc.Culture), "on " + date.ToString("MMM d, yyyy", Loc.Culture));
     }
 }

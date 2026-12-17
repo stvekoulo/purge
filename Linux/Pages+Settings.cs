@@ -94,6 +94,14 @@ sealed partial class Shell
             settings.NextReminder = DateTime.Today.AddDays(settings.ReminderDays);
             Save();
         });
+        Option(T("Nettoyage planifié des caches sûrs", "Scheduled cleanup of safe caches"),
+            settings.ScheduleDays switch { 7 => T("Hebdomadaire", "Weekly"), 30 => T("Mensuel", "Monthly"), _ => T("Désactivé", "Off") }, () =>
+        {
+            int next = settings.ScheduleDays switch { 0 => 7, 7 => 30, _ => 0 };
+            if (Schedule.Apply(new DesktopPaths(home, true).Config, next)) settings.ScheduleDays = next;
+            else status = T("Minuteur systemd indisponible", "systemd timer unavailable");
+            Save();
+        });
         void Reset() { running?.Cancel(); scan = null; selected.Clear(); status = ""; Save(); }
         Option(T("Ancienneté des caches", "Cache age"), settings.Days + T(" jours", " days"), () =>
         {

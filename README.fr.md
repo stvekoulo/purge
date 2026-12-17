@@ -6,7 +6,7 @@
   <a href="./README.md">English</a> · <strong>Français</strong> · <a href="https://github.com/stvekoulo/purge/releases/latest"><strong>⬇ Télécharger la dernière version</strong></a>
 </p>
 
-**Préversion Linux** · [Installation et fonctionnalités](Linux/README.md) · [Télécharger les paquets](https://github.com/stvekoulo/purge/releases/tag/v1.0.17) — DEB pour Ubuntu et Zorin OS, RPM pour Fedora ou tar.gz portable. Versions x64 et ARM64.
+**Préversion Linux** · [Installation et fonctionnalités](Linux/README.md) · [Télécharger les paquets](https://github.com/stvekoulo/purge/releases/tag/v1.0.18) — DEB pour Ubuntu et Zorin OS, RPM pour Fedora, AppImage pour toutes les distributions ou tar.gz portable. Versions x64 et ARM64.
 
 <p align="center">
   <a href="https://github.com/stvekoulo/purge/releases/latest"><img src="https://img.shields.io/github/v/release/stvekoulo/purge?style=flat-square&label=T%C3%A9l%C3%A9charger&color=8A6CF6" alt="Télécharger la dernière version"></a>
@@ -106,12 +106,12 @@ Chaque élément est documenté en langage clair pour expliquer son rôle et l'e
 | **ARM64** | [Dernier installateur ARM64](https://github.com/stvekoulo/purge/releases/latest) | Snapdragon X Elite / Plus, Surface Pro, Windows on ARM |
 | **x86 (32 bits)** | [Dernier installateur x86](https://github.com/stvekoulo/purge/releases/latest) | Systèmes et machines virtuelles Windows 32 bits |
 
-Lancez l'installateur (`Purge-Setup-*.exe`) correspondant à votre architecture pour installer Purge avec raccourci Menu Démarrer, icône Bureau et désinstalleur Windows intégré.
+Lancez l'installateur (`Purge-<version>-win-<arch>-Setup.exe`) correspondant à votre architecture pour installer Purge avec raccourci Menu Démarrer, icône Bureau et désinstalleur Windows intégré.
 
 ### Option 2 — Compiler depuis les sources
 
 - **Windows 10** (build 19041+) ou **Windows 11** (x64 ou ARM64)
-- **.NET 10 SDK** (`10.0.100` ou plus récent)
+- **.NET 10 SDK** (`10.0.400` ou un `10.0.4xx` plus récent, voir `global.json`)
 
 ```powershell
 # Cloner le dépôt
@@ -131,6 +131,7 @@ dotnet run --project PurgeWin.csproj -p:Platform=x64
 | :--- | :--- |
 | *(aucun)* | Lance l'interface graphique native WinUI 3 complète. |
 | `--scheduled-clean` | Le Planificateur de tâches envoie uniquement un rappel. À votre retour dans Purge, confirmez le premier nettoyage et tout changement de périmètre. Les nettoyages approuvés suivants se déroulent au premier plan et ne vident jamais la Corbeille. |
+| `--tray` | Démarre dans la zone de notification sans ouvrir la fenêtre. Utilisé au démarrage de Windows. |
 | `--selftest` | Exécute une passe d'auto-vérification complète de tous les scanners, onglets, thèmes et langues, puis quitte avec le code `0`. |
 
 ---

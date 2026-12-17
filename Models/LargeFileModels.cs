@@ -91,7 +91,7 @@ public sealed partial class LargeFileItem : ObservableObject
                 return IsDuplicateKeeper
                     ? Loc.T("Doublon · À garder", "Duplicate · Keep")
                     : Loc.T($"Doublon ({DuplicateGroupCount} copies)", $"Duplicate ({DuplicateGroupCount} copies)");
-            if (IsOneDriveSynced) return Loc.T("Synchronisé OneDrive", "Synced in OneDrive");
+            if (IsOneDriveSynced) return Loc.T("Synchronisé dans le cloud", "Synced to the cloud");
             if (!string.IsNullOrEmpty(SpecialLabel)) return SpecialLabel!;
             return CategoryDisplay(Category);
         }

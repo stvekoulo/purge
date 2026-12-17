@@ -44,7 +44,7 @@ public sealed partial class PurgeStore
             };
             AppData.Save("scan-cache.json", record);
         }
-        catch { }
+        catch (Exception ex) { App.LogCrash("Scan cache save", ex); }
     }
 
     public void LoadScanCache()
@@ -92,7 +92,7 @@ public sealed partial class PurgeStore
                 NotifyScanState();
             }
         }
-        catch { }
+        catch (Exception ex) { App.LogCrash("Scan cache load", ex); }
     }
 
     private void SaveScopeSnapshot()

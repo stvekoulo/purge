@@ -5,6 +5,9 @@ using System.Text.Json;
 
 internal static class FolderAndTrashTests
 {
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern bool CreateHardLink(string newFile, string existingFile, IntPtr security);
+
     public static async Task Run(Action<string, bool> check)
     {
         var catalogJson = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "windows-cache-catalog.json"));
@@ -59,6 +62,10 @@ internal static class FolderAndTrashTests
             await File.WriteAllBytesAsync(keeper, [1, 2, 3, 4]);
             await File.WriteAllBytesAsync(candidate, [1, 2, 3, 4]);
             check("Duplicate verifier accepts matching files", DuplicateFileVerifier.AreIdentical(candidate, keeper));
+            var hardLink = Path.Combine(duplicateFixture, "link.bin");
+            if (CreateHardLink(hardLink, keeper, IntPtr.Zero))
+                check("Duplicate verifier rejects a hard link to the keeper", !DuplicateFileVerifier.AreIdentical(hardLink, keeper));
+            else Console.WriteLine("SKIP: hard link not supported on this volume");
             await File.WriteAllBytesAsync(candidate, [1, 2, 3, 5]);
             check("Duplicate verifier rejects changed content of same size", !DuplicateFileVerifier.AreIdentical(candidate, keeper));
             File.Delete(keeper);

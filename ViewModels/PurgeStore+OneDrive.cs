@@ -28,7 +28,7 @@ public sealed partial class PurgeStore
     public int OneDrivePinnedCount => OneDriveItems.Count(i => i.SyncState == OneDriveSyncState.Pinned);
 
     public int SelectedOneDriveCount => OneDriveItems.Count(i => i.IsSelected);
-    public long SelectedOneDriveBytes => OneDriveItems.Where(i => i.IsSelected).Sum(i => i.Bytes);
+    public long SelectedOneDriveBytes => OneDriveItems.Where(i => i.IsSelected && i.SyncState != OneDriveSyncState.CloudOnly).Sum(i => i.Bytes);
     public int SelectedOneDriveLocalCount => OneDriveItems.Count(i => i.IsSelected && i.CanEvictLocalCopy);
     public long SelectedOneDriveLocalBytes => OneDriveItems.Where(i => i.IsSelected && i.CanEvictLocalCopy).Sum(i => i.Bytes);
 
@@ -155,9 +155,11 @@ public sealed partial class PurgeStore
 
     public async Task<CleanOutcome?> CleanSelectedOneDriveAsync()
     {
-        var selected = OneDriveItems.Where(i => i.IsSelected).ToList();
+        // Online-only files free nothing on this PC; deleting them would only remove them from the cloud.
+        var selected = OneDriveItems.Where(i => i.IsSelected && i.SyncState != OneDriveSyncState.CloudOnly).ToList();
         if (selected.Count == 0) return null;
-        var outcome = await RunCleanAsync([], selected.Select(i => (i.Name, i.FullPath)).ToList(), "manual");
+        var outcome = await RunCleanAsync([], selected.Select(i => (i.Name, i.FullPath)).ToList(), "manual",
+            scanned: Stamps(selected.Select(i => (i.FullPath, i.Bytes, i.LastModified))));
         if (outcome is not null)
         {
             var removed = outcome.MovedPaths.ToHashSet(StringComparer.OrdinalIgnoreCase);

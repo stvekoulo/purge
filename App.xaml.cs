@@ -49,7 +49,7 @@ public partial class App : Application
                     });
                 }, null, -1, false);
             }
-            catch { }
+            catch (Exception ex) { LogCrash("Single instance", ex); }
         }
 
         UnhandledException += OnUnhandledException;
@@ -91,7 +91,10 @@ public partial class App : Application
             }
 
             CurrentWindow = new MainWindow();
-            CurrentWindow.Activate();
+            SystemIntegration.UpgradeLaunchAtStartup();
+            // Started with Windows: stay in the tray until the user opens the window.
+            if (!cliArgs.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)))
+                CurrentWindow.Activate();
         }
         catch (Exception ex)
         {
@@ -103,7 +106,7 @@ public partial class App : Application
     {
         // An unhandled XAML failure is not recoverable. Swallowing it can leave
         // the dispatcher running forever without a window.
-        FatalError.Exit($"XamlUnhandled: {e.Message}", e.Exception);
+        FatalError.Exit($"XamlUnhandled: {e.Message}", e.Exception, startup: false);
     }
 
     public static void LogCrash(string source, Exception? ex)

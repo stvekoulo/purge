@@ -33,3 +33,10 @@ Desktop.ini
 $RECYCLE.BIN/
 *.tmp
 *.bak
+
+# Signing keys never belong in the repository
+*.pem
+*.key
+
+# Python
+__pycache__/

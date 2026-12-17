@@ -24,6 +24,10 @@ sealed partial class Shell
             intro.Children.Add(Text(BaseFolder, 13, Accent));
             intro.Children.Add(Note(T("Analysez vos caches, projets, modèles IA et fichiers personnels. Le premier passage peut prendre quelques minutes. Aucun fichier ne sera déplacé pendant l’analyse.",
                 "Scan your caches, projects, AI models and personal files. The first pass may take a few minutes. Scanning never moves files.")));
+            intro.Children.Add(Note(T("✓  Tout passe par la corbeille du bureau : restaurable depuis Optimisation › Corbeille.",
+                "✓  Everything goes to desktop Trash: restore it from Optimization › Trash.")));
+            intro.Children.Add(Note(T("✓  Clés SSH, trousseaux, coffres de mots de passe et projets Git en cours ne sont jamais touchés.",
+                "✓  SSH keys, keyrings, password vaults and busy Git projects are never touched.")));
             if (running != null) intro.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 5 });
             else intro.Children.Add(Btn(T("Lancer l’analyse", "Start scan"), () => _ = StartScan(), true));
             body.Children.Add(Card(intro, 24));

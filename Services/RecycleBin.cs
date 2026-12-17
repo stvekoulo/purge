@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using PurgeWin.Utilities;
 
 namespace PurgeWin.Services;
 
@@ -67,8 +68,12 @@ public static partial class RecycleBin
     [DllImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", CharSet = CharSet.Unicode)]
     private static extern int SHQueryRecycleBin32(string? rootPath, ref SHQUERYRBINFO32 info);
 
-    /// Returns null on success, or a short reason.
-    public static string? MoveToRecycleBin(string path)
+    /// Main window: any shell prompt is owned by it instead of hiding behind the app.
+    public static IntPtr Owner { get; set; }
+
+    /// Returns null on success, or a short reason. <paramref name="size"/> is the
+    /// measured size when the caller already has it.
+    public static string? MoveToRecycleBin(string path, long size = -1)
     {
         // Maintenance and reset also reach the shell directly. Recheck here
         // after potentially lengthy sizing, even for prevalidated targets.
@@ -78,31 +83,75 @@ public static partial class RecycleBin
         if (PathExpander.HasReparsePointAncestor(full) || PathExpander.IsReparsePoint(full))
             return DeletionSafetyPolicy.Describe(DeletionDecision.ReparsePoint);
         path = full;
+        if (size < 0)
+            size = FolderSizing.MeasureEntry(Directory.Exists(full) ? new DirectoryInfo(full) : new FileInfo(full));
+        if (CannotRecycle(full, size) is { } refused) return refused;
+        DateTime? before = Directory.Exists(full) ? Directory.GetCreationTimeUtc(full) : null;
         const ushort flags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_NOERRORUI | FOF_SILENT;
         int result;
         bool aborted;
         if (IntPtr.Size == 8)
         {
-            var op = new SHFILEOPSTRUCT64 { wFunc = FO_DELETE, pFrom = path + "\0\0", fFlags = flags };
+            var op = new SHFILEOPSTRUCT64 { hwnd = Owner, wFunc = FO_DELETE, pFrom = path + "\0\0", fFlags = flags };
             result = SHFileOperation64(ref op);
             aborted = op.fAnyOperationsAborted;
         }
         else
         {
-            var op = new SHFILEOPSTRUCT32 { wFunc = FO_DELETE, pFrom = path + "\0\0", fFlags = flags };
+            var op = new SHFILEOPSTRUCT32 { hwnd = Owner, wFunc = FO_DELETE, pFrom = path + "\0\0", fFlags = flags };
             result = SHFileOperation32(ref op);
             aborted = op.fAnyOperationsAborted;
         }
 
-        if (aborted) return "Annulé : l'élément ne pouvait pas aller dans la Corbeille";
+        if (aborted) return Loc.T("Annulé : l’élément ne pouvait pas aller dans la Corbeille",
+            "Cancelled: the item could not go to the Recycle Bin");
         // Do not claim success just because the original path disappeared:
         // Windows may have completed only part of a failing shell operation.
-        if (result != 0) return $"Impossible de déplacer (code 0x{result:X})";
-        if (File.Exists(path) || Directory.Exists(path))
-        {
-            return "Utilisé par une application ouverte : en partie conservé";
-        }
+        if (result != 0) return Loc.T($"Impossible de déplacer (code 0x{result:X})", $"Could not move (code 0x{result:X})");
+        // A running app (Chromium, Electron) may recreate an empty cache folder at once:
+        // a different creation time means the original did go to the Recycle Bin.
+        if (File.Exists(path) || (Directory.Exists(path) && Directory.GetCreationTimeUtc(path) == before))
+            return Loc.T("Utilisé par une application ouverte : en partie conservé", "In use by an open app: partly kept");
         return null;
+    }
+
+    /// The shell silently falls back to a permanent delete (or a prompt) when an
+    /// item cannot be recycled. Refuse such items before calling it.
+    internal static string? CannotRecycle(string path, long size)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            var drive = root is null ? null : new DriveInfo(root);
+            if (drive is null || drive.DriveType != DriveType.Fixed)
+                return Loc.T("Pas de Corbeille sur ce lecteur : ignoré", "No Recycle Bin on this drive: skipped");
+            var (nuke, maxMb) = BinSettings(root!);
+            if (nuke) return Loc.T("Corbeille désactivée sur ce lecteur : ignoré", "Recycle Bin disabled on this drive: skipped");
+            // Without a per-volume setting Windows reserves about 5 % of the volume.
+            long capacity = maxMb > 0 ? maxMb * 1024L * 1024 : drive.TotalSize / 20;
+            if (size > capacity)
+                return Loc.T("Trop volumineux pour la Corbeille : ignoré", "Too large for the Recycle Bin: skipped");
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return Loc.T("Lecteur indisponible : ignoré", "Drive unavailable: skipped");
+        }
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "GetVolumeNameForVolumeMountPointW", CharSet = CharSet.Unicode)]
+    private static extern bool GetVolumeName(string mountPoint, char[] volumeName, int length);
+
+    private static (bool Nuke, long MaxMb) BinSettings(string root)
+    {
+        var buffer = new char[64];
+        if (!GetVolumeName(root.EndsWith('\\') ? root : root + "\\", buffer, buffer.Length)) return (false, 0);
+        var volume = new string(buffer).TrimEnd('\0');
+        int start = volume.IndexOf('{'), end = volume.IndexOf('}');
+        if (start < 0 || end < start) return (false, 0);
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+            @"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\" + volume[start..(end + 1)]);
+        return (key?.GetValue("NukeOnDelete") is int n && n == 1, key?.GetValue("MaxCapacity") is int mb ? mb : 0);
     }
 
     /// Bytes already in the Recycle Bin across all drives (sidebar summary).

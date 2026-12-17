@@ -15,7 +15,7 @@ public static class UninstallScanner
         "D3DSCache", "PlaceholderTileLogoFolder", "Publishers", "VirtualStore", "Purge",
         "Comms", "PeerDistRepub", "SquirrelTemp", "CrashDumps", "NuGet", "pip", "uv",
         "npm-cache", "pnpm", "Yarn", "Google", "Mozilla", "BraveSoftware",
-        "Steam", "1Password", "Bitwarden", "KeePass",
+        "Steam", "1Password", "Bitwarden", "KeePass", "Package Cache", "Android",
     };
 
     public static async Task<(List<InstalledAppItem> Apps, List<OrphanLeftoverItem> Orphans, List<CliToolItem> CliTools)> ScanAllAsync(
@@ -179,11 +179,10 @@ public static class UninstallScanner
                 var tok = NormalizeToken(dir.Name);
                 if (tok.Length < 4 || appTokens.Any(a => a.Contains(tok, StringComparison.OrdinalIgnoreCase) || tok.Contains(a, StringComparison.OrdinalIgnoreCase)))
                     continue;
-                // Only consider folders untouched for > 30 days as candidate orphans
-                if (dir.LastWriteTime > DateTime.Now.AddDays(-30)) continue;
-
+                // Only folders with nothing touched for > 30 days: the top folder's
+                // own date ignores writes deeper inside.
                 var (bytes, mod) = FolderSizing.Measure(dir.FullName, token);
-                if (bytes < 512 * 1024) continue;
+                if (bytes < 512 * 1024 || mod > DateTime.Now.AddDays(-30)) continue;
                 orphans.Add(new OrphanLeftoverItem
                 {
                     FolderName = dir.Name, FullPath = dir.FullName, LocationKind = kind,
@@ -211,7 +210,11 @@ public static class UninstallScanner
         foreach (var (root, manager, cmdPrefix) in roots)
         {
             if (!Directory.Exists(root)) continue;
-            foreach (var dir in SafeTopDirs(root))
+            // npm scoped packages (@scope/name) are one folder per package below the scope.
+            var dirs = SafeTopDirs(root).SelectMany(d => d.Name.StartsWith('@')
+                ? SafeTopDirs(d.FullName).Select(p => (Dir: p, Name: $"{d.Name}/{p.Name}"))
+                : [(Dir: d, Name: d.Name)]);
+            foreach (var (dir, name) in dirs)
             {
                 token.ThrowIfCancellationRequested();
                 if (dir.Name.StartsWith('.') || dir.Name.Equals("scoop", StringComparison.OrdinalIgnoreCase) || excluded.Contains(dir.FullName))
@@ -220,8 +223,8 @@ public static class UninstallScanner
                 if (bytes < 64 * 1024) continue;
                 tools.Add(new CliToolItem
                 {
-                    Name = dir.Name, Manager = manager, Path = dir.FullName, Bytes = bytes,
-                    UninstallCommand = cmdPrefix is null ? null : $"{cmdPrefix} {dir.Name}",
+                    Name = name, Manager = manager, Path = dir.FullName, Bytes = bytes,
+                    UninstallCommand = cmdPrefix is null ? null : $"{cmdPrefix} {name}",
                 });
             }
         }

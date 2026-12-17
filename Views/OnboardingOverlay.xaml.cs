@@ -48,12 +48,12 @@ public sealed partial class OnboardingOverlay : UserControl
         TxtWelcomeTitle.Text = Loc.T("Bienvenue dans Purge", "Welcome to Purge");
         TxtWelcomeSub.Text = Loc.T(
             "Libérez de l'espace sur vos disques en toute sécurité.",
-            "Declutter your drives safely and transparently.");
+            "Free up space on your drives safely.");
         TxtPillar1Title.Text = Loc.T("✓ Corbeille Windows par défaut", "✓ Recycle Bin by default");
         TxtPillar1Sub.Text = Loc.T(
             "Vérifiez la sélection et le réglage du vidage automatique avant de confirmer le nettoyage.",
             "Review your selection and the automatic emptying setting before confirming cleanup.");
-        TxtPillar2Title.Text = Loc.T("✓ Analyse locale de vos disques", "✓ Strict Allowlist & Multi-Drive Scan");
+        TxtPillar2Title.Text = Loc.T("✓ Analyse locale de vos disques", "✓ Your drives are scanned locally");
         TxtPillar2Sub.Text = Loc.T(
             "Choisissez un disque ou analysez-les tous. Vous pouvez exclure des dossiers dans les réglages.",
             "Choose one drive or scan them all. You can exclude folders in Settings.");

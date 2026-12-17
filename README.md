@@ -6,7 +6,7 @@
   <strong>English</strong> · <a href="./README.fr.md">Français</a> · <a href="https://github.com/stvekoulo/purge/releases/latest"><strong>⬇ Download Latest Release</strong></a>
 </p>
 
-**Linux preview** · [Linux installation and feature guide](Linux/README.md) · [Download packages](https://github.com/stvekoulo/purge/releases/tag/v1.0.17) — Choose DEB for Ubuntu or Zorin OS, RPM for Fedora, or the portable tar.gz. Linux packages target x64 and ARM64.
+**Linux preview** · [Linux installation and feature guide](Linux/README.md) · [Download packages](https://github.com/stvekoulo/purge/releases/tag/v1.0.18) — Choose DEB for Ubuntu or Zorin OS, RPM for Fedora, AppImage for any distribution, or the portable tar.gz. Linux packages target x64 and ARM64.
 
 <p align="center">
   <a href="https://github.com/stvekoulo/purge/releases/latest"><img src="https://img.shields.io/github/v/release/stvekoulo/purge?style=flat-square&label=Download&color=8A6CF6" alt="Download Latest Release"></a>
@@ -106,12 +106,12 @@ Every item displays a plain-language explanation of what it is and what happens 
 | **ARM64** | [Latest ARM64 installer](https://github.com/stvekoulo/purge/releases/latest) | Snapdragon X Elite / Plus, Surface Pro, Windows on ARM |
 | **x86 (32-bit)** | [Latest x86 installer](https://github.com/stvekoulo/purge/releases/latest) | Legacy 32-bit Windows 10 systems & VMs |
 
-Run the installer (`Purge-Setup-*.exe`) for your architecture to install Purge into the Start Menu, optional Desktop shortcut, and Windows Installed Apps.
+Run the installer (`Purge-<version>-win-<arch>-Setup.exe`) for your architecture to install Purge into the Start Menu, optional Desktop shortcut, and Windows Installed Apps.
 
 ### Option 2 — Build from Source
 
 - **Windows 10** (build 19041+) or **Windows 11** (x64 or ARM64)
-- **.NET 10 SDK** (`10.0.100` or later)
+- **.NET 10 SDK** (`10.0.400` or a later `10.0.4xx`, see `global.json`)
 
 ```powershell
 # Clone the repository
@@ -131,6 +131,7 @@ dotnet run --project PurgeWin.csproj -p:Platform=x64
 | :--- | :--- |
 | *(none)* | Launches the full WinUI 3 desktop interface. |
 | `--scheduled-clean` | Windows Task Scheduler only sends a reminder. On return to Purge, review the first cleanup and confirm again after scope changes. Subsequent approved cleanups run in the foreground and never empty the Recycle Bin. |
+| `--tray` | Starts in the notification area without opening the window. Used when Purge launches at sign-in. |
 | `--selftest` | Runs an automated end-to-end verification pass across all scanners, tabs, themes, and languages, then exits with code `0`. |
 
 ---

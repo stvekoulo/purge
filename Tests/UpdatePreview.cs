@@ -9,9 +9,11 @@ namespace PurgeWin.Services;
 internal static class UpdatePreview
 {
     private static readonly byte[] Payload = new byte[8 * 1024 * 1024];
+    private static readonly ECDsa Key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     public static UpdateCoordinator Create() => new(new HttpClient(new Handler()),
         Path.Combine(AppContext.BaseDirectory, "preview-download"), UpdateService.CurrentVersion,
-        "x64", (_, _, _) => throw new InvalidOperationException("Preview cannot install software."));
+        "x64", (_, _, _) => throw new InvalidOperationException("Preview cannot install software."),
+        Key.ExportSubjectPublicKeyInfoPem());
 
     private sealed class Handler : HttpMessageHandler
     {
@@ -26,10 +28,17 @@ internal static class UpdatePreview
                         name = "Purge-1.0.5-win-x64-Setup.exe", size = Payload.Length,
                         digest = "sha256:" + Convert.ToHexString(SHA256.HashData(Payload)),
                         browser_download_url = "https://github.com/stvekoulo/purge/releases/download/v1.0.5/Purge-1.0.5-win-x64-Setup.exe"
+                    }, new {
+                        name = "Purge-1.0.5-win-x64-Setup.exe.sig", size = 88, digest = "",
+                        browser_download_url = "https://github.com/stvekoulo/purge/releases/download/v1.0.5/Purge-1.0.5-win-x64-Setup.exe.sig"
                     } }
                 });
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(release) });
             }
+            if (request.RequestUri.AbsolutePath.EndsWith(".sig"))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                    { Content = new StringContent(Convert.ToBase64String(Key.SignData(
+                        UpdateSignature.Message("Purge-1.0.5-win-x64-Setup.exe", SHA256.HashData(Payload)), HashAlgorithmName.SHA256))) });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new PreviewStream(Payload)) });
         }
     }

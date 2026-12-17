@@ -107,8 +107,10 @@ sealed class Scanner(
         {
             onProgress?.Invoke(french ? "Caches d’applications…" : "App caches…");
             ScanCatalogCaches(root, token);
+            var orphans = Leftovers.Scan(home, paths.Data, exclusions, french, system ? "/" : home, token).ToList();
+            rows.AddRange(orphans);
             foreach (var (dir, label) in paths.Sandboxes(token))
-                if (!Trash.IsExcluded(dir, exclusions) && ScanFiles.CanWalkRoot(dir))
+                if (!Trash.IsExcluded(dir, exclusions) && ScanFiles.CanWalkRoot(dir) && !orphans.Any(o => Trash.IsUnder(dir, o.Path)))
                     Walk(dir, new CacheContext(label, label, french ? "Cache sandbox en lecture seule." : "Read-only sandbox cache.", false, false, null), root, token);
 
             onProgress?.Invoke(french ? "Dossiers personnels et projets…" : "Home folders & projects…");
@@ -135,6 +137,14 @@ sealed class Scanner(
         var (trashBytes, trashCount) = DesktopMeta.MeasureTrash(paths.Data, token);
         return new(rows.OrderByDescending(x => x.Size).ToList(), disk?.TotalSize ?? 0,
             disk?.AvailableFreeSpace ?? 0, skipped, trashBytes, trashCount) { Folders = folders };
+    }
+
+    /// Catalog caches only, for unattended runs.
+    public List<Item> Caches(CancellationToken token)
+    {
+        if (!UnixFile.TryRead(home, out var root)) throw new IOException(home);
+        ScanCatalogCaches(root, token);
+        return rows;
     }
 
     sealed record CacheContext(string Id, string Title, string Explain, bool Eligible, bool Safe, string? RequiredSubstring);
@@ -244,6 +254,7 @@ sealed class Scanner(
     void Record(FileInfo file, CacheContext? cache, UnixFile root, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (cache == null && seenCacheFiles.Contains(file.FullName)) return;
         if (!UnixFile.TryRead(file.FullName, out var id) || id.Mount != root.Mount ||
             (OperatingSystem.IsLinux() && (id.Links != 1 || id.Owner != UnixFile.geteuid()))) return;
         var path = file.FullName;

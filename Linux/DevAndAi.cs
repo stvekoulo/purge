@@ -61,9 +61,27 @@ static class DevAndAi
         return false;
     }
 
-    public static bool HasActiveLock(string projectRoot) =>
-        Path.Exists(Path.Combine(projectRoot, ".git", "index.lock")) ||
-        Path.Exists(Path.Combine(projectRoot, ".next", "dev", "lock"));
+    // A linked worktree's .git is a "gitdir: <admin>" file. An unreadable pointer,
+    // a lock, or a merge/rebase in progress keeps the project read-only.
+    public static bool HasActiveLock(string projectRoot)
+    {
+        if (Path.Exists(Path.Combine(projectRoot, ".next", "dev", "lock"))) return true;
+        var git = Path.Combine(projectRoot, ".git");
+        string? admin = Directory.Exists(git) ? git : null;
+        if (admin == null && Path.Exists(git))
+        {
+            try
+            {
+                var info = new FileInfo(git);
+                var line = info.LinkTarget == null && info.Length < 4096 ? File.ReadAllText(git).Trim() : "";
+                if (!line.StartsWith("gitdir: ", StringComparison.Ordinal)) return true;
+                admin = Path.GetFullPath(line[8..], projectRoot);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return true; }
+        }
+        return admin != null && new[] { "index.lock", "HEAD.lock", "locked", "MERGE_HEAD", "rebase-merge", "rebase-apply" }
+            .Any(n => Path.Exists(Path.Combine(admin, n)));
+    }
 
     public static bool CanCleanDev(string home, Item item, IReadOnlyList<string> excluded)
     {

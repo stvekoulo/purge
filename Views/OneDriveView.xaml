@@ -128,7 +128,7 @@
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
-                                    <Button Tag="{x:Bind FullPath}" Click="OnRevealClick" ToolTipService.ToolTip="{x:Bind RevealTooltip, Mode=OneWay}"
+                                    <Button Tag="{x:Bind FullPath}" Click="OnRevealClick" ToolTipService.ToolTip="{x:Bind RevealTooltip, Mode=OneWay}" AutomationProperties.Name="{x:Bind RevealTooltip, Mode=OneWay}"
                                             Background="Transparent" BorderThickness="0" Padding="6" CornerRadius="6">
                                         <FontIcon Glyph="&#xE8DA;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>

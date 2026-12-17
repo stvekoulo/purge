@@ -9,6 +9,11 @@ internal sealed record UpdatePresentation(string Title, string Detail, string Ac
     public static UpdatePresentation From(UpdateState state)
     {
         string version = state.Info?.LatestVersion ?? "";
+        if (OpensReleasePage(state))
+            return new(Loc.T($"Version {version} disponible", $"Version {version} available"),
+                Loc.T("Version portable : téléchargez la nouvelle archive ZIP, puis remplacez ce dossier.",
+                    "Portable version: download the new ZIP archive, then replace this folder."),
+                Loc.T("Ouvrir la page", "Open page"), "\uE896");
         if (state.Error == UpdateError.Install)
             return new(Loc.T("Installation non démarrée", "Installation did not start"),
                 Loc.T("Réessayez lorsque vous êtes prêt. Purge reste ouvert.", "Try again when you are ready. Purge stays open."),
@@ -24,7 +29,7 @@ internal sealed record UpdatePresentation(string Title, string Detail, string Ac
                 Loc.T("Téléchargez la mise à jour ici. Vous choisirez quand redémarrer.", "Download the update here. Choose when to restart."),
                 Loc.T("Télécharger", "Download"), "\uE896"),
             UpdateStage.Downloading => new(Loc.T($"Téléchargement de Purge {version}", $"Downloading Purge {version}"),
-                $"{state.Percent:0} % · {ByteFormatter.Format(state.DownloadedBytes)} / {ByteFormatter.Format(state.TotalBytes)}",
+                Loc.T($"{state.Percent:0} %", $"{state.Percent:0}%") + $" · {ByteFormatter.Format(state.DownloadedBytes)} / {ByteFormatter.Format(state.TotalBytes)}",
                 Loc.T("Téléchargement…", "Downloading…"), "\uE896"),
             UpdateStage.Verifying => new(Loc.T("Vérification du téléchargement", "Verifying download"),
                 Loc.T("Vérification de l'intégrité du fichier…", "Checking the file's integrity…"),
@@ -44,6 +49,9 @@ internal sealed record UpdatePresentation(string Title, string Detail, string Ac
         };
     }
 
+    private static bool OpensReleasePage(UpdateState state) =>
+        UpdateService.IsPortable && state.HasUpdate && !state.IsBusy;
+
     public static bool CanAct(UpdateState state) => !state.IsBusy
         && !(state.Stage == UpdateStage.Ready && PurgeStore.Shared.IsCleaning);
 
@@ -52,7 +60,8 @@ internal sealed record UpdatePresentation(string Title, string Detail, string Ac
         var updater = UpdateService.Shared;
         var state = updater.State;
         if (!CanAct(state)) return;
-        if (state.Stage == UpdateStage.Ready)
+        if (OpensReleasePage(state)) await Windows.System.Launcher.LaunchUriAsync(new Uri(state.Info!.ReleaseUrl));
+        else if (state.Stage == UpdateStage.Ready)
         {
             if (await updater.RestartToInstallAsync(AppContext.BaseDirectory, Environment.ProcessId,
                 () => !PurgeStore.Shared.IsCleaning)) Microsoft.UI.Xaml.Application.Current.Exit();

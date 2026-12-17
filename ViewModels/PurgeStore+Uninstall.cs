@@ -81,15 +81,20 @@ public sealed partial class PurgeStore
                     $"Uninstalling {app.DisplayName} ({i + 1}/{apps.Count})…");
 
                 bool appRemoved = false;
+                // The registry's EstimatedSize is only a hint: count what actually left the disk.
+                long InstalledBytes() => !string.IsNullOrEmpty(app.InstallLocation) && Directory.Exists(app.InstallLocation)
+                    && !DeletionSafetyPolicy.IsProtected(app.InstallLocation) ? FolderSizing.Measure(app.InstallLocation).Bytes : 0;
+                long before = 0;
                 if (app.CanUninstall && (!string.IsNullOrWhiteSpace(app.UninstallString) || !string.IsNullOrWhiteSpace(app.QuietUninstallString)))
                 {
+                    before = await Task.Run(InstalledBytes);
                     appRemoved = await Task.Run(() => RunSingleUninstallAsync(app, preferUnattended));
                 }
 
                 if (appRemoved)
                 {
                     uninstalledApps++;
-                    freedAppBytes += app.AppBytes;
+                    freedAppBytes += Math.Max(0, before - await Task.Run(InstalledBytes));
                     movedPaths.Add(app.DisplayName);
 
                     // Never infer permission to move an install directory or
@@ -176,7 +181,7 @@ public sealed partial class PurgeStore
         try
         {
             var psi = UninstallCommand.CreateUnattendedStartInfo(
-                app.UninstallString, app.QuietUninstallString, preferUnattended, app.IsWindowsInstaller);
+                app.UninstallString, app.QuietUninstallString, preferUnattended);
             proc = Process.Start(psi);
         }
         catch

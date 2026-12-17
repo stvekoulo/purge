@@ -1,10 +1,12 @@
 namespace PurgeWin.Services;
 
 public sealed class UpdateCoordinator(HttpClient http, string folder, string currentVersion, string architecture,
-    Action<string, string, int>? startInstaller = null)
+    Action<string, string, int>? startInstaller = null, string publicKeyPem = UpdateSignature.ReleasePublicKey)
 {
+    /// How long a download may stay silent. A slow but steady one is never cut off.
+    internal TimeSpan StallLimit { get; init; } = TimeSpan.FromMinutes(2);
     private readonly SemaphoreSlim _operation = new(1, 1);
-    private readonly UpdateDownloader _downloader = new(http, folder);
+    private readonly UpdateDownloader _downloader = new(http, folder, publicKeyPem);
     private CancellationTokenSource? _downloadCts;
     private UpdateState _state = new();
     public UpdateState State => Volatile.Read(ref _state);
@@ -48,18 +50,24 @@ public sealed class UpdateCoordinator(HttpClient http, string folder, string cur
     {
         if (!await _operation.WaitAsync(0)) return;
         var info = State.Info;
+        using var cancel = new CancellationTokenSource(); // the user's Cancel button, nothing else
         try
         {
             if (info?.Asset == null || State.Stage is UpdateStage.Ready or UpdateStage.Installing) return;
-            using var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(30));
+            using var stalled = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token);
+            stalled.CancelAfter(StallLimit);
             _downloadCts = cancel;
             Set(new(UpdateStage.Downloading, info, TotalBytes: info.Asset.Size));
             string path = await _downloader.DownloadAsync(info.Asset,
-                bytes => Set(new(UpdateStage.Downloading, info, bytes, info.Asset.Size)),
-                () => Set(new(UpdateStage.Verifying, info, info.Asset.Size, info.Asset.Size)), cancel.Token);
+                bytes =>
+                {
+                    stalled.CancelAfter(StallLimit);
+                    Set(new(UpdateStage.Downloading, info, bytes, info.Asset.Size));
+                },
+                () => Set(new(UpdateStage.Verifying, info, info.Asset.Size, info.Asset.Size)), stalled.Token);
             Set(new(UpdateStage.Ready, info, info.Asset.Size, info.Asset.Size, path));
         }
-        catch (OperationCanceledException) { Set(new(UpdateStage.Available, info)); }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { Set(new(UpdateStage.Available, info)); }
         catch (UpdateException e) { Set(new(UpdateStage.Error, info, Error: e.Error)); }
         catch (Exception) { Set(new(UpdateStage.Error, info, Error: UpdateError.Download)); }
         finally { _downloadCts = null; _operation.Release(); }

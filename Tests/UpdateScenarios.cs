@@ -9,6 +9,13 @@ internal sealed class UpdateScenarios
     public readonly byte[] Payload = Enumerable.Range(0, 131072).Select(i => (byte)(i % 251)).ToArray();
     public string Folder { get; } = Path.Combine(AppContext.BaseDirectory, "fixtures", Guid.NewGuid().ToString("N"));
     public string Digest => Convert.ToHexString(SHA256.HashData(Payload));
+    private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    public string PublicKey => _key.ExportSubjectPublicKeyInfoPem();
+    public string Signature => Sign(_key, $"Purge-{Version}-win-x64-Setup.exe", Payload);
+    public static string Sign(ECDsa key, string name, byte[] payload) => Convert.ToBase64String(
+        key.SignData(UpdateSignature.Message(name, SHA256.HashData(payload)), HashAlgorithmName.SHA256));
+    public bool MissingSignature;
+    public bool ForgedSignature;
     public int Downloads;
     public int Launches;
     public bool Offline;
@@ -32,23 +39,33 @@ internal sealed class UpdateScenarios
             size = Payload.Length,
             browser_download_url = url ?? $"https://github.com/stvekoulo/purge/releases/download/v{Version}/Purge-{Version}-win-{architecture}-Setup.exe",
             digest = "sha256:" + (digest ?? Digest)
+        }, new {
+            name = $"Purge-{Version}-win-{architecture}-Setup.exe" + (MissingSignature ? ".missing" : ".sig"),
+            size = 88,
+            browser_download_url = (url ?? $"https://github.com/stvekoulo/purge/releases/download/v{Version}/Purge-{Version}-win-{architecture}-Setup.exe") + ".sig",
+            digest = ""
         } }
     });
 
-    public UpdateCoordinator Create(Action<string, string, int>? start = null, string current = "1.0.3")
+    public UpdateCoordinator Create(Action<string, string, int>? start = null, string current = "1.0.3", TimeSpan? stall = null)
     {
         var http = new HttpClient(new Handler(async (request, token) =>
         {
             if (Offline) throw new HttpRequestException("Offline fixture");
             if (request.RequestUri!.Host == "api.github.com")
                 return new(HttpStatusCode.OK) { Content = new StringContent(Release(), Encoding.UTF8, "application/json") };
+            if (request.RequestUri.AbsolutePath.EndsWith(".sig"))
+                return new(HttpStatusCode.OK) { Content = new StringContent(ForgedSignature
+                    ? Sign(ECDsa.Create(ECCurve.NamedCurves.nistP256), $"Purge-{Version}-win-x64-Setup.exe", Payload)
+                    : Signature) };
             Interlocked.Increment(ref Downloads);
             await Task.Yield();
             return new(HttpStatusCode.OK) { Content = Slow
                 ? new StreamContent(new SlowStream(Payload, Started))
                 : new ByteArrayContent(Corrupt ? new byte[Payload.Length] : Payload) };
         }));
-        return new(http, Folder, current, "x64", start ?? ((path, dir, pid) => { Launches++; LastDirectory = dir; }));
+        return new(http, Folder, current, "x64", start ?? ((path, dir, pid) => { Launches++; LastDirectory = dir; }), PublicKey)
+            { StallLimit = stall ?? TimeSpan.FromMinutes(2) };
     }
 
     public void Cleanup()

@@ -131,10 +131,10 @@
                                             ToolTipService.ToolTip="{x:Bind ToggleHint, Mode=OneWay}" AutomationProperties.Name="{x:Bind ToggleHint, Mode=OneWay}">
                                         <FontIcon Glyph="{x:Bind ToggleGlyph, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
-                                    <Button Tag="{x:Bind Item.PrimaryPath}" Click="OnRevealItemClick" Background="Transparent" BorderThickness="0" Padding="6" ToolTipService.ToolTip="{x:Bind Item.RevealHint, Mode=OneWay}">
+                                    <Button Tag="{x:Bind Item.PrimaryPath}" Click="OnRevealItemClick" Background="Transparent" BorderThickness="0" Padding="6" ToolTipService.ToolTip="{x:Bind Item.RevealHint, Mode=OneWay}" AutomationProperties.Name="{x:Bind Item.RevealHint, Mode=OneWay}">
                                         <FontIcon Glyph="&#xE8DA;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
-                                    <Button Tag="{x:Bind ExcludePath}" Click="OnExcludeItemClick" Background="Transparent" BorderThickness="0" Padding="6" ToolTipService.ToolTip="{x:Bind ExcludeHint, Mode=OneWay}">
+                                    <Button Tag="{x:Bind ExcludePath}" Click="OnExcludeItemClick" Background="Transparent" BorderThickness="0" Padding="6" ToolTipService.ToolTip="{x:Bind ExcludeHint, Mode=OneWay}" AutomationProperties.Name="{x:Bind ExcludeHint, Mode=OneWay}">
                                         <FontIcon Glyph="&#xECC9;" FontSize="13" Foreground="{ThemeResource TextTertiary}"/>
                                     </Button>
                                 </StackPanel>

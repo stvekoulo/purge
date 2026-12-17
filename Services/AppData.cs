@@ -37,13 +37,15 @@ public static class AppData
     {
         lock (IoLock)
         {
-            try
-            {
-                var path = Path.Combine(Folder, name);
-                return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path)) ?? new T() : new T();
-            }
-            catch { return new T(); }
+            return JsonFile.Read<T>(Path.Combine(Folder, name), Log);
         }
+    }
+
+    /// Best-effort line in %LOCALAPPDATA%\Purge\errors.log (next to crash.log).
+    internal static void Log(string message)
+    {
+        try { File.AppendAllText(Path.Combine(Folder, "errors.log"), $"{DateTime.Now:O} {message}{Environment.NewLine}"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     // Manual and scheduled cleanups run in different processes. Merge with
@@ -96,7 +98,10 @@ public static class AppData
                 File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));
                 File.Move(tmp, path, overwrite: true);
             }
-            catch { /* ignore disk full or lock */ }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                Log($"{name} could not be saved: {ex.Message}"); // disk full or locked: keep the previous file
+            }
             finally
             {
                 try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
@@ -110,7 +115,8 @@ public sealed class AppSettings
     /// "system", "light" or "dark" (AppearanceMode).
     public string Appearance { get; set; } = "system";
     /// "fr" or "en".
-    public string Language { get; set; } = "fr";
+    /// Empty until the user picks one: follows the Windows display language.
+    public string Language { get; set; } = "";
     /// "ALL" or a drive root like "C:\\", "D:\\", "E:\\".
     public string SelectedDrive { get; set; } = DriveVolumeItem.AllDrivesKey;
     public List<string> ExcludedPaths { get; set; } = [];

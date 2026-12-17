@@ -63,3 +63,10 @@ public sealed class CatalogEntry
     [JsonIgnore] public SafetyLevel Level => SafetyLevelExtensions.Parse(Tag);
     [JsonIgnore] public CleanMode CleanMode => Mode == "contents" ? CleanMode.Contents : CleanMode.Folder;
 }
+
+/// Size and modification time of a file as the scan saw it.
+public readonly record struct ScanStamp(long Bytes, DateTime LastModified)
+{
+    public bool Matches(FileInfo file) => file.Length == Bytes
+        && Math.Abs((file.LastWriteTime - LastModified).TotalSeconds) < 2;
+}

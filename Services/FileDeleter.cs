@@ -14,8 +14,9 @@ public static class FileDeleter
 
     public static Task<CleanOutcome> CleanPathsAsync(IEnumerable<(string Title, string Path)> targets, IProgress<string>? progress = null,
         PathScope? scope = null, IReadOnlyDictionary<string, string>? duplicateKeepers = null,
-        IReadOnlyDictionary<string, DevItem>? devTargets = null, CancellationToken token = default) =>
-        Task.Run(() => CleanDirectPaths(targets.ToList(), progress, scope, duplicateKeepers, devTargets, token));
+        IReadOnlyDictionary<string, DevItem>? devTargets = null, CancellationToken token = default,
+        IReadOnlyDictionary<string, ScanStamp>? scanned = null) =>
+        Task.Run(() => CleanDirectPaths(targets.ToList(), progress, scope, duplicateKeepers, devTargets, token, scanned));
 
     private static CleanOutcome CleanCaches(List<CacheItem> items, IProgress<string>? progress, PathScope? scope,
         IReadOnlySet<string>? approvedPaths, CancellationToken token)
@@ -27,6 +28,13 @@ public static class FileDeleter
         foreach (var item in items)
         {
             progress?.Report(item.Title);
+            // One clear reason instead of an "access denied" for every file inside.
+            if (item.Entry.NeedsAdmin && !StartupManagerService.IsElevated)
+            {
+                failures.Add(new(item.Title, Loc.T("Nécessite les droits administrateur : relancez Purge en tant qu’administrateur",
+                    "Requires administrator rights: run Purge as administrator")));
+                continue;
+            }
             foreach (var target in Targets(item))
             {
                 if (token.IsCancellationRequested) break;
@@ -51,7 +59,8 @@ public static class FileDeleter
     }
 
     private static CleanOutcome CleanDirectPaths(List<(string Title, string Path)> targets, IProgress<string>? progress,
-        PathScope? scope, IReadOnlyDictionary<string, string>? duplicateKeepers, IReadOnlyDictionary<string, DevItem>? devTargets, CancellationToken token)
+        PathScope? scope, IReadOnlyDictionary<string, string>? duplicateKeepers, IReadOnlyDictionary<string, DevItem>? devTargets,
+        CancellationToken token, IReadOnlyDictionary<string, ScanStamp>? scanned)
     {
         var moved = new List<string>();
         var failures = new List<CleanFailure>();
@@ -69,6 +78,12 @@ public static class FileDeleter
             }
 
             if (!File.Exists(full) && !Directory.Exists(full)) continue;
+            // A file replaced since the scan (same name, new content) is never the one the user reviewed.
+            if (scanned?.TryGetValue(full, out var stamp) == true && File.Exists(full) && !stamp.Matches(new FileInfo(full)))
+            {
+                failures.Add(new(full, Loc.T("Modifié depuis l’analyse. Relancez l’analyse.", "Changed since the scan. Scan again.")));
+                continue;
+            }
             if (scope?.CanDelete(full) == false)
             {
                 failures.Add(new(full, Loc.T("Hors du disque sélectionné ou chemin exclu", "Outside selected disk or excluded")));
@@ -122,7 +137,7 @@ public static class FileDeleter
                 return;
             }
             if (token.IsCancellationRequested) return;
-            var error = RecycleBin.MoveToRecycleBin(target.FullName);
+            var error = RecycleBin.MoveToRecycleBin(target.FullName, size);
             if (error is null)
             {
                 freed += size;

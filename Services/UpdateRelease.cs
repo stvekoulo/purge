@@ -31,10 +31,16 @@ public static class UpdateRelease
         UpdateAsset? installer = null;
         if (root.TryGetProperty("assets", out var assets))
         {
+            // The detached signature is mandatory: without it no installer is offered.
+            string signatureUrl = assets.EnumerateArray()
+                .Where(a => a.GetProperty("name").GetString() == expected + ".sig")
+                .Select(a => a.GetProperty("browser_download_url").GetString() ?? "").FirstOrDefault() ?? "";
             foreach (var asset in assets.EnumerateArray())
             {
                 if (asset.GetProperty("name").GetString() != expected) continue;
                 string url = asset.GetProperty("browser_download_url").GetString() ?? "";
+                if (!IsTrustedUrl(signatureUrl) || signatureUrl != url + ".sig")
+                    throw new UpdateException(UpdateError.Integrity);
                 string digest = asset.TryGetProperty("digest", out var d) ? d.GetString() ?? "" : "";
                 if (string.IsNullOrEmpty(digest))
                 {
@@ -46,7 +52,7 @@ public static class UpdateRelease
                     || digest.Length != 71 || !digest[7..].All(Uri.IsHexDigit)
                     || size <= 0 || size > 512L * 1024 * 1024)
                     throw new UpdateException(UpdateError.Integrity);
-                installer = new(expected, url, size, digest[7..]);
+                installer = new(expected, url, size, digest[7..], signatureUrl);
                 break;
             }
         }
@@ -71,5 +77,6 @@ public static class UpdateRelease
         && uri.Scheme == "https" && uri.IsDefaultPort && string.IsNullOrEmpty(uri.UserInfo)
         && url.StartsWith(DownloadPrefix, StringComparison.Ordinal)
         && uri.AbsolutePath.StartsWith("/stvekoulo/purge/releases/download/", StringComparison.Ordinal)
-        && uri.AbsolutePath.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase);
+        && (uri.AbsolutePath.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase)
+            || uri.AbsolutePath.EndsWith("-Setup.exe.sig", StringComparison.OrdinalIgnoreCase));
 }

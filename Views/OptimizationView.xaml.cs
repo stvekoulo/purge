@@ -48,7 +48,7 @@ public sealed partial class OptimizationView : UserControl
         ScanBtn.Visibility = isStartup ? Visibility.Visible : Visibility.Collapsed;
         StartupListView.IsEnabled = ScanBtn.IsEnabled;
         RunMaintenanceBtn.Visibility = SelectTasks.Visibility = isStartup ? Visibility.Collapsed : Visibility.Visible;
-        MaintenanceListView.IsEnabled = SelectTasks.IsEnabled = !Store.IsScanning && !Store.IsCleaning;
+        MaintenanceListView.IsEnabled = SelectTasks.IsEnabled = !Store.IsCleaning && Store.OptimizationPhase != ScanPhase.Scanning;
 
         int selTasks = Store.SelectedMaintenanceCount;
         SelectTasks.Content = Loc.T("Tout sélectionner", "Select all");
@@ -114,11 +114,11 @@ public sealed partial class OptimizationView : UserControl
         Store.OptimizationSubTab = OptimizationSubTab.Maintenance;
     }
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    private void OnSearchChanged(object sender, TextChangedEventArgs e) => Hint.AfterTyping(SearchBox, text =>
     {
-        Store.StartupSearchQuery = SearchBox.Text ?? "";
+        Store.StartupSearchQuery = text;
         Store.ApplyOptimizationFilter();
-    }
+    });
 
     private void OnStartupItemToggled(object sender, RoutedEventArgs e)
     {
@@ -148,7 +148,7 @@ public sealed partial class OptimizationView : UserControl
     private void OnRevealLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button) return;
-        ToolTipService.SetToolTip(button, Loc.T("Afficher dans l’Explorateur", "Show in File Explorer"));
+        Hint.Set(button, Loc.T("Afficher dans l’Explorateur", "Show in File Explorer"));
     }
 
     private void OnRevealClick(object sender, RoutedEventArgs e)

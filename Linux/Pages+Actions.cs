@@ -166,6 +166,13 @@ sealed partial class Shell
         var batch = selected.ToArray();
         if (batch.Length == 0 || busy || Program.Capture != null || scan == null) return;
         if (!scan.Rows.ToHashSet().IsSupersetOf(batch)) return;
+        var open = OperatingSystem.IsLinux() ? RunningApps.Busy(batch.Select(RunningApps.CacheId).OfType<string>()) : [];
+        var skipped = batch.Where(x => RunningApps.CacheId(x) is { } id && open.Contains(id)).ToArray();
+        batch = batch.Except(skipped).ToArray();
+        if (batch.Length == 0)
+        {
+            status = T("Fermez d’abord : ", "Close first: ") + string.Join(", ", skipped.Select(x => x.Title).Distinct()); Paint(); return;
+        }
         var dialog = new Window
         {
             Title = T("Confirmer", "Confirm"), Background = Bg, Width = 640, Height = 440,
@@ -173,7 +180,8 @@ sealed partial class Shell
         };
         var box = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = 18, Margin = new(22) };
         box.Children.Add(Note(T($"Déplacer {batch.Length} élément(s) dans la corbeille ? Vérifiez tous les chemins, y compris les sélections filtrées.",
-            $"Move {batch.Length} item(s) to Trash? Review all paths, including hidden selections.")));
+            $"Move {batch.Length} item(s) to Trash? Review all paths, including hidden selections.")
+            + (skipped.Length == 0 ? "" : T("\nIgnorés, application ouverte : ", "\nSkipped, app is open: ") + string.Join(", ", skipped.Select(x => x.Title).Distinct()))));
         var preview = new ListBox
         {
             ItemsSource = batch.Select(x => x.Path).ToList(),

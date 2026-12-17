@@ -7,7 +7,7 @@
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="TextPrimary" Color="#2E2D2B"/>
       <SolidColorBrush x:Key="TextSecondary" Color="#64625E"/>
-      <SolidColorBrush x:Key="TextTertiary" Color="#85827C"/>
+      <SolidColorBrush x:Key="TextTertiary" Color="#6B6863"/>
       <SolidColorBrush x:Key="SurfaceBase" Color="#F6F5F3"/>
       <SolidColorBrush x:Key="SurfacePrimary" Color="#F6F5F3"/>
       <SolidColorBrush x:Key="SurfaceCard" Color="#FFFFFF"/>
@@ -33,19 +33,13 @@
       <SolidColorBrush x:Key="StatusCheckFill" Color="#FAEEDA"/>
       <SolidColorBrush x:Key="StatusDangerText" Color="#B4302A"/>
       <SolidColorBrush x:Key="StatusDangerFill" Color="#FBE8E5"/>
-      <SolidColorBrush x:Key="StatusUnsureText" Color="#5A5853"/>
-      <SolidColorBrush x:Key="StatusUnsureFill" Color="#EFEDEA"/>
-      <SolidColorBrush x:Key="AccentCelebrate" Color="#D18F00"/>
       <SolidColorBrush x:Key="ChartAppCaches" Color="#56B4E9"/>
       <SolidColorBrush x:Key="ChartDevTools" Color="#0072B2"/>
       <SolidColorBrush x:Key="ChartLargeFiles" Color="#E69F00"/>
-      <SolidColorBrush x:Key="ChartApps" Color="#D55E00"/>
       <SolidColorBrush x:Key="ChartInstalledApps" Color="#D55E00"/>
-      <SolidColorBrush x:Key="ChartLeftovers" Color="#CC79A7"/>
       <SolidColorBrush x:Key="ChartAppLeftovers" Color="#CC79A7"/>
       <SolidColorBrush x:Key="ChartAppCachesTile" Color="#3399D3"/>
       <SolidColorBrush x:Key="ChartDevToolsTile" Color="#0072B2"/>
-      <SolidColorBrush x:Key="ChartLeftoversTile" Color="#B35A8D"/>
       <SolidColorBrush x:Key="ChartEverythingElse" Color="#8C8983"/>
       <SolidColorBrush x:Key="ChartFreeSpace" Color="#DAD7D2"/>
       <SolidColorBrush x:Key="ManagedInApps" Color="#3478C6"/>
@@ -65,7 +59,7 @@
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="TextPrimary" Color="#ECEAE6"/>
       <SolidColorBrush x:Key="TextSecondary" Color="#A6A39D"/>
-      <SolidColorBrush x:Key="TextTertiary" Color="#807D78"/>
+      <SolidColorBrush x:Key="TextTertiary" Color="#94918B"/>
       <SolidColorBrush x:Key="SurfaceBase" Color="#171615"/>
       <SolidColorBrush x:Key="SurfacePrimary" Color="#171615"/>
       <SolidColorBrush x:Key="SurfaceCard" Color="#1E1D1C"/>
@@ -91,19 +85,13 @@
       <SolidColorBrush x:Key="StatusCheckFill" Color="#332910"/>
       <SolidColorBrush x:Key="StatusDangerText" Color="#F47468"/>
       <SolidColorBrush x:Key="StatusDangerFill" Color="#321B19"/>
-      <SolidColorBrush x:Key="StatusUnsureText" Color="#A9A6A0"/>
-      <SolidColorBrush x:Key="StatusUnsureFill" Color="#282725"/>
-      <SolidColorBrush x:Key="AccentCelebrate" Color="#FFC70D"/>
       <SolidColorBrush x:Key="ChartAppCaches" Color="#6CC3F0"/>
       <SolidColorBrush x:Key="ChartDevTools" Color="#3A94D0"/>
       <SolidColorBrush x:Key="ChartLargeFiles" Color="#F0B020"/>
-      <SolidColorBrush x:Key="ChartApps" Color="#E8772A"/>
       <SolidColorBrush x:Key="ChartInstalledApps" Color="#E8772A"/>
-      <SolidColorBrush x:Key="ChartLeftovers" Color="#DA93BA"/>
       <SolidColorBrush x:Key="ChartAppLeftovers" Color="#DA93BA"/>
       <SolidColorBrush x:Key="ChartAppCachesTile" Color="#3A9BD5"/>
       <SolidColorBrush x:Key="ChartDevToolsTile" Color="#1E78BA"/>
-      <SolidColorBrush x:Key="ChartLeftoversTile" Color="#BE6C9C"/>
       <SolidColorBrush x:Key="ChartEverythingElse" Color="#A8A49D"/>
       <SolidColorBrush x:Key="ChartFreeSpace" Color="#4E4B47"/>
       <SolidColorBrush x:Key="ManagedInApps" Color="#4285D6"/>
@@ -118,6 +106,50 @@
       <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#171615"/>
       <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#171615"/>
       <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminate" Color="#171615"/>
+    </ResourceDictionary>
+    <!-- Same roles as ThemeBrushes.HighContrastIndex. Chart colours stay: they identify categories. -->
+    <ResourceDictionary x:Key="HighContrast">
+      <SolidColorBrush x:Key="TextPrimary" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="TextSecondary" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="TextTertiary" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="SurfaceBase" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="SurfacePrimary" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="SurfaceCard" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="SurfaceElevated" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="SurfaceRaised" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="SurfaceCardHover" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="FillSecondary" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="FillSecondaryHover" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="FillSecondaryPressed" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="BorderSubtle" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="Hairline" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="BorderStrong" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="ActionPrimary" Color="{ThemeResource SystemColorHighlightColor}"/>
+      <SolidColorBrush x:Key="ActionPrimaryHover" Color="{ThemeResource SystemColorHighlightColor}"/>
+      <SolidColorBrush x:Key="ActionPrimaryPressed" Color="{ThemeResource SystemColorHighlightColor}"/>
+      <SolidColorBrush x:Key="OnActionPrimary" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+      <SolidColorBrush x:Key="ActionDestructive" Color="{ThemeResource SystemColorHighlightColor}"/>
+      <SolidColorBrush x:Key="ActionDestructiveHover" Color="{ThemeResource SystemColorHighlightColor}"/>
+      <SolidColorBrush x:Key="ActionDestructivePressed" Color="{ThemeResource SystemColorHighlightColor}"/>
+      <SolidColorBrush x:Key="StatusSafeText" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="StatusSafeFill" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="StatusCheckText" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="StatusCheckFill" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="StatusDangerText" Color="{ThemeResource SystemColorWindowTextColor}"/>
+      <SolidColorBrush x:Key="StatusDangerFill" Color="{ThemeResource SystemColorWindowColor}"/>
+      <SolidColorBrush x:Key="ChartAppCaches" Color="#6CC3F0"/>
+      <SolidColorBrush x:Key="ChartDevTools" Color="#3A94D0"/>
+      <SolidColorBrush x:Key="ChartLargeFiles" Color="#F0B020"/>
+      <SolidColorBrush x:Key="ChartInstalledApps" Color="#E8772A"/>
+      <SolidColorBrush x:Key="ChartAppLeftovers" Color="#DA93BA"/>
+      <SolidColorBrush x:Key="ChartAppCachesTile" Color="#3A9BD5"/>
+      <SolidColorBrush x:Key="ChartDevToolsTile" Color="#1E78BA"/>
+      <SolidColorBrush x:Key="ChartEverythingElse" Color="#A8A49D"/>
+      <SolidColorBrush x:Key="ChartFreeSpace" Color="{ThemeResource SystemColorGrayTextColor}"/>
+      <SolidColorBrush x:Key="ManagedInApps" Color="#4285D6"/>
+      <SolidColorBrush x:Key="YourFiles" Color="#D4953A"/>
+      <SolidColorBrush x:Key="LeftAlone" Color="#C46458"/>
+      <SolidColorBrush x:Key="ManagedByWindows" Color="#6E6B66"/>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

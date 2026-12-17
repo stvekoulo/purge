@@ -87,7 +87,8 @@ public sealed class PurgeButton : Button
         Template = _pillTemplate ??= (ControlTemplate)XamlReader.Load(PillTemplateXaml);
         FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         ApplySize();
-        Loaded += (_, _) => Refresh();
+        Loaded += (_, _) => { ThemeBrushes.ThemeChanged += Refresh; Refresh(); };
+        Unloaded += (_, _) => ThemeBrushes.ThemeChanged -= Refresh;
         ActualThemeChanged += (_, _) => Refresh();
         IsEnabledChanged += (_, _) => Refresh();
         PointerEntered += (_, _) => { _hover = true; Refresh(); };
@@ -152,7 +153,7 @@ public sealed class PurgeButton : Button
             default:
                 fill = "FillSecondary" + state; label = "TextPrimary"; border = "BorderStrong"; break;
         }
-        var fg = Role == ButtonRole.Destructive
+        var fg = Role == ButtonRole.Destructive && !ThemeBrushes.HighContrast
             ? new SolidColorBrush(Microsoft.UI.Colors.White)
             : ThemeBrushes.Get(this, label);
 

@@ -38,7 +38,7 @@ public sealed class PathScope
         var roots = new List<string>();
         foreach (var drive in DriveInfo.GetDrives())
         {
-            try { if (drive.IsReady && drive.DriveType is DriveType.Fixed or DriveType.Removable) roots.Add(drive.RootDirectory.FullName); }
+            try { if (drive.DriveType is DriveType.Fixed or DriveType.Removable && drive.IsReady) roots.Add(drive.RootDirectory.FullName); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }

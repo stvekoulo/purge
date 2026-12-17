@@ -13,7 +13,6 @@ public sealed partial class PurgeStore
 {
     [ObservableProperty] public partial SafetyFilter CurrentFilter { get; set; } = SafetyFilter.All;
     [ObservableProperty] public partial SortOrder CurrentSort { get; set; } = SortOrder.Largest;
-    [ObservableProperty] public partial bool? IsAllSelected { get; set; } = false;
 
     [ObservableProperty] public partial DevSectionFilter DevFilter { get; set; } = DevSectionFilter.All;
     [ObservableProperty] public partial SortOrder DevSort { get; set; } = SortOrder.Largest;
@@ -122,7 +121,6 @@ public sealed partial class PurgeStore
             _ => items.OrderByDescending(i => i.Bytes)
         };
         Replace(FilteredCacheItems, items);
-        UpdateSelectAllState();
         NotifySelection();
     }
 
@@ -203,25 +201,11 @@ public sealed partial class PurgeStore
         NotifyUninstallSelection();
     }
 
-    public void SelectAll(bool select)
-    {
-        foreach (var item in FilteredCacheItems) item.IsSelected = select;
-        UpdateSelectAllState();
-        NotifySelection();
-    }
-
-    public void SelectAllDev(bool select)
-    {
-        foreach (var item in FilteredDevItems) item.IsSelected = select && item.CanSelect && item.IsSafe;
-        NotifyDevSelection();
-    }
-
     public void NotifySelection()
     {
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(SelectedBytes));
         OnPropertyChanged(nameof(SelectedSummaryText));
-        UpdateSelectAllState();
     }
 
     public void NotifyDevSelection()
@@ -267,15 +251,5 @@ public sealed partial class PurgeStore
         NotifyLargeSelection();
         NotifyOneDriveSelection();
         NotifyUninstallSelection();
-    }
-
-    private void UpdateSelectAllState()
-    {
-        if (FilteredCacheItems.Count == 0) IsAllSelected = false;
-        else
-        {
-            var sel = FilteredCacheItems.Count(i => i.IsSelected);
-            IsAllSelected = sel == FilteredCacheItems.Count ? true : sel == 0 ? false : null;
-        }
     }
 }

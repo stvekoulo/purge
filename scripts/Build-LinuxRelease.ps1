@@ -50,7 +50,7 @@ foreach ($arch in @("x64", "arm64")) {
 $pkgDir = Join-Path $repoRoot "artifacts\linux-$version"
 if (Test-Path -LiteralPath $pkgDir) { Remove-Item -LiteralPath $pkgDir -Recurse -Force }
 
-Write-Host "-> Packaging .deb, .rpm, .tar.gz and SHA256SUMS.txt..."
+Write-Host "-> Packaging .deb, .rpm, .AppImage, .tar.gz and SHA256SUMS.txt..."
 & $python "Linux\package.py" $version $pkgDir
 if ($LASTEXITCODE -ne 0) { throw "Linux/package.py failed ($LASTEXITCODE)" }
 

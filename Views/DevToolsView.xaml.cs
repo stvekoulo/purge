@@ -124,7 +124,7 @@ public sealed partial class DevToolsView : UserControl
                 : Loc.T("Nettoyer la sélection", "Clean Selected");
         }
         CleanSelectedBtn.IsEnabled = Store.SelectedDevCount > 0 && ScanBtn.IsEnabled;
-        DevListView.IsEnabled = !Store.IsCleaning && !Store.IsScanning;
+        DevListView.IsEnabled = !Store.IsCleaning && Store.DevPhase != ScanPhase.Scanning;
 
         AllSections.Content = Loc.T("Toutes les sections", "All sections");
         var section = Store.DevSectionItems().ToList();

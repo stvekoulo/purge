@@ -48,6 +48,27 @@ public static class FolderSizing
         return Measure(info.FullName, token).Bytes;
     }
 
+    /// A folder's own timestamp ignores edits deep inside it, so the age of a
+    /// folder is the newest change of any entry below it. Unlike sizing, an
+    /// unreadable entry throws: callers then keep the folder instead of guessing.
+    public static DateTime NewestChange(FileSystemInfo info, CancellationToken token = default)
+    {
+        var newest = Stamp(info);
+        if (info is not DirectoryInfo folder) return newest;
+        // .NET does not recurse into junctions or symbolic links.
+        foreach (var entry in folder.EnumerateFileSystemInfos("*", new EnumerationOptions
+                     { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false }))
+        {
+            token.ThrowIfCancellationRequested();
+            if (Stamp(entry) > newest) newest = Stamp(entry);
+        }
+        return newest;
+    }
+
+    // A file copied or extracted today keeps its old write time: its creation time is new.
+    private static DateTime Stamp(FileSystemInfo info) =>
+        info.CreationTime > info.LastWriteTime ? info.CreationTime : info.LastWriteTime;
+
     /// Children of a "contents" location older than the entry's minimum age.
     public static IEnumerable<FileSystemInfo> AgedChildren(string root, int minAgeHours, CancellationToken token = default)
     {
@@ -59,11 +80,12 @@ public static class FolderSizing
         foreach (var child in children)
         {
             token.ThrowIfCancellationRequested();
+            if (minAgeHours <= 0) { yield return child; continue; }
             DateTime modified;
-            try { modified = child.LastWriteTime; }
+            try { modified = NewestChange(child, token); }
             catch (IOException) { continue; }
             catch (UnauthorizedAccessException) { continue; }
-            if (minAgeHours <= 0 || modified < cutoff) yield return child;
+            if (modified < cutoff) yield return child;
         }
     }
 }

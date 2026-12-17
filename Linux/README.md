@@ -1,24 +1,28 @@
-# Purge Linux · préversion 0.1.0-preview.3
+# Purge Linux · préversion 0.1.0-preview.4
 
 Application de bureau Avalonia pour les sessions Linux x64 et ARM64 avec X11 ou XWayland. Utiliser un compte ordinaire. L’application refuse de fonctionner en mode interactif en tant que root.
 
 ## Installation locale
 
-Depuis le dossier qui contient les six archives, contrôler les sommes avec `sha256sum -c SHA256SUMS.txt`. Choisir le format correspondant au système et à l’architecture. Remplacer x64 par arm64 pour une machine Linux ARM64.
+Depuis le dossier qui contient les huit fichiers, contrôler les sommes avec `sha256sum -c SHA256SUMS.txt`. Choisir le format correspondant au système et à l’architecture. Remplacer x64 par arm64 pour une machine Linux ARM64.
 
 ```sh
 # Ubuntu et Zorin OS
-sudo apt install ./Purge-0.1.0-preview.3-linux-x64.deb
+sudo apt install ./Purge-0.1.0-preview.4-linux-x64.deb
 
 # Fedora Workstation
-sudo dnf install ./Purge-0.1.0-preview.3-linux-x64.rpm
+sudo dnf install ./Purge-0.1.0-preview.4-linux-x64.rpm
+
+# AppImage, pour toutes les distributions, sans installation
+chmod +x Purge-0.1.0-preview.4-linux-x64.AppImage
+./Purge-0.1.0-preview.4-linux-x64.AppImage
 
 # Variante portable, sans installation
-tar -xzf Purge-0.1.0-preview.3-linux-x64.tar.gz
+tar -xzf Purge-0.1.0-preview.4-linux-x64.tar.gz
 ./purge-linux/Purge.Linux
 ```
 
-Le paquet installe le lanceur Purge dans le menu du bureau. Le runtime .NET est fourni. La version portable nécessite les bibliothèques du bureau dont X11, fontconfig, ICU et GIO. Aucun remplacement de la corbeille par une suppression définitive.
+Le paquet installe le lanceur Purge dans le menu du bureau. Le runtime .NET est fourni. L’AppImage et la version portable nécessitent les bibliothèques du bureau dont X11, fontconfig, ICU et GIO. L’AppImage utilise FUSE, présent sur la plupart des bureaux (`fusermount3` ou `fusermount`) ; sans FUSE, la lancer avec `--appimage-extract-and-run`. Aucun remplacement de la corbeille par une suppression définitive.
 
 ## Périmètre
 
@@ -31,21 +35,24 @@ Le paquet installe le lanceur Purge dans le menu du bureau. Le runtime .NET est 
 - Les paramètres, exclusions, 50 dernières opérations et totaux des nettoyages réussis restent dans `XDG_CONFIG_HOME/purge-linux/settings.json`. Le délai des caches est de 7, 30 ou 90 jours. Le seuil des fichiers volumineux est de 10, 100 ou 500 Mo, celui des doublons est de 1 Mo.
 - La carte représente les volumes logiques des dossiers analysés et permet de descendre dans les dossiers. Le bouton de réinitialisation revient au dossier personnel.
 - Les vues grille et liste affichent les lanceurs avec leurs noms localisés et icônes `.desktop` (XDG, Flatpak, Snap). Gérer ouvre la fiche dans la logithèque détectée (`gnome-software`, `plasma-discover`, `cosmic-store`, `pamac-manager` ou `gio open appstream://`).
-- Les modifications du démarrage XDG restent dans la configuration utilisateur sans toucher `/etc`. La page À propos propose une vérification facultative des mises à jour GitHub adaptée au format de la distribution (`.deb`, `.rpm` ou `.tar.gz`).
+- Les modifications du démarrage XDG restent dans la configuration utilisateur sans toucher `/etc`. La page À propos propose une vérification facultative des mises à jour GitHub adaptée au format utilisé (`.AppImage`, `.deb`, `.rpm` ou `.tar.gz`).
 - L’interface propose le thème système, clair ou sombre, le français et l’anglais, le rappel périodique au retour dans l’app et le bilan annuel exportable en PNG haute résolution.
-- Cette préversion ne propose pas de suppression automatique de restes d’applications, d’intégration cloud native, de nettoyage en arrière-plan sans confirmation ni de contrôle simultané de plusieurs volumes.
+- Les caches d’une application ouverte (navigateurs, éditeurs, Discord, Steam…) sont ignorés jusqu’à sa fermeture. La page Optimisation liste la corbeille et restaure un élément à son emplacement d’origine, sans jamais écraser un fichier.
+- Les données Flatpak (`~/.var/app`) et Snap (`~/snap`) d’une application désinstallée sont proposées comme restes, décochées et à vérifier.
+- Un nettoyage planifié facultatif (hebdomadaire ou mensuel) passe par un minuteur systemd utilisateur. Il ne déplace que les caches sûrs du catalogue, plus anciens que le délai choisi, et ignore les applications ouvertes. Avec l’AppImage, le minuteur pointe vers le fichier AppImage.
+- Cette préversion ne propose pas d’intégration cloud native ni de contrôle simultané de plusieurs volumes.
 
 ## Construction et tests
 
 Le projet WinUI exclut Linux de sa compilation. Le projet Linux inclut les sources de parcours, mesure et vérification des doublons de Services par référence, avec ses propres adaptateurs de chemins. Aucun paquet Avalonia n’est ajouté au projet Windows.
 
-Sous Windows, un script local exécute les tests, la cross-compilation `linux-x64` / `linux-arm64`, l’empaquetage `.deb`/`.rpm`/`.tar.gz` et la vérification binaire :
+Sous Windows, un script local exécute les tests, la cross-compilation `linux-x64` / `linux-arm64`, l’empaquetage `.deb`/`.rpm`/`.AppImage`/`.tar.gz` et la vérification binaire :
 
 ```powershell
 .\scripts\Build-LinuxRelease.ps1
 ```
 
-Depuis la racine avec .NET 10, Python 3.11+ et nFPM dans le PATH (ou `artifacts/nfpm/nfpm.exe`), publier dans des dossiers de sortie neufs :
+Depuis la racine avec .NET 10, Python 3.11+ et nFPM dans le PATH (ou `artifacts/nfpm/nfpm.exe`), publier dans des dossiers de sortie neufs. `Linux/appimage.py` télécharge au premier usage le runtime AppImage officiel (type2-runtime 20251108) et, sous Windows, squashfs-tools-ng 1.3.2, puis vérifie leurs empreintes SHA-256 :
 
 ```sh
 dotnet restore Linux/Purge.Linux.csproj

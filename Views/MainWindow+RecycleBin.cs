@@ -30,6 +30,8 @@ public sealed partial class MainWindow
         var store = PurgeStore.Shared;
         if (_reviewingTrayAction || _deletedAppDialog != null || _scheduleBusy || store.IsScanning || store.IsCleaning || !store.HasActiveDrives ||
             OnboardingControl.Visibility == Visibility.Visible || CelebrationControl.Visibility == Visibility.Visible) return;
+        // Only one dialog can be open: a second one throws.
+        if (RootGrid.XamlRoot is not { } xamlRoot || Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot).Count > 0) return;
         _reviewingTrayAction = true;
         try
         {

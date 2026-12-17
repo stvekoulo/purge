@@ -37,6 +37,9 @@ public static class PathExpander
     {
         var expanded = Environment.ExpandEnvironmentVariables(template);
         if (expanded.Contains('%')) yield break; // unknown variable: never guess
+        // Local drive paths only: a folder redirected to \\server\share would
+        // otherwise be split into a path relative to the current directory.
+        if (expanded.Length < 3 || !char.IsAsciiLetter(expanded[0]) || expanded[1] != ':' || expanded[2] != '\\') yield break;
         var parts = expanded.Split('\\', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) yield break;
         var roots = new List<string> { parts[0] + "\\" };
@@ -87,6 +90,21 @@ public static class PathExpander
             finally { FindClose(handle); }
         }
         catch { return true; } // unreadable counts as unsafe
+    }
+
+    /// A Cloud Files placeholder (OneDrive, SharePoint, iCloud, Dropbox, Box…). Downloaded
+    /// files keep the tag, so this marks every synced file whatever the provider.
+    public static bool IsCloudPlaceholder(string path)
+    {
+        try
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0) return false;
+            var handle = FindFirstFileW(path.TrimEnd('\\', '/'), out var data);
+            if (handle == IntPtr.Zero || handle == new IntPtr(-1)) return false;
+            try { return (data.dwReserved0 & IO_REPARSE_TAG_CLOUD_MASK) == IO_REPARSE_TAG_CLOUD; }
+            finally { FindClose(handle); }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
     }
 
     /// <summary>Reject paths whose ancestor passes through a junction or

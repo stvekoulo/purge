@@ -21,11 +21,15 @@ public sealed partial class UninstallerView : UserControl
         AppsListView.ItemsSource = Store.FilteredInstalledApps;
         LeftoversListView.ItemsSource = Store.FilteredOrphanLeftovers;
         CliListView.ItemsSource = Store.FilteredCliTools;
-        Store.PropertyChanged += (_, _) => SyncUi();
         Loc.LanguageChanged += SyncUi;
         ThemeBrushes.ThemeChanged += SyncUi;
+        // Every store change reaches this view: listen only while it is shown.
+        Loaded += (_, _) => { Store.PropertyChanged += OnStoreChanged; SyncUi(); };
+        Unloaded += (_, _) => Store.PropertyChanged -= OnStoreChanged;
         SyncUi();
     }
+
+    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => SyncUi();
 
     private void SyncUi()
     {
@@ -75,8 +79,8 @@ public sealed partial class UninstallerView : UserControl
         SortLargestItem.Content = Loc.T("Plus gros", "Largest");
         SortSmallestItem.Content = Loc.T("Plus petits", "Smallest");
         SortNameAZItem.Content = Loc.T("Nom (A à Z)", "Name (A to Z)");
-        ToolTipService.SetToolTip(ViewGridBtn, Loc.T("Affichage en grille", "Grid view"));
-        ToolTipService.SetToolTip(ViewListBtn, Loc.T("Affichage en liste", "List view"));
+        Hint.Set(ViewGridBtn, Loc.T("Affichage en grille", "Grid view"));
+        Hint.Set(ViewListBtn, Loc.T("Affichage en liste", "List view"));
 
         bool isApps = Store.UninstallSubTab == UninstallerSubTab.InstalledApps;
         SortCombo.Visibility = isApps ? Visibility.Visible : Visibility.Collapsed;
@@ -167,11 +171,14 @@ public sealed partial class UninstallerView : UserControl
         }
     }
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    private void OnRevealLoaded(object sender, RoutedEventArgs e) =>
+        Hint.Set((Button)sender, Loc.T("Afficher dans l’Explorateur", "Show in File Explorer"));
+
+    private void OnSearchChanged(object sender, TextChangedEventArgs e) => Hint.AfterTyping(SearchBox, text =>
     {
-        Store.UninstallSearchQuery = SearchBox.Text ?? "";
+        Store.UninstallSearchQuery = text;
         Store.ApplyUninstallFilter();
-    }
+    });
 
     private async void OnLaunchUninstallClick(object sender, RoutedEventArgs e)
     {

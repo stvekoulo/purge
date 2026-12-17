@@ -35,7 +35,8 @@ public sealed partial class MainWindow : Window
         store.PropertyChanged += OnStoreChanged;
         Loc.LanguageChanged += SyncSidebarTexts;
         ThemeBrushes.ThemeChanged += OnThemeUpdated;
-        RootGrid.ActualThemeChanged += (_, _) => ThemeBrushes.UpdateWindowTitleBar(this);
+        // Fires for a manual switch and for a Windows switch while following the system.
+        RootGrid.ActualThemeChanged += (_, _) => { ThemeBrushes.UpdateWindowTitleBar(this); ThemeBrushes.NotifyThemeChanged(); };
         SettingsView.ReplayOnboardingRequested += () => OnboardingControl.ShowWelcome();
 
         ThemeBrushes.ApplyAppearance(store.Settings.Appearance, this);
@@ -71,10 +72,15 @@ public sealed partial class MainWindow : Window
         {
             Activated += OnScheduleActivation;
             ConfigureDeletedApps();
-            _ = store.ScanEverythingAsync();
+            _ = store.ScanEverythingAsync(force: false); // reuse results younger than a day
         }
 #endif
     }
+
+    private Microsoft.UI.System.ThemeSettings? _themeSettings; // kept alive for its Changed event
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hWnd);
 
     private void ConfigureWindow()
     {
@@ -83,8 +89,20 @@ public sealed partial class MainWindow : Window
         SetTitleBar(TitleBarDragRegion);
 
         var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        RecycleBin.Owner = hWnd;
         var windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
         var appWindow = AppWindow.GetFromWindowId(windowId);
+
+        _themeSettings = Microsoft.UI.System.ThemeSettings.CreateForWindowId(windowId);
+        ThemeBrushes.HighContrast = _themeSettings.HighContrast;
+        _themeSettings.Changed += (s, _) =>
+        {
+            ThemeBrushes.HighContrast = s.HighContrast;
+            ThemeBrushes.UpdateWindowTitleBar(this);
+            ThemeBrushes.NotifyThemeChanged();
+        };
+        // XamlRoot does not exist yet: ask the window itself for its scale.
+        var scale = Math.Max(1, GetDpiForWindow(hWnd) / 96.0);
 
         if (appWindow is not null)
         {
@@ -99,21 +117,19 @@ public sealed partial class MainWindow : Window
             {
                 tb.ExtendsContentIntoTitleBar = true;
                 tb.PreferredHeightOption = TitleBarHeightOption.Standard;
-                int h = tb.Height > 0 ? tb.Height : 38;
-                TitleBarRow.Height = new GridLength(Math.Max(38, h));
-                TitleBarDragRegion.Height = Math.Max(38, h);
+                var h = Math.Max(38, tb.Height / scale); // tb.Height is in physical pixels
+                TitleBarRow.Height = new GridLength(h);
+                TitleBarDragRegion.Height = h;
             }
-            if (appWindow.Presenter is OverlappedPresenter presenter)
-            {
-                presenter.PreferredMinimumWidth = 860;
-                presenter.PreferredMinimumHeight = 560;
-            }
-
             var displayArea = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Primary);
             if (displayArea is not null)
             {
                 var area = displayArea.WorkArea;
-                var scale = Math.Max(1, RootGrid.XamlRoot?.RasterizationScale ?? 1);
+                if (appWindow.Presenter is OverlappedPresenter presenter)
+                {
+                    presenter.PreferredMinimumWidth = Math.Min(area.Width, (int)(860 * scale));
+                    presenter.PreferredMinimumHeight = Math.Min(area.Height, (int)(560 * scale));
+                }
                 int width = Math.Min(area.Width, (int)(1200 * scale));
                 int height = Math.Min(area.Height, (int)(857 * scale));
                 appWindow.MoveAndResize(new Windows.Graphics.RectInt32(

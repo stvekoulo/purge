@@ -61,6 +61,16 @@ public sealed partial class PurgeStore
         return ok;
     }
 
+    private static void MaintenanceFailed(MaintenanceTaskItem? task, Exception ex)
+    {
+        App.LogCrash("Maintenance " + task?.Id, ex);
+        if (task is null) return;
+        task.IsRunning = false;
+        task.LastSucceeded = false;
+        task.LastResultFr = "Échec inattendu : " + ex.Message;
+        task.LastResultEn = "Unexpected failure: " + ex.Message;
+    }
+
     public async Task RunSingleMaintenanceAsync(MaintenanceTaskItem task)
     {
         if (IsScanning || IsCleaning) return;
@@ -69,11 +79,12 @@ public sealed partial class PurgeStore
         NotifyScope();
         try
         {
-            var (freed, _) = await MaintenanceRunner.RunTaskAsync(task);
+            var (freed, _) = await MaintenanceRunner.RunTaskAsync(task, CreateScope());
             if (freed > 0)
                 RecordOutcome(new CleanOutcome(freed, 1, [task.Title], []), "optimization");
             RefreshDisk();
         }
+        catch (Exception ex) when (ex is not OperationCanceledException) { MaintenanceFailed(task, ex); }
         finally
         {
             IsCleaning = false;
@@ -93,13 +104,14 @@ public sealed partial class PurgeStore
         long totalFreed = 0;
         int okCount = 0;
         var completed = new List<string>();
+        MaintenanceTaskItem? current = null;
         try
         {
             for (int i = 0; i < picked.Count; i++)
             {
-                var task = picked[i];
+                var task = current = picked[i];
                 CleaningLabel = $"{task.Title} ({i + 1}/{picked.Count})…";
-                var (freed, ok) = await MaintenanceRunner.RunTaskAsync(task);
+                var (freed, ok) = await MaintenanceRunner.RunTaskAsync(task, CreateScope());
                 totalFreed += freed;
                 if (ok) { okCount++; completed.Add(task.Title); }
             }
@@ -107,6 +119,7 @@ public sealed partial class PurgeStore
                 RecordOutcome(new CleanOutcome(totalFreed, okCount, completed, []), "optimization");
             RefreshDisk();
         }
+        catch (Exception ex) when (ex is not OperationCanceledException) { MaintenanceFailed(current, ex); }
         finally
         {
             IsCleaning = false;

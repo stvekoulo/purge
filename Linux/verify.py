@@ -7,6 +7,8 @@ import sys
 import tarfile
 import xml.etree.ElementTree as ET
 
+import appimage
+
 
 def read_version() -> str:
     tree = ET.parse(Path("Linux/Purge.Linux.csproj"))
@@ -18,7 +20,7 @@ def read_version() -> str:
 version = sys.argv[1] if len(sys.argv) > 1 else read_version()
 folder = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(f"artifacts/linux-{version}")
 sums = (folder / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
-assert len(sums) == 6, f"Expected 6 entries in SHA256SUMS.txt, got {len(sums)}"
+assert len(sums) == 8, f"Expected 8 entries in SHA256SUMS.txt, got {len(sums)}"
 
 for line in sums:
     expected, name = line.split("  ")
@@ -32,7 +34,9 @@ for line in sums:
     assert original[:4] == b"\x7fELF"
     assert int.from_bytes(original[18:20], "little") == (183 if arch == "arm64" else 62)
 
-    if name.endswith(".tar.gz"):
+    if name.endswith(".AppImage"):
+        appimage.check(package, arch, version, original)
+    elif name.endswith(".tar.gz"):
         with tarfile.open(package) as t:
             app = t.getmember("purge-linux/Purge.Linux")
             assert app.mode == 0o755 and t.extractfile(app).read() == original

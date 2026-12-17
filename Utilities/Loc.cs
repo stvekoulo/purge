@@ -12,6 +12,9 @@ public static class Loc
     public static string CurrentLanguage => _lang;
     public static bool IsEn => string.Equals(_lang, "en", StringComparison.OrdinalIgnoreCase);
 
+    /// Dates and numbers follow the language chosen in Purge, not the Windows region.
+    public static CultureInfo Culture => CultureInfo.GetCultureInfo(IsEn ? "en-US" : "fr-FR");
+
     public static void SetLanguage(string? code)
     {
         var normalized = string.Equals(code, "en", StringComparison.OrdinalIgnoreCase)
@@ -27,9 +30,7 @@ public static class Loc
 
     public static string T(string fr, string en) => IsEn ? en : fr;
 
-    private static string DetectDefault()
-    {
-        var twoLetter = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        return string.Equals(twoLetter, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "fr";
-    }
+    // French for a French Windows; English for every other language.
+    private static string DetectDefault() =>
+        string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "fr", StringComparison.OrdinalIgnoreCase) ? "fr" : "en";
 }

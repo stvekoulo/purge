@@ -14,11 +14,14 @@ public sealed partial class OverviewView : UserControl
     public OverviewView()
     {
         InitializeComponent();
-        Store.PropertyChanged += (_, _) => UpdateUI();
         Loc.LanguageChanged += UpdateUI;
         Theme.ThemeBrushes.ThemeChanged += UpdateUI;
-        Loaded += (_, _) => UpdateUI();
+        // Every store change reaches this view: listen only while it is shown.
+        Loaded += (_, _) => { Store.PropertyChanged += OnStoreChanged; UpdateUI(); };
+        Unloaded += (_, _) => Store.PropertyChanged -= OnStoreChanged;
     }
+
+    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => UpdateUI();
 
     private void UpdateUI()
     {

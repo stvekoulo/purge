@@ -56,6 +56,8 @@ static class Checks
             Check(!File.Exists(local) && File.Exists(system), "override restored");
             Check(Scan().Folders[Path.Combine(root, "Projet")] == 8, "folder map totals");
             Check(!Scanner.ScopeAllowed(root, Path.Combine(root, ".ssh")), "hidden scope refused");
+            Check(Trash.IsVault(root, Path.Combine(root, ".ssh", "key")) && Trash.IsVault(root, Path.Combine(root, ".config"))
+                && !Trash.IsVault(root, Path.Combine(root, "Projet")), "credential vaults never trashed");
             var partial = new Scanner(root, 1, 7, false, Path.Combine(root, "Téléchargements")).Run(default);
             Check(partial.Rows.All(x => x.Page is not (Page.Cache or Page.Dev)), "focused scan");
             var copy = rows.Single(x => x.Page == Page.Duplicates);
@@ -111,13 +113,19 @@ static class Checks
             Check(ollamaModels.Count == 2 && ollamaModels.All(m => m.Exclusive.Length == 1 && !m.Exclusive.Any(p => p.Contains(sharedHex))), "ollama protects shared blobs");
 
             // GitHub update parser
-            Check(LinuxUpdater.CurrentVersion == "0.1.0-preview.3", "linux version comes from assembly");
-            Check(LinuxUpdater.PreferredPackageExt("Fedora Linux 41") == ".rpm"
-                && LinuxUpdater.PreferredPackageExt("Ubuntu 24.04 LTS") == ".deb"
-                && LinuxUpdater.PreferredPackageExt("Arch Linux") == ".tar.gz", "distro package preference");
+            Check(LinuxUpdater.CurrentVersion == "0.1.0-preview.4", "linux version comes from assembly");
+            Check(LinuxUpdater.DistroPackageExt("Fedora Linux 41") == ".rpm"
+                && LinuxUpdater.DistroPackageExt("Ubuntu 24.04 LTS") == ".deb"
+                && LinuxUpdater.DistroPackageExt("Arch Linux") == ".tar.gz", "distro package preference");
             var sampleJson = """{"html_url":"https://github.com/stvekoulo/purge/releases/tag/v1.0.17","assets":[{"name":"Purge-0.1.0-preview.4-linux-x64.deb","browser_download_url":"https://github.com/stvekoulo/purge/releases/download/v1.0.17/Purge-0.1.0-preview.4-linux-x64.deb","digest":"sha256:abc"}]}""";
+            Check(LinuxUpdater.CompareLinuxVersions("0.1.0-preview.10", "0.1.0-preview.3") > 0
+                && LinuxUpdater.CompareLinuxVersions("0.1.0-preview.3", "0.1.0") < 0
+                && LinuxUpdater.CompareLinuxVersions("0.1.0-preview.3.1", "0.1.0-preview.3") > 0
+                && LinuxUpdater.CompareLinuxVersions("0.1.0-preview.3", "v0.1.0-preview.3") == 0, "semver prerelease order");
             var parsed = LinuxUpdater.ParseRelease(sampleJson, "0.1.0-preview.3", "x64", ".deb");
             Check(parsed?.Version == "0.1.0-preview.4" && parsed.AssetName == "Purge-0.1.0-preview.4-linux-x64.deb", "update parser picks newer matching asset");
+            Check(LinuxUpdater.ParseRelease(sampleJson.Replace(".deb", ".AppImage"), "0.1.0-preview.3", "x64", ".AppImage")?.AssetName
+                == "Purge-0.1.0-preview.4-linux-x64.AppImage", "AppImage is offered its own format");
             var sameVer = LinuxUpdater.ParseRelease(sampleJson, "0.1.0-preview.4", "x64", ".deb");
             Check(sameVer != null && sameVer.AssetUrl == null, "same version is not offered as update");
 
@@ -129,6 +137,7 @@ static class Checks
             Check(!Scan().Rows.Any(x => x.Page == Page.Duplicates), "same size distinct contents");
             try { Scan(new CancellationToken(true)); throw new Exception("cancellation"); }
             catch (OperationCanceledException) { Check(true, "cancellation"); }
+            PortChecks.Run(root, Check);
             if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("PURGE_TEST_TRASH") == "1")
             {
                 var target = FileAt("trash-" + Guid.NewGuid() + ".txt", "temporary data");

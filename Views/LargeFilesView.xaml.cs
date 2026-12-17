@@ -43,7 +43,7 @@ public sealed partial class LargeFilesView : UserControl
             : Loc.T("Analyser", "Scan");
         ScanBtn.IsEnabled = !Store.IsCleaning && !Store.IsScanning && Store.HasActiveDrives;
 
-        FilesListView.IsEnabled = ScanBtn.IsEnabled;
+        FilesListView.IsEnabled = !Store.IsCleaning && Store.LargePhase != ScanPhase.Scanning;
         FoldersBtn.Content = Loc.T("Dossiers…", "Folders…");
         FoldersBtn.IsEnabled = ScanBtn.IsEnabled;
         KeepOneBtn.Content = Loc.T("Garder une copie", "Keep one of each");
@@ -73,7 +73,7 @@ public sealed partial class LargeFilesView : UserControl
         MoveBtn.IsEnabled = ScanBtn.IsEnabled && selected > 0;
         MoveBtn.Visibility = ClearBtn.Visibility = selected > 0 ? Visibility.Visible : Visibility.Collapsed;
         ClearBtn.IsEnabled = ScanBtn.IsEnabled;
-        ToolTipService.SetToolTip(ClearBtn, Loc.T("Tout désélectionner", "Clear selection"));
+        Hint.Set(ClearBtn, Loc.T("Tout désélectionner", "Clear selection"));
         SortLargest.Content = Loc.T("Plus gros", "Largest");
         SortSmallest.Content = Loc.T("Plus petits", "Smallest");
         SortNewest.Content = Loc.T("Plus récents", "Newest");
@@ -175,11 +175,11 @@ public sealed partial class LargeFilesView : UserControl
         }
     }
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    private void OnSearchChanged(object sender, TextChangedEventArgs e) => Hint.AfterTyping(SearchBox, text =>
     {
-        Store.LargeSearchQuery = SearchBox.Text ?? "";
+        Store.LargeSearchQuery = text;
         Store.ApplyLargeFilter();
-    }
+    });
 
     private void OnSizeChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -27,7 +27,9 @@ public sealed partial class EverythingElseView
             var dispatcher = DispatcherQueue;
             var watcher = _watch = new FileSystemWatcher(path)
             {
-                IncludeSubdirectories = true,
+                // Direct children only: below C:\Users something always changes, and every
+                // event restarted a full measurement of the folder.
+                IncludeSubdirectories = false,
                 NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
                     NotifyFilters.Size | NotifyFilters.LastWrite
             };

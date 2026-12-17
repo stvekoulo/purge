@@ -14,6 +14,7 @@ class Program : Application
     public static int Main(string[] args)
     {
         if (args is ["--self-test"]) return Checks.Run();
+        if (args is ["--scheduled-clean"]) return Schedule.Run();
         if (args is ["--capture", var dir]) Capture = Path.GetFullPath(dir);
         if (Capture == null && (!OperatingSystem.IsLinux() || UnixFile.geteuid() == 0))
         {
@@ -45,6 +46,7 @@ sealed class Preferences
     public List<string> History { get; set; } = [];
     public List<string> ExcludedPaths { get; set; } = [];
     public bool AutoCheckUpdates { get; set; }
+    public int ScheduleDays { get; set; }
 
     static readonly string FileName = Path.Combine(new DesktopPaths(DesktopPaths.Home(), true).Config,
         "purge-linux", "settings.json");
@@ -55,7 +57,7 @@ sealed class Preferences
         try
         {
             var p = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FileName));
-            if (p?.Days is 7 or 30 or 90 && p.Limit is 10 or 100 or 500 && p.History != null && p.Totals != null && p.ReminderDays is 0 or 7 or 30 or 90)
+            if (p?.Days is 7 or 30 or 90 && p.Limit is 10 or 100 or 500 && p.History != null && p.Totals != null && p.ReminderDays is 0 or 7 or 30 or 90 && p.ScheduleDays is 0 or 7 or 30)
             {
                 p.ExcludedPaths = (p.ExcludedPaths ?? [])
                     .Where(Path.IsPathFullyQualified)
@@ -100,6 +102,21 @@ static class Trash
         return excluded.Any(e => full == e || full.StartsWith(e + Path.DirectorySeparatorChar, StringComparison.Ordinal));
     }
 
+    /// Same rule as Windows DeletionSafetyPolicy: keys, credentials and password
+    /// vaults are never trashed, nor any folder that contains one.
+    static readonly string[] VaultRelative =
+    [
+        ".ssh", ".gnupg", ".aws", ".kube", ".azure", ".pki", ".password-store",
+        ".local/share/keyrings", ".config/1Password", ".config/Bitwarden", ".config/keepassxc",
+        ".config/Proton Pass",
+    ];
+
+    public static bool IsVault(string home, string path)
+    {
+        var vaults = VaultRelative.Select(v => Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(home, v)))).ToList();
+        return IsExcluded(path, vaults) || HasExcludedChild(path, vaults);
+    }
+
     public static bool HasExcludedChild(string dir, IReadOnlyList<string>? excluded)
     {
         if (excluded is not { Count: > 0 }) return false;
@@ -131,12 +148,12 @@ static class Trash
     {
         var ex = excluded ?? [];
         if (!item.Eligible || item.Page is not (Page.Cache or Page.Dev or Page.Large or Page.Duplicates)
-            || IsExcluded(item.Path, ex)) return false;
+            || IsExcluded(item.Path, ex) || IsVault(home, item.Path)) return false;
 
         if (item.Ollama is { } model)
         {
             if (DevAndAi.IsOllamaRunning()) return false;
-            if (model.AllPaths.Any(p => !RegularFile(home, p, out _) || IsExcluded(p, ex))) return false;
+            if (model.AllPaths.Any(p => !RegularFile(home, p, out _) || IsExcluded(p, ex) || IsVault(home, p))) return false;
             var root = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(model.Manifest)))) ?? "";
             if (!Directory.Exists(Path.Combine(root, "manifests"))) root = DevAndAi.OllamaRoot(home, true);
             return DevAndAi.MatchesOllama(model, DevAndAi.ReadOllama(root, home, ex, default));
@@ -146,7 +163,12 @@ static class Trash
         {
             if (!RegularDir(home, item.Path, out var dirId) || dirId.Inode != item.Id.Inode || dirId.Mount != item.Id.Mount
                 || HasExcludedChild(item.Path, ex)) return false;
-            return item.Page != Page.Dev || DevAndAi.CanCleanDev(home, item, ex);
+            return item.Page switch
+            {
+                Page.Dev => DevAndAi.CanCleanDev(home, item, ex),
+                Page.Cache => Leftovers.Orphan(home, new DesktopPaths(home, true).Data, item.Path),
+                _ => true
+            };
         }
 
         if (!RegularFile(home, item.Path, out var id) || id.Inode != item.Id.Inode || id.Mount != item.Id.Mount) return false;

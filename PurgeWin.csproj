@@ -22,9 +22,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
-    <Version>1.0.17</Version>
-    <FileVersion>1.0.17.0</FileVersion>
-    <AssemblyVersion>1.0.17.0</AssemblyVersion>
+    <!-- Single source of truth: FileVersion and AssemblyVersion derive from it. -->
+    <Version>1.0.18</Version>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(UpdatePreview)' == 'true'">
@@ -39,9 +38,9 @@
     <Compile Include="Tests\UpdatePreview.cs" Condition="'$(UpdatePreview)' == 'true'" />
     <Compile Include="Tests\ScopeIntegrationProbe.cs" Condition="'$(UxTest)' == 'true'" />
     <Compile Include="Tests\ScopeIntegrationProbe+Captures.cs" Condition="'$(UxTest)' == 'true'" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.*" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.*" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.14" />
   </ItemGroup>
 

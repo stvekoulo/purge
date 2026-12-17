@@ -11,6 +11,10 @@ public sealed partial class PurgeStore
     [ObservableProperty] public partial CleanOutcome? LastCleanOutcome { get; set; }
     [ObservableProperty] public partial bool ShowCelebration { get; set; }
     private bool CanClean => !IsScanning && !IsCleaning && HasActiveDrives;
+    private CancellationTokenSource? _cleanCts;
+
+    /// Stops between two items: what was already moved stays in the Recycle Bin.
+    public void CancelClean() => _cleanCts?.Cancel();
 
     internal async Task<CleanOutcome?> CleanDeletedAppAsync(string appName, IReadOnlyList<string> paths)
     {
@@ -41,7 +45,8 @@ public sealed partial class PurgeStore
         var duplicateKeepers = DuplicateFileVerifier.ResolveKeepers(
             LargeFileItems.Select(i => (i.FullPath, i.DuplicateGroupId, i.IsSelected)));
         var models = selected.Select(i => i.Ollama).OfType<OllamaModel>().ToArray();
-        return RunCleanAsync([], selected.Select(i => (i.Name, i.FullPath)).ToList(), "manual", duplicateKeepers, models: models);
+        return RunCleanAsync([], selected.Select(i => (i.Name, i.FullPath)).ToList(), "manual", duplicateKeepers, models: models,
+            scanned: Stamps(selected.Select(i => (i.FullPath, i.Bytes, i.LastModified))));
     }
 
     public Task<CleanOutcome?> CleanSelectedUninstallAsync()
@@ -55,9 +60,14 @@ public sealed partial class PurgeStore
         return RunCleanAsync([], targets, "manual");
     }
 
+    internal static Dictionary<string, ScanStamp> Stamps(IEnumerable<(string Path, long Bytes, DateTime Modified)> items) =>
+        items.DistinctBy(i => i.Path, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(i => i.Path, i => new ScanStamp(i.Bytes, i.Modified), StringComparer.OrdinalIgnoreCase);
+
     private async Task<CleanOutcome?> RunCleanAsync(List<CacheItem> caches, List<(string Title, string Path)> paths,
         string trigger, IReadOnlyDictionary<string, string>? duplicateKeepers = null,
-        IReadOnlyDictionary<string, DevItem>? devTargets = null, OllamaModel[]? models = null)
+        IReadOnlyDictionary<string, DevItem>? devTargets = null, OllamaModel[]? models = null,
+        IReadOnlyDictionary<string, ScanStamp>? scanned = null)
     {
         if (!CanClean || caches.Count + paths.Count == 0) return null;
         EnsureScanContext();
@@ -66,24 +76,26 @@ public sealed partial class PurgeStore
         var selectedLargePaths = LargeFileItems.Where(i => i.IsSelected)
             .Select(i => i.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         IsCleaning = true;
+        using var cancel = _cleanCts = new CancellationTokenSource();
+        var token = cancel.Token;
         NotifyScope();
         var progress = new Progress<string>(name => CleaningLabel = Loc.T($"Nettoyage de {name}…", $"Cleaning {name}…"));
         CleanOutcome outcome;
         try
         {
-            var cached = caches.Count == 0 ? new CleanOutcome(0, 0, [], []) : await FileDeleter.CleanAsync(caches, progress, scope);
+            var cached = caches.Count == 0 ? new CleanOutcome(0, 0, [], []) : await FileDeleter.CleanAsync(caches, progress, scope, token: token);
             var ordinary = paths.Where(p => models == null || !models.Any(m => m.Manifest == p.Path)).ToList();
             var direct = ordinary.Count == 0 ? new CleanOutcome(0, 0, [], [])
-                : await FileDeleter.CleanPathsAsync(ordinary, progress, scope, duplicateKeepers, devTargets);
+                : await FileDeleter.CleanPathsAsync(ordinary, progress, scope, duplicateKeepers, devTargets, token, scanned);
             outcome = new(cached.FreedBytes + direct.FreedBytes, cached.MovedCount + direct.MovedCount,
                 cached.MovedPaths.Concat(direct.MovedPaths).ToList(), cached.Failures.Concat(direct.Failures).ToList());
-            if (models is { Length: > 0 } && _scopeSession.IsCurrent(context))
+            if (models is { Length: > 0 } && _scopeSession.IsCurrent(context) && !token.IsCancellationRequested)
             {
                 var cleaned = await Task.Run(() => FileDeleter.CleanOllama(models, scope, progress));
                 outcome = new(outcome.FreedBytes + cleaned.FreedBytes, outcome.MovedCount + cleaned.MovedCount,
                     outcome.MovedPaths.Concat(cleaned.MovedPaths).ToList(), outcome.Failures.Concat(cleaned.Failures).ToList());
             }
-            if (trigger != "deleted-app" && Settings.EmptyRecycleBinAfterCleaning && outcome.MovedCount > 0)
+            if (trigger != "deleted-app" && Settings.EmptyRecycleBinAfterCleaning && outcome.MovedCount > 0 && !token.IsCancellationRequested)
             {
                 outcome = outcome with { RecycleBinEmptyRequested = true };
                 CleaningLabel = Loc.T("Vidage automatique de la Corbeille…", "Emptying Recycle Bin automatically…");
@@ -107,7 +119,16 @@ public sealed partial class PurgeStore
                 && !movedPaths.Contains(i.FullPath) && (File.Exists(i.FullPath) || Directory.Exists(i.FullPath))))
                 item.IsSelected = true;
         }
-        finally { IsCleaning = false; CleaningLabel = ""; NotifyScope(); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // An unexpected error must end as a reported failure, not as the
+            // fatal "reinstall Purge" screen. The history and a rescan show what moved.
+            App.LogCrash("Clean " + trigger, ex);
+            outcome = new(0, 0, [], [new CleanFailure(Loc.T("Nettoyage", "Cleaning"), ex.Message)]);
+            RecordOutcome(outcome, trigger);
+            _scopeCache.Clear();
+        }
+        finally { _cleanCts = null; IsCleaning = false; CleaningLabel = ""; NotifyScope(); }
         if (_scopeSession.IsCurrent(context))
         {
             if (caches.Count > 0) await ScanAppCachesAsync();

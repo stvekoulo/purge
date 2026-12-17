@@ -50,7 +50,7 @@ public static class UninstallCommand
     /// <summary>Builds a ProcessStartInfo that prefers silent/unattended flags when supported
     /// so batch uninstallation does not require manual clicks for each app.</summary>
     public static ProcessStartInfo CreateUnattendedStartInfo(
-        string? uninstallString, string? quietUninstallString = null, bool preferUnattended = true, bool isMsi = false)
+        string? uninstallString, string? quietUninstallString = null, bool preferUnattended = true)
     {
         if (preferUnattended && !string.IsNullOrWhiteSpace(quietUninstallString))
             return CreateStartInfo(quietUninstallString);
@@ -62,8 +62,9 @@ public static class UninstallCommand
         var exeName = Path.GetFileName(psi.FileName);
         var args = psi.Arguments ?? "";
 
-        // 1. MSI packages (msiexec.exe): convert /I to /X and add /passive /norestart
-        if (isMsi || exeName.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)
+        // 1. MSI packages (msiexec.exe): convert /I to /X and add /passive /norestart.
+        // Only for msiexec itself: an MSI-flagged app may launch its own bootstrapper.
+        if (exeName.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)
                   || exeName.Equals("msiexec", StringComparison.OrdinalIgnoreCase))
         {
             args = System.Text.RegularExpressions.Regex.Replace(args, @"(^|\s)/[iI](\s|\{)", "$1/X$2");
