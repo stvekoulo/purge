@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -70,22 +69,6 @@ sealed partial class Shell
     string filterType = "";
     LargeKind largeKind = LargeKind.All;
 
-    async Task<bool> Ask(string title, string detail, string confirm)
-    {
-        var dialog = new Window
-        {
-            Title = title, Background = Bg, Width = 490, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, RequestedThemeVariant = RequestedThemeVariant
-        };
-        var content = Stack(18); content.Margin = new(24);
-        content.Children.Add(Text(title, 18, Ink, true));
-        content.Children.Add(Note(detail));
-        content.Children.Add(Row(Btn(T("Annuler", "Cancel"), () => dialog.Close(false)),
-            Btn(confirm, () => dialog.Close(true), true)));
-        dialog.Content = content;
-        return await dialog.ShowDialog<bool>(this);
-    }
-
     async Task SwitchStartup(Item item)
     {
         if (Program.Capture != null || !OperatingSystem.IsLinux()) return;
@@ -94,9 +77,13 @@ sealed partial class Shell
         try
         {
             Autostart.Change(new DesktopPaths(home, true).Config, item);
-            await StartScan();
+            var fresh = await Task.Run(() => new Scanner(home, long.MaxValue, settings.Days, french: settings.French).Startup(default));
+            scan?.Rows.RemoveAll(x => x.Page == Page.Startup);
+            scan?.Rows.AddRange(fresh);
+            status = item.Title + (item.Disabled ? T(" : activée à la prochaine connexion", ": enabled at next sign-in") : T(" : désactivée à la prochaine connexion", ": disabled at next sign-in"));
         }
-        catch (Exception e) { status = e.Message; Paint(); }
+        catch (Exception e) { status = T("Modification refusée : ", "Change refused: ") + e.Message; }
+        Paint();
     }
 
     async Task Manage(Item item)
@@ -136,10 +123,17 @@ sealed partial class Shell
             using var job = Process.Start(info) ?? throw new IOException(executable);
             var bin = Path.GetFileName(executable);
             if (bin is "gnome-disks" or "gnome-software" or "plasma-discover" or "cosmic-store" or "pamac-manager") return;
+            working = true; status = T("Opération en cours…", "Working…"); Paint();
             await job.WaitForExitAsync();
-            status = job.ExitCode == 0 ? T("Opération terminée", "Operation complete") : T("Opération impossible", "Operation failed");
+            status = job.ExitCode switch
+            {
+                0 => T("Opération terminée", "Operation complete"),
+                126 or 127 when bin == "pkexec" => T("Autorisation refusée : rien n’a été modifié.", "Not authorized: nothing was changed."),
+                var code => T($"Opération impossible (code {code})", $"Operation failed (code {code})")
+            };
         }
-        catch (Exception e) { status = e.Message; }
+        catch (Exception e) { status = T("Opération impossible : ", "Operation failed: ") + e.Message; }
+        finally { working = false; }
         Paint();
     }
 
@@ -147,23 +141,25 @@ sealed partial class Shell
     {
         var result = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), RowSpacing = 14 };
         var tabs = Stack(5, true);
-        tabs.Children.Add(Btn(T("Applications au démarrage", "Startup apps") + "  " + Items(Page.Startup).Count(), () => { maintenance = false; Paint(); }, !maintenance));
+        // Maintenance and restore need no scan. The startup list does.
+        if (scan == null) maintenance = true;
+        else tabs.Children.Add(Btn(T("Applications au démarrage", "Startup apps") + "  " + Items(Page.Startup).Count(), () => { maintenance = false; Paint(); }, !maintenance));
         tabs.Children.Add(Btn(T("Maintenance système", "System maintenance"), () => { maintenance = true; Paint(); }, maintenance));
         result.Children.Add(tabs);
         var tools = Stack(12);
-        void Tool(string name, string desc, string? bin, Action action)
+        void Tool(string name, string desc, string? bin, Action action, string? verb = null)
         {
             var info = Stack(4); info.Children.Add(Text(name, 14, Ink, true)); info.Children.Add(Note(desc));
             bool installed = bin == null || DesktopMeta.ResolveTool(bin) != null || Program.Capture != null;
-            var run = Btn(installed ? T("Exécuter", "Run") : T("Indisponible", "Unavailable"), action);
-            run.IsEnabled = installed;
+            var run = Btn(installed ? verb ?? T("Exécuter", "Run") : T("Indisponible", "Unavailable"), action);
+            run.IsEnabled = installed; Named(run, name + " · " + (verb ?? T("Exécuter", "Run")), false);
             tools.Children.Add(Card(Row(info, run)));
         }
         Tool(T("Cache des polices", "Font cache"), T("Actualiser l’index des polices accessibles.", "Refresh the font index."), "fc-cache", () => _ = RunTool("fc-cache", "-f"));
         Tool(T("Base des applications", "Application database"), T("Mettre à jour les associations MIME personnelles.", "Refresh user MIME associations."),
             "update-desktop-database", () => _ = RunTool("update-desktop-database", Path.Combine(new DesktopPaths(home, true).Data, "applications")));
-        Tool(T("Utilitaire de disques", "Disk utility"), T("Examiner les volumes dans Disques de GNOME.", "Inspect volumes in GNOME Disks."), "gnome-disks", () => _ = RunTool("gnome-disks"));
-        Tool(T("Corbeille", "Trash"), T("Examiner les fichiers et restaurer une sélection.", "Review files and restore a selection."), null, () => _ = RestoreAsync());
+        Tool(T("Utilitaire de disques", "Disk utility"), T("Examiner les volumes dans Disques de GNOME.", "Inspect volumes in GNOME Disks."), "gnome-disks", () => _ = RunTool("gnome-disks"), T("Ouvrir", "Open"));
+        Tool(T("Corbeille", "Trash"), T("Examiner les fichiers et restaurer une sélection.", "Review files and restore a selection."), null, () => _ = RestoreAsync(), T("Examiner", "Review"));
         // Optional tools are listed only when installed. Root ones go through pkexec (polkit prompt).
         void Maintain(string name, string desc, string bin, bool root, params string[] args)
         {

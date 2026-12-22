@@ -1,4 +1,4 @@
-﻿<!-- Purge colour tokens, warm graphite & alabaster design tokens for Purge on Windows.
+<!-- Purge colour tokens, warm graphite & alabaster design tokens for Purge on Windows.
      Warm graphite neutrals. Views reference these brushes by job, never raw hex. -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -42,19 +42,11 @@
       <SolidColorBrush x:Key="ChartDevToolsTile" Color="#0072B2"/>
       <SolidColorBrush x:Key="ChartEverythingElse" Color="#8C8983"/>
       <SolidColorBrush x:Key="ChartFreeSpace" Color="#DAD7D2"/>
-      <SolidColorBrush x:Key="ManagedInApps" Color="#3478C6"/>
-      <SolidColorBrush x:Key="YourFiles" Color="#C98A2C"/>
-      <SolidColorBrush x:Key="LeftAlone" Color="#B8564B"/>
-      <SolidColorBrush x:Key="ManagedByWindows" Color="#8C8983"/>
+      <SolidColorBrush x:Key="ManagedInApps" Color="#3E8FD3"/>
+      <SolidColorBrush x:Key="YourFiles" Color="#D39B2F"/>
+      <SolidColorBrush x:Key="LeftAlone" Color="#CC6655"/>
+      <SolidColorBrush x:Key="ManagedByWindows" Color="#8A8781"/>
       <!-- Checkbox accent = actionPrimary -->
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#353431"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#42403D"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#2A2927"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="#353431"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" Color="#42403D"/>
-      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#FFFFFF"/>
-      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#FFFFFF"/>
-      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminate" Color="#FFFFFF"/>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="TextPrimary" Color="#ECEAE6"/>
@@ -94,18 +86,10 @@
       <SolidColorBrush x:Key="ChartDevToolsTile" Color="#1E78BA"/>
       <SolidColorBrush x:Key="ChartEverythingElse" Color="#A8A49D"/>
       <SolidColorBrush x:Key="ChartFreeSpace" Color="#4E4B47"/>
-      <SolidColorBrush x:Key="ManagedInApps" Color="#4285D6"/>
-      <SolidColorBrush x:Key="YourFiles" Color="#D4953A"/>
-      <SolidColorBrush x:Key="LeftAlone" Color="#C46458"/>
+      <SolidColorBrush x:Key="ManagedInApps" Color="#5AA9E6"/>
+      <SolidColorBrush x:Key="YourFiles" Color="#E3B04B"/>
+      <SolidColorBrush x:Key="LeftAlone" Color="#D9786A"/>
       <SolidColorBrush x:Key="ManagedByWindows" Color="#6E6B66"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#ECEAE6"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#F6F4F1"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#D8D5D0"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="#ECEAE6"/>
-      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" Color="#F6F4F1"/>
-      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#171615"/>
-      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#171615"/>
-      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminate" Color="#171615"/>
     </ResourceDictionary>
     <!-- Same roles as ThemeBrushes.HighContrastIndex. Chart colours stay: they identify categories. -->
     <ResourceDictionary x:Key="HighContrast">
@@ -146,9 +130,9 @@
       <SolidColorBrush x:Key="ChartDevToolsTile" Color="#1E78BA"/>
       <SolidColorBrush x:Key="ChartEverythingElse" Color="#A8A49D"/>
       <SolidColorBrush x:Key="ChartFreeSpace" Color="{ThemeResource SystemColorGrayTextColor}"/>
-      <SolidColorBrush x:Key="ManagedInApps" Color="#4285D6"/>
-      <SolidColorBrush x:Key="YourFiles" Color="#D4953A"/>
-      <SolidColorBrush x:Key="LeftAlone" Color="#C46458"/>
+      <SolidColorBrush x:Key="ManagedInApps" Color="#5AA9E6"/>
+      <SolidColorBrush x:Key="YourFiles" Color="#E3B04B"/>
+      <SolidColorBrush x:Key="LeftAlone" Color="#D9786A"/>
       <SolidColorBrush x:Key="ManagedByWindows" Color="#6E6B66"/>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>

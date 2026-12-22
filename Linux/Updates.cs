@@ -40,6 +40,9 @@ static class LinuxUpdater
             return ".rpm";
         if (lower.Contains("ubuntu") || lower.Contains("debian") || lower.Contains("zorin") || lower.Contains("mint") || lower.Contains("pop!_os") || lower.Contains("elementary"))
             return ".deb";
+        // Derivatives keep the marker file of the distribution they come from.
+        if (File.Exists("/etc/debian_version")) return ".deb";
+        if (File.Exists("/etc/redhat-release")) return ".rpm";
         return ".tar.gz";
     }
 
@@ -130,7 +133,8 @@ static class LinuxUpdater
             var json = await response.Content.ReadAsStringAsync(token);
             return (ParseRelease(json, CurrentVersion, CurrentArch(), PreferredPackageExt(distro)), null);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException
+            or InvalidOperationException or KeyNotFoundException)
         {
             return (null, ex.Message);
         }

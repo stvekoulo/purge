@@ -15,7 +15,7 @@ public sealed partial class ScheduledPreview : UserControl
         content.Candidates.ItemsSource = rows;
         content.Summary.Text = rows.Count == 0
             ? Loc.T("Aucun cache éligible", "No eligible caches")
-            : Loc.T($"{rows.Count} emplacements", $"{rows.Count} locations") + " · " + ByteFormatter.Format(rows.Sum(r => r.Bytes));
+            : Loc.T($"{rows.Count} emplacement{Loc.S(rows.Count)}", $"{rows.Count} location{Loc.S(rows.Count)}") + " · " + ByteFormatter.Format(rows.Sum(r => r.Bytes));
         content.Explanation.Text = firstRun
             ? Loc.T("Seuls les éléments de cette liste encore sûrs iront à la Corbeille. Après ce premier nettoyage, les prochains nettoyages planifiés traiteront automatiquement les caches sûrs, sans vider la Corbeille.",
                     "Only listed items still marked safe will move to the Recycle Bin. After this first cleanup, scheduled runs will automatically move safe caches without emptying the Recycle Bin.")
@@ -29,6 +29,6 @@ public sealed partial class ScheduledPreview : UserControl
             CloseButtonText = firstRun ? Loc.T("Plus tard", "Not now") : Loc.T("Fermer", "Close"),
             DefaultButton = ContentDialogButton.Close,
         };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        return await dialog.OpenAsync() == ContentDialogResult.Primary;
     }
 }

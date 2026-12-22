@@ -27,6 +27,7 @@ public static class FileDeleter
 
         foreach (var item in items)
         {
+            if (token.IsCancellationRequested) break;
             progress?.Report(item.Title);
             // One clear reason instead of an "access denied" for every file inside.
             if (item.Entry.NeedsAdmin && !StartupManagerService.IsElevated)

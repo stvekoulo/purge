@@ -42,6 +42,16 @@ if (args.Contains("--wait-for-update"))
     return 0;
 }
 
+if (args.Contains("--task-fixture"))
+{
+    // Real Task Scheduler round trip, under a name the application never uses.
+    var name = "PurgeTaskTest_" + Guid.NewGuid().ToString("N");
+    bool ok = new[] { "weekly", "monthly", "quarterly", "custom" }.All(f => ScheduledTask.Create(f, Environment.ProcessPath!, name));
+    ok &= ScheduledTask.Delete(name);
+    Console.WriteLine($"Disposable scheduled task round trip: {(ok ? "PASS" : "FAIL")}");
+    return ok ? 0 : 1;
+}
+
 int failed = 0;
 void Check(string name, bool result)
 {
@@ -53,6 +63,9 @@ Check("Three and four part versions are equal", UpdateService.CompareVersions("1
 Check("Same version is never an update", UpdateService.CompareVersions("1.0.3", "1.0.3") == 0);
 Check("New patch is an update", UpdateService.CompareVersions("1.0.4", "1.0.3") > 0);
 Check("Version prefixes and metadata are normalized", UpdateService.CompareVersions("v1.0.3+build", "1.0.3.0") == 0);
+var quarterly = ScheduledTask.Xml("quarterly", @"C:\Purge & Co\Purge.exe", new DateTime(2026, 11, 5)).ToString();
+Check("Quarterly reminders keep a three month step across the year", new[] { "February", "May", "August", "November" }.All(m => quarterly.Contains($"<{m} />"))
+    && quarterly.Contains("<StartWhenAvailable>true<") && quarterly.Contains("<DisallowStartIfOnBatteries>false<"));
 var fixture = new UpdateScenarios();
 Check("Current release is not offered", UpdateRelease.Parse(fixture.Release(), "1.0.4", "x64") == null);
 Check("Older release is not offered", UpdateRelease.Parse(fixture.Release(), "1.1.0", "x64") == null);

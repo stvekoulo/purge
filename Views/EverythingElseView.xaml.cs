@@ -81,7 +81,7 @@ public sealed partial class EverythingElseView : UserControl
         try
         {
             var entries = path == null
-                ? await EverythingElseScanner.MeasureAsync(Store.DiskUsed, 0, Store.TrashBytes, context.Scope.Roots, load.Token, context.Scope.Excluded)
+                ? await EverythingElseScanner.MeasureAsync(Store.DiskUsed, context.Scope.Roots, load.Token, context.Scope.Excluded)
                 : await FolderExplorer.ReadAsync(path, context.Scope, load.Token);
             if (load.IsCancellationRequested || !ReferenceEquals(context, Store.CurrentScanContext)) return;
             SetEntries(entries);
@@ -137,16 +137,15 @@ public sealed partial class EverythingElseView : UserControl
         FolderSearch.PlaceholderText = Loc.T("Rechercher un dossier ou un chemin", "Search folders or paths");
         ExploreBtn.Content = Loc.T("Explorer le dossier", "Explore folder");
         RevealBtn.Content = Loc.T("Afficher dans Windows", "Show in Windows");
-        AutomationProperties.SetName(ParentBtn, Loc.T("Revenir au dossier précédent", "Go to parent folder"));
-        ToolTipService.SetToolTip(ParentBtn, Loc.T("Dossier parent", "Parent folder"));
+        Hint.Set(ParentBtn, Loc.T("Revenir au dossier précédent", "Go back to the previous folder"));
         AutomationProperties.SetName(BucketPicker, Loc.T("Catégorie de dossiers", "Folder category"));
-        AutomationProperties.SetName(CopyPathBtn, Loc.T("Copier le chemin", "Copy path"));
+        Hint.Set(CopyPathBtn, Loc.T("Copier le chemin", "Copy path"));
         if (_loadFailed)
             FolderStatus.Text = Loc.T("Dossier inaccessible. Revenez en arrière ou actualisez.", "Folder unavailable. Go back or refresh.");
         else if (_busy)
             FolderStatus.Text = Loc.T("Lecture des dossiers… Vous pouvez toujours faire défiler ou revenir en arrière.",
                 "Reading folders… You can still scroll or go back.");
-        else if (!_busy)
+        else
             FolderStatus.Text = Loc.T("Lecture seule · ≈ indique une taille estimée. Explorez un dossier pour affiner.",
                 "Read only · ≈ marks an estimated size. Explore a folder to refine it.")
                 + (_entries.Count >= 2000 ? Loc.T(" · 2 000 premiers éléments.", " · First 2,000 items.") : "");

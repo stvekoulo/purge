@@ -30,6 +30,9 @@ public static class Loc
 
     public static string T(string fr, string en) => IsEn ? en : fr;
 
+    /// Plural mark in the active language: "0 fichier" but "0 files".
+    public static string S(long count) => count == 1 || (!IsEn && count == 0) ? "" : "s";
+
     // French for a French Windows; English for every other language.
     private static string DetectDefault() =>
         string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "fr", StringComparison.OrdinalIgnoreCase) ? "fr" : "en";

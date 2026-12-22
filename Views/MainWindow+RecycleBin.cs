@@ -52,7 +52,7 @@ public sealed partial class MainWindow
             Loc.T("Les éléments de ce périmètre seront supprimés définitivement, y compris ceux déjà présents avant le dernier nettoyage.",
                 "Items in this scope will be permanently deleted, including those present before the last cleanup."),
             Loc.T("Vider définitivement", "Permanently empty"));
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && ReferenceEquals(context, store.CurrentScanContext))
+        if (await dialog.OpenAsync() == ContentDialogResult.Primary && ReferenceEquals(context, store.CurrentScanContext))
             await ShowTrashResult(await store.ActOnTrashAsync(false));
     }
 
@@ -65,7 +65,7 @@ public sealed partial class MainWindow
                 "Windows will return items in this scope to their original locations. Confirm any file conflicts in Windows."),
             Loc.T("Restaurer ce périmètre", "Restore this scope"));
         dialog.SecondaryButtonText = Loc.T("Choisir dans Windows", "Choose in Windows");
-        var choice = await dialog.ShowAsync();
+        var choice = await dialog.OpenAsync();
         if (choice == ContentDialogResult.Secondary) ExplorerReveal.Show("shell:RecycleBinFolder");
         if (choice == ContentDialogResult.Primary && ReferenceEquals(context, store.CurrentScanContext))
             await ShowTrashResult(await store.ActOnTrashAsync(true));
@@ -79,7 +79,7 @@ public sealed partial class MainWindow
             Loc.T("Après un nettoyage manuel, toute la Corbeille des disques concernés sera vidée définitivement, y compris les anciens éléments. Cette option est désactivée par défaut.",
                 "After a manual cleanup, the entire Recycle Bin on the affected drives will be permanently emptied, including older items. This option is off by default."),
             Loc.T("Activer l'option", "Enable option"));
-        bool enable = await dialog.ShowAsync() == ContentDialogResult.Primary;
+        bool enable = await dialog.OpenAsync() == ContentDialogResult.Primary;
         store.SetAutoEmptyRecycleBin(enable);
         AutoEmptyTrashItem.IsChecked = enable;
     }
@@ -93,10 +93,7 @@ public sealed partial class MainWindow
 
     private async Task ShowTrashResult(TrashActionResult? result)
     {
-        if (result == null) return;
-        await new ContentDialog { XamlRoot = RootGrid.XamlRoot,
-            Title = Loc.T("Corbeille", "Recycle Bin"),
-            Content = new TextBlock { Text = PurgeStore.Shared.TrashActionMessage, TextWrapping = TextWrapping.Wrap, MaxWidth = 440 },
-            CloseButtonText = "OK" }.ShowAsync();
+        if (result != null)
+            await Dialogs.NoticeAsync(RootGrid.XamlRoot, Loc.T("Corbeille", "Recycle Bin"), PurgeStore.Shared.TrashActionMessage);
     }
 }

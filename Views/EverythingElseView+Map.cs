@@ -118,7 +118,8 @@ public sealed partial class EverythingElseView
                 Background = ThemeBrushes.Get(fill),
                 BorderBrush = ThemeBrushes.Get(_selected?.Id == folder.Id ? "TextPrimary" : "BorderSubtle"),
                 BorderThickness = new(_selected?.Id == folder.Id ? 2 : 1),
-                IsHitTestVisible = true,
+                IsTabStop = true,
+                UseSystemFocusVisuals = true,
                 Tag = folder
             };
             AutomationProperties.SetName(tileBorder, folder.DisplayName + " · " + folder.SizeText);
@@ -152,7 +153,7 @@ public sealed partial class EverythingElseView
                 UpdateInspector();
             };
 
-            tileBorder.Tapped += async (_, _) =>
+            async Task SelectOrOpenAsync()
             {
                 if (_selected?.Id == folder.Id && folder.IsDirectory && !string.IsNullOrEmpty(folder.FullPath) && !_busy && _path != folder.FullPath)
                 {
@@ -164,6 +165,17 @@ public sealed partial class EverythingElseView
                     UpdateInspector();
                     RenderTreemap();
                 }
+            }
+            tileBorder.Tapped += async (_, _) => await SelectOrOpenAsync();
+            // Arrows move between tiles; Enter selects one, then opens it, as a click does.
+            tileBorder.GotFocus += (_, _) => ShowFolderHover(folder);
+            tileBorder.LostFocus += (_, _) => UpdateInspector();
+            tileBorder.KeyDown += async (_, e) =>
+            {
+                if (e.Key is not (Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Space)) return;
+                e.Handled = true;
+                await SelectOrOpenAsync();
+                TreemapCanvas.Children.OfType<Border>().FirstOrDefault(t => ReferenceEquals(t.Tag, folder))?.Focus(FocusState.Keyboard);
             };
             tileBorder.DoubleTapped += async (_, _) =>
             {

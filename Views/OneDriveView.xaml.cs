@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using PurgeWin.Models;
 using PurgeWin.Controls;
 using PurgeWin.Theme;
@@ -36,7 +35,7 @@ public sealed partial class OneDriveView : UserControl
 
         ScanBtn.IsBusy = Store.OneDrivePhase == ScanPhase.Scanning;
         ScanBtn.Content = Store.OneDrivePhase == ScanPhase.Scanning
-            ? Loc.T("Analyse en cours...", "Scanning...")
+            ? Loc.T("Analyse en cours…", "Scanning…")
             : Loc.T("Analyser", "Scan");
         ScanBtn.IsEnabled = !Store.IsCleaning && !Store.IsScanning && Store.HasActiveDrives;
 
@@ -48,7 +47,7 @@ public sealed partial class OneDriveView : UserControl
 
         CleanSelectedBtn.IsBusy = Store.IsCleaning;
         CleanSelectedBtn.Content = Store.IsCleaning
-            ? Loc.T("Traitement...", "Processing...")
+            ? Loc.T("Traitement…", "Processing…")
             : Store.SelectedOneDriveCount > 0
                 ? Loc.T($"Corbeille ({ByteFormatter.Format(Store.SelectedOneDriveBytes)})",
                         $"Move to Recycle Bin ({ByteFormatter.Format(Store.SelectedOneDriveBytes)})")
@@ -74,12 +73,13 @@ public sealed partial class OneDriveView : UserControl
 
         SelectAllCheck.Content = Loc.T("Tout sélectionner", "Select all");
         SelectAllCheck.IsChecked = Store.IsAllOneDriveSelected;
-        SearchBox.PlaceholderText = Loc.T("Rechercher un fichier...", "Search files...");
+        SearchBox.PlaceholderText = Loc.T("Rechercher un fichier…", "Search files…");
         int hidden = Store.SelectedOneDriveCount - Store.FilteredOneDriveItems.Count(i => i.IsSelected);
         SelectionSummary.Text = hidden > 0 ? Loc.T($"{hidden} hors filtre · ", $"{hidden} hidden · ") + Store.SelectedOneDriveSummaryText
             : Store.SelectedOneDriveSummaryText;
         ToolTipService.SetToolTip(SelectionSummary, SelectionSummary.Text);
 
+        Hint.Set(SortCombo, Loc.T("Trier par", "Sort by"));
         SortSizeItem.Content = Loc.T("Plus gros", "Largest");
         SortDateItem.Content = Loc.T("Plus récents", "Newest");
         SortNameItem.Content = Loc.T("Nom", "Name");
@@ -131,7 +131,6 @@ public sealed partial class OneDriveView : UserControl
             var confirm = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
                 Title = Loc.T("Conserver uniquement en ligne ?", "Keep online only?"),
                 Content = new ScrollViewer { MaxHeight = 320, Content = new TextBlock
                 {
@@ -144,19 +143,14 @@ public sealed partial class OneDriveView : UserControl
                 CloseButtonText = Loc.T("Annuler", "Cancel"),
                 DefaultButton = ContentDialogButton.Close
             };
-            if (await confirm.ShowAsync() != ContentDialogResult.Primary || !ReferenceEquals(context, Store.CurrentScanContext)
+            if (await confirm.OpenAsync() != ContentDialogResult.Primary || !ReferenceEquals(context, Store.CurrentScanContext)
                 || !targets.SequenceEqual(Store.OneDriveItems.Where(i => i.IsSelected && i.CanEvictLocalCopy))) return;
         }
-        int evicted = await Store.EvictOneDriveAsync(item?.FullPath);
-        if (evicted < targets.Length && XamlRoot != null && ReferenceEquals(context, Store.CurrentScanContext))
-            await new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                Title = "OneDrive",
-                Content = Loc.T($"{evicted} sur {targets.Length} en ligne uniquement. Vérifiez la synchronisation OneDrive et les fichiers ouverts.",
-                    $"{evicted} of {targets.Length} are online only. Check OneDrive synchronization and open files."),
-                CloseButtonText = "OK"
-            }.ShowAsync();
+        if (await Store.EvictOneDriveAsync(item?.FullPath) is { } evicted && evicted < targets.Length
+            && ReferenceEquals(context, Store.CurrentScanContext))
+            await Dialogs.NoticeAsync(XamlRoot, "OneDrive",
+                Loc.T($"{evicted} sur {targets.Length} libéré{Loc.S(evicted)} de ce PC. Les autres restent sur le disque : vérifiez que OneDrive a fini la synchronisation et que les fichiers sont fermés.",
+                    $"{evicted} of {targets.Length} freed from this PC. The others stay on disk: check that OneDrive has finished syncing and the files are closed."));
     }
 
     private async void OnCleanSelectedClick(object sender, RoutedEventArgs e)
@@ -207,17 +201,5 @@ public sealed partial class OneDriveView : UserControl
     {
         if (sender is Button { Tag: string p } && !string.IsNullOrEmpty(p))
             ExplorerReveal.Show(p);
-    }
-
-    private void OnRowPointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is Border border)
-            border.BorderBrush = ThemeBrushes.Get(this, "BorderStrong");
-    }
-
-    private void OnRowPointerExited(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is Border border)
-            border.BorderBrush = ThemeBrushes.Get(this, "Hairline");
     }
 }

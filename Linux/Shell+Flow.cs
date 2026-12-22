@@ -1,4 +1,7 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using System.Diagnostics;
 
@@ -41,6 +44,36 @@ sealed partial class Shell
         }
     }
 
+    // Every change rebuilds the page. Keyboard focus goes back to the control of the same name.
+    void RestoreFocus(Control? before)
+    {
+        static string? Key(Control c) => AutomationProperties.GetName(c) ?? ((c as ContentControl)?.Content as TextBlock)?.Text ?? (c as TextBox)?.Watermark;
+        if (before == null || Key(before) is not { Length: > 0 } key) return;
+        var method = before.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+        Dispatcher.UIThread.Post(() =>
+        {
+            var same = (Content as Control)?.GetLogicalDescendants().OfType<Control>().FirstOrDefault(c => c.Focusable && Key(c) == key);
+            same?.Focus(method);
+            if (same is TextBox box) box.CaretIndex = box.Text?.Length ?? 0;
+        }, DispatcherPriority.Loaded);
+    }
+
+    void SetLanguage(bool french)
+    {
+        settings.French = french;
+        status = ""; updateMessage = null;
+        foreach (var results in new[] { scan, previous }) if (results != null) Texts.Translate(results.Rows, french);
+        cacheDetail = null; selected.Clear();
+        Save();
+    }
+
+    /// Results of another folder are never shown under the new one.
+    void SetScope(string? folder)
+    {
+        if (scope != folder) scan = null;
+        scope = folder;
+    }
+
     void Open(string path)
     {
         if (!OperatingSystem.IsLinux() || Program.Capture != null) return;
@@ -56,6 +89,7 @@ sealed partial class Shell
     {
         if (Program.Capture != null || running != null) return;
         using var work = running = new();
+        previous = scan;
         selected.Clear(); scan = null; offset = 0;
         status = T("Analyse… ", "Scanning… ") + BaseFolder; Paint();
         try
@@ -70,16 +104,23 @@ sealed partial class Shell
                 var msg = T("Analyse : ", "Scanning: ") + step;
                 Dispatcher.UIThread.Post(() => { status = msg; if (statusLine != null) statusLine.Text = msg; });
             }
+            bool french = settings.French;
             var scanner = new Scanner(home, settings.Limit * 1000000L, settings.Days, scope: scope,
-                excluded: settings.ExcludedPaths, french: settings.French, onProgress: OnProgress);
+                excluded: settings.ExcludedPaths, french: french, onProgress: OnProgress);
             var result = await Task.Run(() => scanner.Run(work.Token));
             work.Token.ThrowIfCancellationRequested();
             scan = result;
-            status = (page == Page.Home ? T("Analysé à ", "Scanned at ") + DateTime.Now.ToShortTimeString() : "") +
-                (scan.Skipped > 0 ? $" · {scan.Skipped} " + T("ignorés", "skipped") : "");
+            if (french != settings.French) Texts.Translate(scan.Rows, settings.French);
+            int skipped = scan.Skipped;
+            status = page != Page.Home ? "" : T("Analysé à ", "Scanned at ") + DateTime.Now.ToShortTimeString()
+                + (skipped == 0 ? "" : T($" · {skipped} dossier{S(skipped)} ignoré{S(skipped)}", $" · {skipped} folder{S(skipped)} skipped"));
         }
-        catch (OperationCanceledException) { status = T("Analyse annulée", "Scan cancelled"); }
-        catch (Exception ex) { status = ex.Message; }
-        finally { running = null; Paint(); }
+        catch (OperationCanceledException)
+        {
+            scan = previous;
+            status = T("Analyse annulée", "Scan cancelled") + (scan == null ? "" : T(" · résultats précédents conservés", " · previous results kept"));
+        }
+        catch (Exception ex) { scan = previous; status = T("Analyse impossible : ", "Scan failed: ") + ex.Message; }
+        finally { running = null; previous = null; Paint(); }
     }
 }

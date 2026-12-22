@@ -51,10 +51,9 @@ public sealed partial class DriveScopeBar : UserControl
             DrivePicker.SelectedItem = Store.Drives.FirstOrDefault(d => d.Key == Store.Settings.SelectedDrive);
             DrivePicker.IsEnabled = !Store.IsCleaning;
             RefreshButton.IsEnabled = !Store.IsCleaning && !Store.IsScanning;
-            ScopeLabel.Text = Loc.T("Afficher", "Show");
             ScopeStatus.Text = Store.IsCleaning ? Store.CleaningLabel : Store.ScopeStatus;
             StopButton.Content = Loc.T("Arrêter", "Stop");
-            StopButton.Visibility = Store.IsScanning || Store.IsCleaning ? Visibility.Visible : Visibility.Collapsed;
+            StopButton.Visibility = Store.IsScanning || Store.CanCancelClean ? Visibility.Visible : Visibility.Collapsed;
             ScanRing.Visibility = Store.IsScanning ? Visibility.Visible : Visibility.Collapsed;
             ScanRing.IsActive = Store.IsScanning;
             AutomationProperties.SetName(DrivePicker, Loc.T("Disque affiché dans toutes les analyses", "Drive shown in all scans"));

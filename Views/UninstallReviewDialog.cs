@@ -35,7 +35,6 @@ public static class UninstallReviewDialog
         var dialog = new ContentDialog
         {
             XamlRoot = root, Content = panel, DefaultButton = ContentDialogButton.Close,
-            RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
             Title = apps.Count == 1 ? Loc.T($"Désinstaller {apps[0].DisplayName} ?", $"Uninstall {apps[0].DisplayName}?")
                 : Loc.T("Vérifier les applications", "Review apps"),
             CloseButtonText = Loc.T("Annuler", "Cancel")
@@ -77,7 +76,7 @@ public static class UninstallReviewDialog
             };
         }
         Update();
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary ||
+        if (await dialog.OpenAsync() != ContentDialogResult.Primary ||
             !ReferenceEquals(context, store.CurrentScanContext) || !selected.All(store.InstalledApps.Contains)) return false;
         var approved = checks.Where(c => selected.Contains(c.App) && c.Box.IsEnabled && c.Box.IsChecked == true)
             .Select(c => c.Item.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);

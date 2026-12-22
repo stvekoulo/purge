@@ -61,7 +61,6 @@ public sealed partial class PurgeStore
         Settings.Appearance = appearance;
         SaveSettings();
         ThemeBrushes.ApplyAppearance(appearance);
-        RefreshAllFilteredViews();
     }
 
     public void RefreshAllFilteredViews() => OnUi(() =>

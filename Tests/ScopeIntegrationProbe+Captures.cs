@@ -59,7 +59,7 @@ internal static partial class ScopeIntegrationProbe
         var recapYear = DateTime.Now.Month == 1 ? DateTime.Now.Year - 1 : DateTime.Now.Year;
         for (int i = 1; i <= 10; i++)
             store.History.Entries.Add(new HistoryEntry { Date = new DateTime(recapYear, i, 1), ItemCount = 8,
-                FreedBytes = 500_000_000, Trigger = "safe" });
+                FreedBytes = 600_000_000, Trigger = "safe" });
         results["Annual recap season and threshold"] = YearRecap.PromotedYear(store.History, new DateTime(recapYear, 12, 1)) == recapYear
             && YearRecap.PromotedYear(store.History, new DateTime(recapYear + 1, 1, 31)) == recapYear
             && YearRecap.PromotedYear(store.History, new DateTime(recapYear + 1, 2, 1)) == null;

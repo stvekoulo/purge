@@ -15,8 +15,7 @@ public partial class App : Application
         var cliArgs = Environment.GetCommandLineArgs();
         bool isHeadless = cliArgs.Any(a => a.Equals("--scheduled-clean", StringComparison.OrdinalIgnoreCase)
             || a.Equals("--uninstall-cleanup", StringComparison.OrdinalIgnoreCase));
-        bool isTesting = cliArgs.Any(a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase)
-            || a.Equals("--screenshots", StringComparison.OrdinalIgnoreCase));
+        bool isTesting = cliArgs.Any(a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase));
 
         if (!isHeadless && !isTesting)
         {

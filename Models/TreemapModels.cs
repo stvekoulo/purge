@@ -1,5 +1,4 @@
-﻿using PurgeWin.Utilities;
-using Windows.Foundation;
+﻿using Windows.Foundation;
 
 namespace PurgeWin.Models;
 

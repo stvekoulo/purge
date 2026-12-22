@@ -97,7 +97,7 @@ public static partial class DevScanner
             "Fermez les tests en cours. Puppeteer devra télécharger les navigateurs à nouveau.",
             "Stop running tests first. Puppeteer will need to download these browsers again.",
             ["%USERPROFILE%\\.cache\\puppeteer"]),
-        new("dev-pub", "Cache Dart Pub", "Dart Pub cache", "dart", SafetyLevel.Medium,
+        new("dev-pub", "Cache Dart Pub", "Dart Pub cache", "flutter", SafetyLevel.Medium,
             "Paquets téléchargés pour Dart et Flutter. Relancez dart pub get dans les projets concernés.",
             "Packages downloaded for Dart and Flutter. Run dart pub get again in affected projects.",
             ["%LOCALAPPDATA%\\Pub\\Cache\\hosted"]),
@@ -123,7 +123,7 @@ public static partial class DevScanner
         new(".svelte-kit", "SvelteKit", "nodedotjs", ["package.json"], SafetyLevel.Safe, "npm run build"),
         new(".astro", "Astro", "nodedotjs", ["package.json"], SafetyLevel.Safe, "npm run build"),
         new(".turbo", "Turborepo", "turbo", ["package.json"], SafetyLevel.Safe, "npx turbo build"),
-        new(@"node_modules\.cache\turbo", "Turborepo", "turborepo", ["package.json"], SafetyLevel.Medium, "npx turbo build"),
+        new(@"node_modules\.cache\turbo", "Turborepo", "turbo", ["package.json"], SafetyLevel.Medium, "npx turbo build"),
         new(@".angular\cache", "Angular", "angular", ["angular.json"], SafetyLevel.Medium, "ng build"),
         new(".parcel-cache", "Parcel", "nodedotjs", ["package.json"], SafetyLevel.Medium, "npm run build"),
         new("target", "Rust", "rust", ["Cargo.toml"], SafetyLevel.Safe, "cargo build"),
@@ -206,7 +206,7 @@ public static partial class DevScanner
             var paths = File.Exists(ini) && scope.CanDelete(ini) && !PathExpander.IsReparsePoint(ini) ? new List<string> { dir, ini } : new List<string> { dir };
             emit(new DevItem
             {
-                Id = $"avd:{dir}", Title = $"AVD : {name}", Subtitle = dir,
+                Id = $"avd:{dir}", Title = $"Émulateur Android : {name}", TitleEn = $"Android emulator: {name}", Subtitle = dir,
                 Explanation = "Image système et données de l'émulateur Android. À vérifier avant suppression.",
                 ExplanationEn = "Android Emulator system image and userdata. Check before removing.",
                 Paths = paths, Bytes = bytes, LastModified = mod, Level = SafetyLevel.Medium,

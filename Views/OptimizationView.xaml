@@ -44,8 +44,8 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="ToolbarHint" Style="{StaticResource PurgeCaption}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-            <CheckBox x:Name="SelectTasks" Grid.Column="1" Click="OnSelectTasks" MinWidth="0" FontSize="13" Visibility="Collapsed"/>
-            <TextBox Grid.Column="1" x:Name="SearchBox" PlaceholderText="Rechercher..." TextChanged="OnSearchChanged" FontSize="12" CornerRadius="16" Width="220"/>
+            <CheckBox x:Name="SelectTasks" Grid.Column="1" Click="OnSelectTasks" MinWidth="0" Visibility="Collapsed"/>
+            <TextBox Grid.Column="1" x:Name="SearchBox" PlaceholderText="Rechercher…" TextChanged="OnSearchChanged" FontSize="12" CornerRadius="16" Width="220"/>
         </Grid>
 
         <!-- Content -->
@@ -61,7 +61,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="m:StartupAppItem">
-                        <Border Background="{ThemeResource FillSecondary}" BorderBrush="{ThemeResource Hairline}" BorderThickness="0" CornerRadius="14" Padding="14,11" PointerEntered="OnRowPointerEntered" PointerExited="OnRowPointerExited">
+                        <Border Background="{ThemeResource FillSecondary}" BorderThickness="0" CornerRadius="14" Padding="14,11">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -88,7 +88,10 @@
                                     <Button Tag="{x:Bind ExecutablePath}" Click="OnRevealClick" Background="Transparent" BorderThickness="0" Padding="6" Loaded="OnRevealLoaded">
                                         <FontIcon Glyph="&#xE8DA;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
                                     </Button>
-                                    <ToggleSwitch AutomationProperties.Name="{x:Bind DisplayName}" IsOn="{x:Bind IsEnabled, Mode=OneWay}" IsEnabled="{x:Bind CanToggle}" Toggled="OnStartupItemToggled" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind ToggleTooltip, Mode=OneWay}"/>
+                                    <!-- The wrapper keeps the explanation available when the switch is disabled. -->
+                                    <Grid Background="Transparent" ToolTipService.ToolTip="{x:Bind ToggleTooltip, Mode=OneWay}">
+                                        <ToggleSwitch AutomationProperties.Name="{x:Bind DisplayName}" IsOn="{x:Bind IsEnabled, Mode=OneWay}" IsEnabled="{x:Bind CanToggle}" Toggled="OnStartupItemToggled" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"/>
+                                    </Grid>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -107,7 +110,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="m:MaintenanceTaskItem">
-                        <Border Background="{ThemeResource FillSecondary}" BorderBrush="{ThemeResource Hairline}" BorderThickness="0" CornerRadius="14" Padding="14,12" PointerEntered="OnRowPointerEntered" PointerExited="OnRowPointerExited">
+                        <Border Background="{ThemeResource FillSecondary}" BorderThickness="0" CornerRadius="14" Padding="14,12">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>

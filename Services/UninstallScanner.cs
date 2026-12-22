@@ -6,7 +6,7 @@ namespace PurgeWin.Services;
 /// Port of AppUninstallScanner + OrphanLeftoverScanner + CommandLineToolScanner:
 /// 1) Reads HKLM/HKCU Uninstall registry keys and pairs each app with its AppData leftovers.
 /// 2) Finds orphaned AppData folders whose owning app is no longer installed.
-/// 3) Scans CLI tools in Scoop, Cargo, npm global, pipx, uv, and ~/.local/bin.
+/// 3) Scans CLI tools installed by Scoop, npm (global), pipx and uv.
 public static class UninstallScanner
 {
     private static readonly HashSet<string> ProtectedAppDataFolders = new(StringComparer.OrdinalIgnoreCase)
@@ -47,7 +47,8 @@ public static class UninstallScanner
             (RegistryHive.LocalMachine, RegistryView.Registry32, @"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
         ];
 
-        foreach (var (hive, view, subKeyPath) in roots)
+        // 32-bit Windows has a single view: reading it twice would list every app twice.
+        foreach (var (hive, view, subKeyPath) in roots.Where(r => r.View != RegistryView.Registry32 || Environment.Is64BitOperatingSystem))
         {
             token.ThrowIfCancellationRequested();
             try
@@ -68,7 +69,7 @@ public static class UninstallScanner
                         if (string.IsNullOrEmpty(name)) continue;
                         if (sub.GetValue("SystemComponent") is int sys && sys == 1) continue;
                         if (!string.IsNullOrEmpty(sub.GetValue("ParentKeyName") as string)) continue;
-                        if (name.StartsWith("KB", StringComparison.OrdinalIgnoreCase)
+                        if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^KB\d")
                             || name.Contains("Redistributable", StringComparison.OrdinalIgnoreCase)
                             || name.Contains("Windows SDK", StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -87,7 +88,7 @@ public static class UninstallScanner
                         else if (installedHere && !string.IsNullOrEmpty(installLoc) && Directory.Exists(installLoc) && !DeletionSafetyPolicy.IsProtected(installLoc))
                             appBytes = FolderSizing.Measure(installLoc, token).Bytes;
 
-                        var leftovers = MatchLeftovers(name, publisher, localDirs, roamingDirs, excluded, token);
+                        var leftovers = MatchLeftovers(name, localDirs, roamingDirs, excluded, token);
                         // Many legitimate uninstall entries have no EstimatedSize.
                         // Hiding them would also make their AppData look orphaned.
                         if (!installedHere && leftovers.Count == 0) continue;
@@ -123,7 +124,7 @@ public static class UninstallScanner
     }
 
     private static List<AppLeftoverItem> MatchLeftovers(
-        string appName, string publisher, List<DirectoryInfo> localDirs, List<DirectoryInfo> roamingDirs,
+        string appName, List<DirectoryInfo> localDirs, List<DirectoryInfo> roamingDirs,
         ISet<string> excluded, CancellationToken token)
     {
         var items = new List<AppLeftoverItem>();
@@ -145,7 +146,7 @@ public static class UninstallScanner
                 items.Add(new AppLeftoverItem
                 {
                     Path = dir.FullName, ScopeLabel = scopeLabel, Bytes = bytes,
-                    IsExactMatch = exact, IsSelected = exact,
+                    IsExactMatch = exact,
                 });
             }
         }
@@ -199,11 +200,12 @@ public static class UninstallScanner
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
-        (string Dir, string Manager, string? CmdPrefix)[] roots =
+        (string Dir, string Manager, string CmdPrefix)[] roots =
         [
             (Path.Combine(home, "scoop", "apps"), "Scoop", "scoop uninstall"),
             (Path.Combine(appData, "npm", "node_modules"), "npm global", "npm uninstall -g"),
-            (Path.Combine(home, ".local", "pipx", "venvs"), "pipx", "pipx uninstall"),
+            (Path.Combine(home, "pipx", "venvs"), "pipx", "pipx uninstall"),
+            (Path.Combine(home, ".local", "pipx", "venvs"), "pipx", "pipx uninstall"), // before pipx 1.5
             (Path.Combine(appData, "uv", "tools"), "uv tool", "uv tool uninstall"),
         ];
 
@@ -224,7 +226,7 @@ public static class UninstallScanner
                 tools.Add(new CliToolItem
                 {
                     Name = name, Manager = manager, Path = dir.FullName, Bytes = bytes,
-                    UninstallCommand = cmdPrefix is null ? null : $"{cmdPrefix} {name}",
+                    UninstallCommand = $"{cmdPrefix} {name}",
                 });
             }
         }

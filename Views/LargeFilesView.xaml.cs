@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using PurgeWin.Controls;
 using PurgeWin.Models;
 using PurgeWin.Theme;
@@ -39,7 +38,7 @@ public sealed partial class LargeFilesView : UserControl
 
         ScanBtn.IsBusy = Store.LargePhase == ScanPhase.Scanning;
         ScanBtn.Content = Store.LargePhase == ScanPhase.Scanning
-            ? Loc.T("Analyse en cours...", "Scanning...")
+            ? Loc.T("Analyse en cours…", "Scanning…")
             : Loc.T("Analyser", "Scan");
         ScanBtn.IsEnabled = !Store.IsCleaning && !Store.IsScanning && Store.HasActiveDrives;
 
@@ -74,6 +73,9 @@ public sealed partial class LargeFilesView : UserControl
         MoveBtn.Visibility = ClearBtn.Visibility = selected > 0 ? Visibility.Visible : Visibility.Collapsed;
         ClearBtn.IsEnabled = ScanBtn.IsEnabled;
         Hint.Set(ClearBtn, Loc.T("Tout désélectionner", "Clear selection"));
+        Hint.Set(SortCombo, Loc.T("Trier par", "Sort by"));
+        Hint.Set(SizeCombo, Loc.T("Taille minimale", "Minimum size"));
+        Hint.Set(AgeCombo, Loc.T("Dernière modification", "Last modified"));
         SortLargest.Content = Loc.T("Plus gros", "Largest");
         SortSmallest.Content = Loc.T("Plus petits", "Smallest");
         SortNewest.Content = Loc.T("Plus récents", "Newest");
@@ -108,16 +110,16 @@ public sealed partial class LargeFilesView : UserControl
             chip.Variant = active ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
         }
 
-        SearchBox.PlaceholderText = Loc.T("Rechercher un fichier...", "Search files...");
+        SearchBox.PlaceholderText = Loc.T("Rechercher un fichier…", "Search files…");
         int hidden = selected - visibleSelected;
         SelectionSummary.Text = hidden > 0
             ? Loc.T($"{hidden} hors filtre · ", $"{hidden} hidden · ") + Store.SelectedLargeSummaryText
             : Store.SelectedLargeSummaryText;
         ToolTipService.SetToolTip(SelectionSummary, SelectionSummary.Text);
-        AgeAllItem.Content = Loc.T("Modifié à tout moment", "Modified anytime");
-        Age30Item.Content = Loc.T("Modifié il y a ≥ 30 j", "Modified ≥ 30 days ago");
-        Age90Item.Content = Loc.T("Modifié il y a ≥ 90 j", "Modified ≥ 90 days ago");
-        Age365Item.Content = Loc.T("Modifié il y a ≥ 1 an", "Modified ≥ 1 year ago");
+        AgeAllItem.Content = Loc.T("Toutes les dates", "Any date");
+        Age30Item.Content = Loc.T("Non modifié depuis 30 jours", "Not modified for 30 days");
+        Age90Item.Content = Loc.T("Non modifié depuis 90 jours", "Not modified for 90 days");
+        Age365Item.Content = Loc.T("Non modifié depuis un an", "Not modified for a year");
 
         EmptyTitle.Text = Loc.T("Aucun fichier volumineux à afficher", "No large files to display");
         EmptySubtitle.Text = Loc.T(
@@ -126,16 +128,13 @@ public sealed partial class LargeFilesView : UserControl
 
         if (Store.LargeFileItems.Count > 0)
             EmptySubtitle.Text = Loc.T("Modifiez les filtres ou la recherche.", "Change the filters or search query.");
-        else if (Store.LargePhase == ScanPhase.Scanning)
+        else if (Store.LargePhase is ScanPhase.Scanning or ScanPhase.Failed)
             EmptySubtitle.Text = Store.LargeSubtitle;
+        else if (Store.LargePhase == ScanPhase.Done)
+            EmptySubtitle.Text = Loc.T("Aucun fichier d’au moins 5 Mo dans les dossiers analysés. « Dossiers… » permet d’en ajouter.",
+                "No files of at least 5 MB in the scanned folders. Use “Folders…” to add more.");
         EmptyState.Visibility = Store.FilteredLargeFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         FilesListView.Visibility = Store.FilteredLargeFiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    private void OnFind(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = SearchBox.Focus(FocusState.Keyboard);
-        SearchBox.SelectAll();
     }
 
     private void OnKeepClick(object sender, RoutedEventArgs e)

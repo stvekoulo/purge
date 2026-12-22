@@ -11,45 +11,23 @@ public enum UninstallerSubTab { InstalledApps, Leftovers, CliTools }
 public enum AppSortOption { Largest, Smallest, NameAZ }
 
 /// One associated leftover folder for an installed app (AppData\Local,
-/// AppData\Roaming, ProgramData, Temp). Exact matches arrive checked; looser
-/// name-only matches arrive unchecked for the user to confirm.
-public sealed partial class AppLeftoverItem : ObservableObject
+/// AppData\Roaming, ProgramData, Temp). Only exact matches can be ticked in the review.
+public sealed class AppLeftoverItem
 {
     public required string Path { get; init; }
     public required string ScopeLabel { get; init; }
     public required long Bytes { get; init; }
     public required bool IsExactMatch { get; init; }
-
-    [ObservableProperty] public partial bool IsSelected { get; set; }
-
-    partial void OnIsSelectedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CardBorderBrush));
-    }
-
-    public Brush CardBorderBrush => IsSelected
-        ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 124, 58, 237))
-        : ThemeBrushes.Get("Hairline");
-
-    public string SizeText => ByteFormatter.Format(Bytes);
-    public string MatchBadge => IsExactMatch
-        ? Loc.T("Correspondance exacte", "Exact match")
-        : Loc.T("À vérifier", "Check first");
-
-    public void RefreshLocalizedText()
-    {
-        OnPropertyChanged(nameof(MatchBadge));
-        OnPropertyChanged(nameof(SizeText));
-    }
 }
 
-/// Purge for Windows:.
+/// An application from the Windows uninstall registry, with the data folders that carry its name.
 public sealed partial class InstalledAppItem : ObservableObject
 {
     public required string Key { get; init; }
     public required string DisplayName { get; init; }
     public required string Publisher { get; init; }
     public required string DisplayVersion { get; init; }
+    public Visibility VersionVisibility => DisplayVersion.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     public string? InstallLocation { get; init; }
     public string? UninstallString { get; init; }
     public string? QuietUninstallString { get; init; }
@@ -87,7 +65,7 @@ public sealed partial class InstalledAppItem : ObservableObject
     }
 
     public Brush CardBorderBrush => IsSelected
-        ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 124, 58, 237))
+        ? ThemeBrushes.Get("ActionPrimary")
         : ThemeBrushes.Get("Hairline");
 
     public long LeftoverBytes => Leftovers.Sum(l => l.Bytes);
@@ -115,7 +93,6 @@ public sealed partial class InstalledAppItem : ObservableObject
         OnPropertyChanged(nameof(UninstallActionText));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(TotalSizeText));
-        foreach (var leftover in Leftovers) leftover.RefreshLocalizedText();
     }
 }
 
@@ -131,15 +108,6 @@ public sealed partial class OrphanLeftoverItem : ObservableObject
 
     [ObservableProperty] public partial bool IsSelected { get; set; }
 
-    partial void OnIsSelectedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CardBorderBrush));
-    }
-
-    public Brush CardBorderBrush => IsSelected
-        ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 124, 58, 237))
-        : ThemeBrushes.Get("Hairline");
-
     public string SizeText => ByteFormatter.Format(Bytes);
     public string Subtitle => $"{LocationKind} · {Loc.T("Modifié", "Modified")} {RelativeDate.Format(LastModified)} · {FullPath}";
     public void RefreshLocalizedText()
@@ -147,11 +115,9 @@ public sealed partial class OrphanLeftoverItem : ObservableObject
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(SizeText));
     }
-    public Brush BadgeBgBrush => ThemeBrushes.Get("StatusCheckFill");
-    public Brush BadgeFgBrush => ThemeBrushes.Get("StatusCheckText");
 }
 
-/// Purge for Windows:.
+/// A command-line tool installed by npm, pipx, cargo and similar managers.
 public sealed partial class CliToolItem : ObservableObject
 {
     public required string Name { get; init; }
@@ -161,15 +127,6 @@ public sealed partial class CliToolItem : ObservableObject
     public string? UninstallCommand { get; init; }
 
     [ObservableProperty] public partial bool IsSelected { get; set; }
-
-    partial void OnIsSelectedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CardBorderBrush));
-    }
-
-    public Brush CardBorderBrush => IsSelected
-        ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 124, 58, 237))
-        : ThemeBrushes.Get("Hairline");
 
     public string SizeText => ByteFormatter.Format(Bytes);
     public string Subtitle => $"{Manager} · {Path}";

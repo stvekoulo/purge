@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 
 namespace Purge.Linux;
 
@@ -16,13 +17,13 @@ sealed partial class Shell
     {
         if (checkingUpdates || Program.Capture != null) return;
         checkingUpdates = true;
-        if (!silent) { updateMessage = T("Vérification sur GitHub…", "Checking GitHub…"); Paint(); }
+        if (!silent) { updateInfo = null; updateMessage = T("Vérification sur GitHub…", "Checking GitHub…"); Paint(); }
         try
         {
             var (info, error) = await LinuxUpdater.CheckAsync(distro);
             if (error != null)
             {
-                if (!silent) updateMessage = T("Impossible de vérifier les mises à jour : ", "Could not check for updates: ") + error;
+                if (!silent) updateMessage = T("Vérification impossible. Contrôlez votre connexion puis réessayez. Détail : ", "Could not check for updates. Check your connection and try again. Details: ") + error;
             }
             else if (info?.AssetUrl != null)
             {
@@ -39,13 +40,13 @@ sealed partial class Shell
         finally
         {
             checkingUpdates = false;
-            Paint();
+            if (!silent || updateInfo?.AssetUrl != null) Paint();
         }
     }
 
     async Task AddExclusionAsync()
     {
-        if (Program.Capture != null || running != null || busy) return;
+        if (Program.Capture != null || busy) return;
         var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             { AllowMultiple = false, Title = T("Choisir un dossier à exclure", "Choose a folder to exclude") });
         if (picked.Count != 1 || picked[0].TryGetLocalPath() is not string path) return;
@@ -53,16 +54,47 @@ sealed partial class Shell
         if (!settings.ExcludedPaths.Contains(path, StringComparer.Ordinal))
         {
             settings.ExcludedPaths.Add(path);
-            running?.Cancel(); scan = null; selected.Clear();
-            Save();
+            DropResults();
         }
+    }
+
+    /// The results no longer match the settings: the next scan starts clean.
+    void DropResults()
+    {
+        bool had = scan != null || running != null;
+        scan = previous = null; running?.Cancel(); selected.Clear();
+        status = had ? T("Réglage modifié : relancez l’analyse.", "Setting changed: scan again.") : "";
+        Save();
+    }
+
+    ComboBox Choice<TValue>(string name, (TValue Value, string Label)[] values, TValue current, Action<TValue> set)
+    {
+        var box = Named(new ComboBox { ItemsSource = values.Select(v => v.Label).ToList(), MinWidth = 150, FontSize = 12, CornerRadius = new(10),
+            SelectedIndex = Array.FindIndex(values, v => Equals(v.Value, current)) }, name, false);
+        // The page is rebuilt after a change: let the list close first.
+        box.SelectionChanged += (_, _) => { if (box.SelectedIndex >= 0) Dispatcher.UIThread.Post(() => set(values[box.SelectedIndex].Value)); };
+        return box;
+    }
+
+    ToggleSwitch Toggle(string name, bool value, Action<bool> set)
+    {
+        var toggle = Named(new ToggleSwitch { IsChecked = value, OnContent = T("Activé", "On"), OffContent = T("Désactivé", "Off"), FontSize = 12 }, name, false);
+        toggle.IsCheckedChanged += (_, _) => set(toggle.IsChecked == true);
+        return toggle;
+    }
+
+    async Task SetScheduleAsync(int days)
+    {
+        if (await Task.Run(() => Schedule.Apply(new DesktopPaths(home, true).Config, days))) { settings.ScheduleDays = days; status = ""; }
+        else status = T("Minuteur systemd indisponible : nettoyage planifié non modifié.", "systemd timer unavailable: schedule unchanged.");
+        Save();
     }
 
     Control Settings()
     {
         var body = Stack(14);
         body.Children.Add(Text(T("Général", "General"), 13, Muted, true));
-        void Option(string title, string value, Action action) => body.Children.Add(Card(Row(Text(title, 13, Ink, true), Btn(value, action))));
+        Control Line(string title, Control value) => Row(Text(title, 13, Ink, true), value);
         var modes = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*") };
         for (int i = 0; i < 3; i++)
         {
@@ -72,45 +104,40 @@ sealed partial class Shell
             using var input = Avalonia.Platform.AssetLoader.Open(new Uri($"avares://Purge.Linux/Assets/appearance-{key}.png"));
             var image = new Image { Source = new Bitmap(input), Width = 64, Height = 43 };
             bool active = settings.FollowSystem ? i == 0 : i == (settings.Light ? 1 : 2);
-            choice.Children.Add(new Border { Child = image, Padding = new(2), BorderBrush = active ? Ink : Line, BorderThickness = new(2), CornerRadius = new(7) });
+            choice.Children.Add(new Border { Child = image, Padding = new(2), BorderBrush = active ? Ink : this.Line, BorderThickness = new(2), CornerRadius = new(7) });
             var label = Text(new[] { T("Système", "System"), T("Clair", "Light"), T("Sombre", "Dark") }[i], 12, active ? Ink : Muted, active);
             label.HorizontalAlignment = HorizontalAlignment.Center; choice.Children.Add(label);
             var pick = ButtonOf(choice, () => { settings.FollowSystem = index == 0; settings.Light = index == 1; Save(); });
+            Named(pick, label.Text!, false);
             pick.Background = Brushes.Transparent; pick.HorizontalAlignment = HorizontalAlignment.Stretch;
             Grid.SetColumn(pick, i); modes.Children.Add(pick);
         }
         var general = Stack(10); general.Children.Add(modes); general.Children.Add(Rule());
-        general.Children.Add(Row(Text(T("Langue de l’interface", "Language"), 13, Ink, true),
-            Btn(settings.French ? "Français" : "English", () => { settings.French = !settings.French; Save(); })));
+        string language = T("Langue de l’interface", "Language"), updates = T("Vérifier les mises à jour au démarrage", "Check for updates on startup");
+        general.Children.Add(Line(language, Choice(language, [(true, "Français"), (false, "English")], settings.French, SetLanguage)));
         general.Children.Add(Rule());
-        general.Children.Add(Row(Text(T("Vérifier les mises à jour au démarrage", "Check for updates on startup"), 13, Ink, true),
-            Btn(settings.AutoCheckUpdates ? T("Activé", "On") : T("Désactivé", "Off"), () => { settings.AutoCheckUpdates = !settings.AutoCheckUpdates; Save(); })));
+        general.Children.Add(Line(updates, Toggle(updates, settings.AutoCheckUpdates, on => { settings.AutoCheckUpdates = on; Save(); })));
         body.Children.Add(Card(general));
 
         body.Children.Add(Text(T("Nettoyage", "Cleanup"), 13, Muted, true));
-        Option(T("Rappel au retour dans Purge", "Reminder on return to Purge"), settings.ReminderDays == 0 ? T("Désactivé", "Off") : settings.ReminderDays + T(" jours", " days"), () =>
+        string off = T("Désactivé", "Off"), days = T(" jours", " days");
+        string reminder = T("Rappel au retour dans Purge", "Reminder on return to Purge"), schedule = T("Nettoyage planifié des caches sûrs", "Scheduled cleanup of safe caches"),
+            age = T("Ancienneté des caches", "Cache age"), size = T("Taille minimale des fichiers", "Large file threshold");
+        var cleaning = Stack(10);
+        cleaning.Children.Add(Line(reminder, Choice(reminder, [(0, off), (7, "7" + days), (30, "30" + days), (90, "90" + days)], settings.ReminderDays, value =>
         {
-            settings.ReminderDays = settings.ReminderDays switch { 0 => 7, 7 => 30, 30 => 90, _ => 0 };
-            settings.NextReminder = DateTime.Today.AddDays(settings.ReminderDays);
+            settings.ReminderDays = value;
+            settings.NextReminder = DateTime.Today.AddDays(value);
             Save();
-        });
-        Option(T("Nettoyage planifié des caches sûrs", "Scheduled cleanup of safe caches"),
-            settings.ScheduleDays switch { 7 => T("Hebdomadaire", "Weekly"), 30 => T("Mensuel", "Monthly"), _ => T("Désactivé", "Off") }, () =>
-        {
-            int next = settings.ScheduleDays switch { 0 => 7, 7 => 30, _ => 0 };
-            if (Schedule.Apply(new DesktopPaths(home, true).Config, next)) settings.ScheduleDays = next;
-            else status = T("Minuteur systemd indisponible", "systemd timer unavailable");
-            Save();
-        });
-        void Reset() { running?.Cancel(); scan = null; selected.Clear(); status = ""; Save(); }
-        Option(T("Ancienneté des caches", "Cache age"), settings.Days + T(" jours", " days"), () =>
-        {
-            settings.Days = settings.Days switch { 7 => 30, 30 => 90, _ => 7 }; Reset();
-        });
-        Option(T("Taille minimale des fichiers", "Large file threshold"), SizeOf(settings.Limit * 1000000L), () =>
-        {
-            settings.Limit = settings.Limit switch { 10 => 100, 100 => 500, _ => 10 }; Reset();
-        });
+        })));
+        cleaning.Children.Add(Rule());
+        cleaning.Children.Add(Line(schedule, Choice(schedule, [(0, off), (7, T("Hebdomadaire", "Weekly")), (30, T("Mensuel", "Monthly"))],
+            settings.ScheduleDays, value => _ = SetScheduleAsync(value))));
+        cleaning.Children.Add(Rule());
+        cleaning.Children.Add(Line(age, Choice(age, [(7, "7" + days), (30, "30" + days), (90, "90" + days)], settings.Days, value => { settings.Days = value; DropResults(); })));
+        cleaning.Children.Add(Rule());
+        cleaning.Children.Add(Line(size, Choice(size, new[] { 10, 100, 500 }.Select(n => (n, SizeOf(n * 1000000L))).ToArray(), settings.Limit, value => { settings.Limit = value; DropResults(); })));
+        body.Children.Add(Card(cleaning));
 
         body.Children.Add(Row(Text(T("Dossiers exclus", "Excluded folders"), 13, Muted, true),
             Btn(T("+ Ajouter", "+ Add folder"), () => _ = AddExclusionAsync())));
@@ -121,7 +148,7 @@ sealed partial class Shell
         foreach (var path in settings.ExcludedPaths.ToList())
         {
             string p = path;
-            exclBox.Children.Add(Row(Text(p, 12, Muted), Btn("×", () => { settings.ExcludedPaths.Remove(p); Reset(); })));
+            exclBox.Children.Add(Row(Text(p, 12, Muted), Named(Btn("×", () => { settings.ExcludedPaths.Remove(p); DropResults(); }), T("Retirer ", "Remove ") + p)));
         }
         body.Children.Add(Card(exclBox));
 
@@ -150,11 +177,12 @@ sealed partial class Shell
             links.Children.Add(Btn(T("Télécharger le paquet  ↗", "Download package  ↗"), () => Open(updateInfo.AssetUrl), true));
             links.Children.Add(Btn(T("Notes de version  ↗", "Release notes  ↗"), () => Open(updateInfo.ReleaseUrl)));
             upd.Children.Add(links);
+            if (updateInfo.Sha256 is { } sum) upd.Children.Add(Note(T("Empreinte SHA-256 à comparer après le téléchargement : ", "SHA-256 to compare after downloading: ") + sum));
         }
         body.Children.Add(Card(upd));
 
-        body.Children.Add(Card(Note(T("Analyse locale du dossier personnel. Les fichiers sélectionnés passent par la corbeille du bureau Linux (GIO). Les caches système et les paquets installés ne sont pas modifiés.",
-            "Local home-folder scan. Selected files go through desktop Trash (GIO). System caches and installed packages are left untouched."))));
+        body.Children.Add(Card(Note(T("Analyse locale du dossier personnel. Les fichiers sélectionnés passent par la corbeille du bureau Linux (GIO). Les outils de maintenance système ne s’exécutent qu’à votre demande.",
+            "Local home-folder scan. Selected files go through desktop Trash (GIO). System maintenance tools only run when you ask."))));
         body.Children.Add(Btn("GitHub   ↗", () => Open("https://github.com/stvekoulo/purge")));
         body.Children.Add(Text("MIT   ·   Steven Koulo   ·   Avalonia / .NET 10", 12, Muted));
         return Scroll(body);

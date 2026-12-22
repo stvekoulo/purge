@@ -6,7 +6,7 @@
   <strong>English</strong> · <a href="./README.fr.md">Français</a> · <a href="https://github.com/stvekoulo/purge/releases/latest"><strong>⬇ Download Latest Release</strong></a>
 </p>
 
-**Linux preview** · [Linux installation and feature guide](Linux/README.md) · [Download packages](https://github.com/stvekoulo/purge/releases/tag/v1.0.18) — Choose DEB for Ubuntu or Zorin OS, RPM for Fedora, AppImage for any distribution, or the portable tar.gz. Linux packages target x64 and ARM64.
+**Linux preview** · [Linux installation and feature guide](Linux/README.md) · [Download packages](https://github.com/stvekoulo/purge/releases/tag/v1.0.19) — Choose DEB for Ubuntu or Zorin OS, RPM for Fedora, AppImage for any distribution, or the portable tar.gz. Linux packages target x64 and ARM64.
 
 <p align="center">
   <a href="https://github.com/stvekoulo/purge/releases/latest"><img src="https://img.shields.io/github/v/release/stvekoulo/purge?style=flat-square&label=Download&color=8A6CF6" alt="Download Latest Release"></a>
@@ -44,7 +44,7 @@
 
 ## What is Purge?
 
-**Purge** is a fast, open-source, native **WinUI 3** disk space analyzer, system cache cleaner, and developer artifact cleaner for **Windows 11 and Windows 10**. It inspects all your local drives (`C:`, `D:`, `E:`, or all drives combined) and breaks down candidate files into five categories—paired with an interactive squarified treemap of everything else on your PC.
+**Purge** is a fast, open-source, native **WinUI 3** disk space analyzer, system cache cleaner, and developer artifact cleaner for **Windows 11 and Windows 10**. It inspects all your local drives (`C:`, `D:`, `E:`, or all drives combined) and breaks down candidate files into clear categories—paired with an interactive squarified treemap of everything else on your PC.
 
 Every item displays a plain-language explanation of what it is and what happens after you clean it. **Cleaned files are sent to the Windows Recycle Bin by default.** Moving files to the Recycle Bin does not immediately free disk space; optional permanent emptying requires explicit activation and also affects older Recycle Bin contents.
 
@@ -81,18 +81,19 @@ Every item displays a plain-language explanation of what it is and what happens 
 | **Orphaned `%APPDATA%` Leftover Detector** | **Yes** | No | No | No | No |
 | **Native App Icon Extraction & Review Sheet** | **Yes** | No | No | No | No |
 | **Multi-Drive Pill Bar Selector** | **Yes** | Partial | No | Yes | No |
-| **Background System Tray Monitor** | **Yes** | Yes (Adware) | No | No | No |
+| **Background System Tray Monitor** | **Yes** | Yes | No | No | No |
 | **100% Open Source, No Ads, Zero Telemetry** | **Yes (MIT)** | No | Yes | Yes / No | Yes |
 
 ---
 
-## Five Focused Modules + Squarified Treemap
+## Focused Modules + Squarified Treemap
 
 1. **Overview & Everything Else Treemap** — High-contrast Okabe-Ito 7-segment storage bar across your drives, paired with a read-only Bruls–Huizing–van Wijk squarified treemap that classifies the rest of your disk into *Managed in Apps*, *Your Files*, *Left Alone by Purge*, and *Managed by Windows*.
 2. **App Caches** — Browser caches (Chrome, Edge, Brave, Opera, Firefox), DirectX & GPU shader caches (NVIDIA, AMD, Intel), Windows Temp & WER reports, Discord, Slack, Teams, Figma, Notion, Spotify, Steam, Adobe Media Cache, and staged Electron updaters.
-3. **Dev Tools** — Global toolchain caches, stale project build artifacts filterable by age (`All`, `> 30d`, `> 90d`, `> 180d`), Android Studio AVDs, and AI agent worktree folders (`.claude/worktrees`, `.cursor/worktrees`, `.codex/worktrees`) with Git registration and dirty-status protection.
+3. **Dev Tools** — Global toolchain caches, stale project build artifacts filterable by age (30 days to 2 years), Android Studio AVDs, and AI agent worktree folders (`.claude/worktrees`, `.cursor/worktrees`, `.codex/worktrees`) with Git registration and dirty-status protection.
 4. **Large Files, AI Models & Duplicates** — Multi-threaded scanner (`>= 5 MB`) with category filters (*Videos*, *Archives*, *Disk Images*, *Virtual Machines*, *AI Models* like Ollama/LM Studio/Hugging Face `.gguf`/`.safetensors`, *OneDrive*, and two-stage partial+SHA-256 *Duplicates* with **Keep One of Each**).
 5. **Uninstaller, Orphaned Leftovers & CLI Tools** — Inspects installed desktop apps with native icon extraction, offers Grid (`AppTile`) and List (`AppListRow`) view switching, dynamic sorting, detects orphaned `%APPDATA%` / `%LOCALAPPDATA%` folders, lists standalone CLI binaries in `.cargo\bin`, `go\bin`, `.dotnet\tools`, and `scoop\shims`, and features an interactive safety review sheet sending leftovers to the Recycle Bin.
+6. **Optimization & OneDrive** — Startup apps, on-demand Windows maintenance tasks and, when OneDrive is present, freeing the local space of files already synced.
 
 ---
 
@@ -140,9 +141,17 @@ dotnet run --project PurgeWin.csproj -p:Platform=x64
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Ctrl + R` | Scan current category |
+| `F5` or `Ctrl + R` | Scan current category |
 | `Ctrl + Shift + R` | Scan all categories across active drives |
-| `Ctrl + 1` … `Ctrl + 5` | Jump between *Overview*, *App Caches*, *Dev Tools*, *Large Files*, and *Uninstaller* |
+| `Ctrl + 1` … `Ctrl + 7` | Open *Overview*, *App Caches*, *Dev Tools*, *Large Files*, *Uninstaller*, *Optimization*, or *OneDrive* (when present) |
+| `Ctrl + ,` | Open settings |
+| `Ctrl + F` | Focus the search box |
+| `Ctrl + Alt + 1` … `3` | Filter caches or dev tools: *All*, *Safe to clean*, *Check first* |
+| `Enter` or `X` | Tick or untick the active row |
+| `Space` | Preview the active large file |
+| `Ctrl + C` | Copy the path of the active row |
+| `Ctrl + A` | Select everything in *App Caches* and *Large Files* |
+| `←` / `→` | Collapse or expand a project in *Dev Tools* |
 
 ---
 

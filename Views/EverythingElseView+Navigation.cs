@@ -1,10 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PurgeWin.Models;
-using PurgeWin.Services;
 using PurgeWin.Theme;
 using PurgeWin.Utilities;
-using Windows.ApplicationModel.DataTransfer;
 
 namespace PurgeWin.Views;
 
@@ -23,6 +21,10 @@ public sealed partial class EverythingElseView
         if (Bucket2Size != null) Bucket2Size.Text = ByteFormatter.Format(_entries.Where(i => i.Bucket == EverythingElseBucket.YourFiles).Sum(i => i.Bytes));
         if (Bucket3Size != null) Bucket3Size.Text = ByteFormatter.Format(_entries.Where(i => i.Bucket == EverythingElseBucket.LeftAlone).Sum(i => i.Bytes));
         if (Bucket4Size != null) Bucket4Size.Text = ByteFormatter.Format(_entries.Where(i => i.Bucket == EverythingElseBucket.ManagedByWindows).Sum(i => i.Bytes));
+
+        Button[] cards = [BucketCard1, BucketCard2, BucketCard3, BucketCard4];
+        for (int i = 0; i < cards.Length; i++) // the active category is outlined
+            cards[i].BorderBrush = ThemeBrushes.Get(_bucket == i + 1 ? "ActionPrimary" : "BorderSubtle");
 
         _syncing = true;
         if (BucketPicker != null) BucketPicker.SelectedIndex = _bucket;
@@ -60,17 +62,17 @@ public sealed partial class EverythingElseView
     private void UpdateInspector()
     {
         if (SelectedNameText == null) return;
-        SelectedNameText.Text = _selected?.DisplayName ?? Loc.T("Sélectionnez un élément", "Select an item");
+        SelectedNameText.Text = _selected?.DisplayName
+            ?? (_busy ? Loc.T("Lecture des dossiers…", "Reading folders…") : Loc.T("Aucun élément à afficher", "No items to display"));
         SelectedSizeText.Text = _selected?.SizeText ?? "";
-        SelectedDescText.Text = _selected?.LocationText ?? Loc.T("Cliquez sur une tuile pour voir les détails ou double-cliquez pour explorer.", "Click a tile to see details or double-click to explore.");
+        SelectedDescText.Text = _selected?.LocationText ?? (_busy ? ""
+            : _entries.Count > 0 ? Loc.T("Modifiez la recherche ou la catégorie.", "Change the search or the category.")
+            : Loc.T("Ce dossier est vide ou ne peut pas être lu.", "This folder is empty or cannot be read."));
         SelectedAdviceText.Text = _selected?.ActionAdvice ?? "";
         if (ExploreBtn != null) ExploreBtn.IsEnabled = _selected is { IsDirectory: true, FullPath.Length: > 0 };
         if (RevealBtn != null) RevealBtn.IsEnabled = !string.IsNullOrEmpty(_selected?.FullPath);
         if (CopyPathBtn != null)
-        {
             CopyPathBtn.IsEnabled = !string.IsNullOrEmpty(_selected?.FullPath);
-            ToolTipService.SetToolTip(CopyPathBtn, Loc.T("Copier le chemin", "Copy path"));
-        }
     }
 
     private async void OnExploreClick(object sender, RoutedEventArgs e)
@@ -80,10 +82,13 @@ public sealed partial class EverythingElseView
 
     private void OnRevealSelectedClick(object sender, RoutedEventArgs e) => ExplorerReveal.Show(_selected?.FullPath);
 
-    private void OnCopyPath(object sender, RoutedEventArgs e)
+    private async void OnCopyPath(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(_selected?.FullPath)) return;
-        var data = new DataPackage(); data.SetText(_selected.FullPath); Clipboard.SetContent(data);
+        if (string.IsNullOrEmpty(_selected?.FullPath) || !ClipboardText.Copy(_selected.FullPath)
+            || CopyPathBtn.Content is not FontIcon icon) return;
+        icon.Glyph = "\uE73E"; // a check mark says it worked
+        await Task.Delay(1200);
+        icon.Glyph = "\uE8C8";
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e) { if (!_syncing) RefreshEntries(); }

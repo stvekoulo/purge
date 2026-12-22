@@ -101,6 +101,9 @@ public static class ThemeBrushes
         return _cachedIsDark;
     }
 
+    /// Dialogs open outside the window content and would otherwise follow Windows, not the chosen theme.
+    public static ElementTheme DialogTheme => IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light;
+
     public static void ApplyAppearance(string? appearance, Window? window = null)
     {
         var win = window ?? App.CurrentWindow;

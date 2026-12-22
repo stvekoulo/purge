@@ -21,10 +21,11 @@ internal static class FolderAndTrashTests
         Loc.IsEn = true;
         check("English language displays English app updater text", updaterEntry.DisplayName == "Downloaded app updates"
             && updaterEntry.Explanation.Contains("updates", StringComparison.OrdinalIgnoreCase));
-        check("English byte units follow UI language", ByteFormatter.Format(1_500_000) == "1.5 MB");
+        check("English byte units follow UI language", ByteFormatter.Format(1_572_864) == "1.5\u00A0MB");
         Loc.IsEn = false;
         check("French language is restored without a rescan", updaterEntry.DisplayName == "Mises à jour d'applications téléchargées");
-        check("French byte units follow UI language", ByteFormatter.Format(1_500_000) == "1,5 Mo");
+        check("French byte units follow UI language", ByteFormatter.Format(1_572_864) == "1,5\u00A0Mo"
+            && ByteFormatter.Format(1) == "1\u00A0octet" && ByteFormatter.Format(1_048_570) == "1,0\u00A0Mo");
 
         var root = Path.Combine(AppContext.BaseDirectory, "fixtures", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "Visible"));
@@ -44,7 +45,7 @@ internal static class FolderAndTrashTests
             var files = await FolderExplorer.ReadAsync(Path.Combine(root, "Visible"), scope, default);
             check("Folder navigation exposes exact file sizes", files.Single().Bytes == 100 && !files.Single().IsDirectory && !files.Single().IsEstimate);
             check("Explorer cannot leave selected scope", (await FolderExplorer.ReadAsync(Path.GetPathRoot(root)!, scope, default)).Count == 0);
-            var map = await EverythingElseScanner.MeasureAsync(1000, 9999999, 0, [root], excluded: scope.Excluded);
+            var map = await EverythingElseScanner.MeasureAsync(1000, [root], excluded: scope.Excluded);
             check("Map leaves unmeasured space unattributed", map.Any(i => i.Bucket == EverythingElseBucket.Unmeasured && i.FullPath == ""));
             check("Map never fabricates Windows or runtime sizes", map.All(i => i.Id is not ("win:os" or "win:programfiles")));
             using var cancel = new CancellationTokenSource(); cancel.Cancel();

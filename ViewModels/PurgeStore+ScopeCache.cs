@@ -137,11 +137,7 @@ public sealed partial class PurgeStore
         foreach (var item in DevItems) item.IsSelected = false;
         foreach (var item in LargeFileItems) item.IsSelected = false;
         foreach (var item in OneDriveItems) item.IsSelected = false;
-        foreach (var item in InstalledApps)
-        {
-            item.IsSelected = false;
-            foreach (var leftover in item.Leftovers) leftover.IsSelected = false;
-        }
+        foreach (var item in InstalledApps) item.IsSelected = false;
         foreach (var item in OrphanLeftovers) item.IsSelected = false;
         foreach (var item in CliTools) item.IsSelected = false;
     }

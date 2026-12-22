@@ -60,7 +60,7 @@ public sealed partial class MainWindow
         var bytes = PurgeStore.Shared.TrashBytes;
         TxtTrashSummary.Text = bytes > 0
             ? Loc.T($"Corbeille · {ByteFormatter.Format(bytes)}", $"Recycle Bin · {ByteFormatter.Format(bytes)}")
-            : PurgeStore.Shared.TrashItemCount > 0 ? Loc.T($"Corbeille · {PurgeStore.Shared.TrashItemCount} éléments", $"Recycle Bin · {PurgeStore.Shared.TrashItemCount} items")
+            : PurgeStore.Shared.TrashItemCount > 0 ? Loc.T($"Corbeille · {PurgeStore.Shared.TrashItemCount} élément{Loc.S(PurgeStore.Shared.TrashItemCount)}", $"Recycle Bin · {PurgeStore.Shared.TrashItemCount} item{Loc.S(PurgeStore.Shared.TrashItemCount)}")
             : Loc.T("Corbeille · vide", "Recycle Bin · empty");
     }
 
@@ -123,6 +123,9 @@ public sealed partial class MainWindow
             {
                 label.FontWeight = isActive ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Medium;
                 label.Foreground = ThemeBrushes.Get(RootGrid, isActive ? "TextPrimary" : "TextSecondary");
+                // The row is a grid of icon, label and badge: screen readers need its name and state.
+                AutomationProperties.SetName(btn, label.Text);
+                AutomationProperties.SetItemStatus(btn, isActive ? Loc.T("page affichée", "current page") : "");
             }
     }
 

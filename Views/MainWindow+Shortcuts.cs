@@ -7,6 +7,15 @@ public sealed partial class MainWindow
 {
     private void OnRootGridKeyDown(object sender, KeyRoutedEventArgs args)
     {
+        // Nothing behind the welcome or result screens may react.
+        if (OnboardingControl.Visibility == Microsoft.UI.Xaml.Visibility.Visible
+            || CelebrationControl.Visibility == Microsoft.UI.Xaml.Visibility.Visible) return;
+        if (args.Key == Windows.System.VirtualKey.F5)
+        {
+            args.Handled = true;
+            TriggerCurrentTabScan();
+            return;
+        }
         var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control);
         if (!ctrl.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
 
@@ -15,6 +24,9 @@ public sealed partial class MainWindow
 
         var store = PurgeStore.Shared;
         var alt = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Menu);
+        // AltGr is reported as Ctrl+Alt: typing "#" or "~" in a search box is not a shortcut.
+        if (alt.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)
+            && args.OriginalSource is Microsoft.UI.Xaml.Controls.TextBox) return;
         if (alt.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down) &&
             args.Key is >= Windows.System.VirtualKey.Number1 and <= Windows.System.VirtualKey.Number3)
         {
@@ -62,7 +74,8 @@ public sealed partial class MainWindow
                 break;
             case Windows.System.VirtualKey.Number1:
                 args.Handled = true;
-                PurgeStore.Shared.SelectedTab = AppTab.Overview;
+                store.OverviewPage = OverviewSubPage.Summary;
+                store.SelectedTab = AppTab.Overview;
                 break;
             case Windows.System.VirtualKey.Number2:
                 args.Handled = true;
@@ -79,6 +92,14 @@ public sealed partial class MainWindow
             case Windows.System.VirtualKey.Number5:
                 args.Handled = true;
                 PurgeStore.Shared.SelectedTab = AppTab.Uninstaller;
+                break;
+            case Windows.System.VirtualKey.Number6:
+                args.Handled = true;
+                store.SelectedTab = AppTab.Optimization;
+                break;
+            case Windows.System.VirtualKey.Number7 when store.IsOneDriveAvailable:
+                args.Handled = true;
+                store.SelectedTab = AppTab.OneDrive;
                 break;
         }
     }

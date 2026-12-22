@@ -99,15 +99,14 @@ public sealed partial class PurgeStore
         var picked = MaintenanceTasks.Where(t => t.IsSelected).ToList();
         if (IsScanning || IsCleaning || picked.Count == 0) return;
 
-        IsCleaning = true;
-        NotifyScope();
+        using var cancel = BeginCleaning();
         long totalFreed = 0;
         int okCount = 0;
         var completed = new List<string>();
         MaintenanceTaskItem? current = null;
         try
         {
-            for (int i = 0; i < picked.Count; i++)
+            for (int i = 0; i < picked.Count && !cancel.IsCancellationRequested; i++)
             {
                 var task = current = picked[i];
                 CleaningLabel = $"{task.Title} ({i + 1}/{picked.Count})…";
@@ -122,9 +121,7 @@ public sealed partial class PurgeStore
         catch (Exception ex) when (ex is not OperationCanceledException) { MaintenanceFailed(current, ex); }
         finally
         {
-            IsCleaning = false;
-            CleaningLabel = "";
-            NotifyScope();
+            EndCleaning();
             NotifyOptimizationChanged();
         }
     }

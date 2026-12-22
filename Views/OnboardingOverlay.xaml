@@ -43,17 +43,17 @@
         <!-- Step 2: Results Summary -->
         <StackPanel x:Name="StepResults" Spacing="18" HorizontalAlignment="Center" Visibility="Collapsed">
           <StackPanel Spacing="4" HorizontalAlignment="Center">
-            <TextBlock x:Name="TxtResultsKicker" Text="ESPACE RÉCUPÉRABLE DÉTECTÉ" Style="{StaticResource MicroText}"
-                       Foreground="{ThemeResource TextTertiary}" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="TxtResultsKicker" Style="{StaticResource CalloutText}"
+                       Foreground="{ThemeResource TextSecondary}" HorizontalAlignment="Center"/>
             <TextBlock x:Name="TxtResultsBytes" Text="0 Go" Style="{StaticResource DisplayText}" HorizontalAlignment="Center"/>
             <Border x:Name="ComparisonChip" Background="{ThemeResource FillSecondary}" CornerRadius="14" Padding="12,5" HorizontalAlignment="Center">
-              <TextBlock x:Name="TxtComparison" Style="{StaticResource CalloutText}" FontWeight="SemiBold"/>
+              <TextBlock x:Name="TxtComparison" Style="{StaticResource CalloutText}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
             </Border>
           </StackPanel>
 
           <Border Style="{StaticResource InsetCard}" Padding="16,12">
             <StackPanel Spacing="6">
-              <TextBlock x:Name="TxtSafeLine" Style="{StaticResource RowTitleText}" HorizontalAlignment="Center"/>
+              <TextBlock x:Name="TxtSafeLine" Style="{StaticResource RowTitleText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
               <TextBlock x:Name="TxtReviewLine" Style="{StaticResource CalloutText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
             </StackPanel>
           </Border>

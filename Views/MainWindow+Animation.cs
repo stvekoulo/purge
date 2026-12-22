@@ -1,4 +1,3 @@
-using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using PurgeWin.Utilities;
@@ -37,7 +36,7 @@ public sealed partial class MainWindow
             BrandCleanSparkle.Visibility = Visibility.Visible;
             TxtBrandCleaningStatus.Visibility = Visibility.Visible;
             TxtBrandCleaningStatus.Text = string.IsNullOrWhiteSpace(store.CleaningLabel)
-                ? Loc.T("Nettoyage...", "Cleaning...")
+                ? Loc.T("Nettoyage…", "Cleaning…")
                 : store.CleaningLabel;
 
             if (_cleaningAnimTimer is { IsEnabled: false })

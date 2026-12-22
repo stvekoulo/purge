@@ -9,8 +9,8 @@ namespace PurgeWin.Services;
 /// matching Windows 11 Settings &gt; Apps &gt; Startup and Task Manager without deleting entries.</summary>
 public static class StartupManagerService
 {
-    private const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ApprovedRunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    internal const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    internal const string ApprovedRunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const string ApprovedRun32SubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
     private const string ApprovedFolderSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
 
@@ -37,7 +37,8 @@ public static class StartupManagerService
                 ApprovedRunSubKey, StartupSourceKind.CurrentUserRun, canToggle: true, token);
             ReadRegistryRun(items, RegistryHive.LocalMachine, RegistryView.Registry64,
                 ApprovedRunSubKey, StartupSourceKind.LocalMachineRun, canToggle: admin, token);
-            ReadRegistryRun(items, RegistryHive.LocalMachine, RegistryView.Registry32,
+            // 32-bit Windows has a single view: reading it twice would list every entry twice.
+            if (Environment.Is64BitOperatingSystem) ReadRegistryRun(items, RegistryHive.LocalMachine, RegistryView.Registry32,
                 ApprovedRun32SubKey, StartupSourceKind.LocalMachineRun32, canToggle: admin, token);
 
             ReadStartupFolder(items, Environment.GetFolderPath(Environment.SpecialFolder.Startup),

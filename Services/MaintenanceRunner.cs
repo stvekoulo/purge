@@ -30,8 +30,8 @@ public static class MaintenanceRunner
 
         public TaskOutcome Result(string doneFr, string doneEn) => Failed == 0
             ? new(Freed, true, doneFr, doneEn)
-            : new(Freed, false, $"{Failed} élément(s) n’ont pas pu aller dans la Corbeille",
-                $"{Failed} item(s) could not go to the Recycle Bin");
+            : new(Freed, false, Failed == 1 ? "1 élément n’a pas pu aller dans la Corbeille" : $"{Failed} éléments n’ont pas pu aller dans la Corbeille",
+                $"{Failed} item{(Failed == 1 ? "" : "s")} could not go to the Recycle Bin");
     }
 
     public static List<MaintenanceTaskItem> CreateDefaultTasks() =>
@@ -42,8 +42,8 @@ public static class MaintenanceRunner
             Glyph = "\uE774",
             TitleFr = "Vider le cache DNS Windows",
             TitleEn = "Flush Windows DNS Cache",
-            DescriptionFr = "Efface les résolutions de domaines obsolètes (cache DNS Windows) pour corriger les lenteurs ou erreurs réseau.",
-            DescriptionEn = "Clears stale DNS resolver entries (Windows DNS cache) to fix slow connections or domain lookup issues.",
+            DescriptionFr = "Efface les adresses de sites gardées en mémoire par Windows, pour corriger un site devenu inaccessible.",
+            DescriptionEn = "Clears the site addresses Windows keeps in memory, to fix a website that no longer opens.",
         },
         new()
         {
@@ -51,8 +51,8 @@ public static class MaintenanceRunner
             Glyph = "\uEB9F",
             TitleFr = "Régénérer le cache de miniatures de l'Explorateur",
             TitleEn = "Refresh Explorer Thumbnail Cache",
-            DescriptionFr = "Envoie à la Corbeille les bases thumbcache non verrouillées pour corriger les icônes ou aperçus corrompus.",
-            DescriptionEn = "Moves unlocked thumbcache databases to the Recycle Bin so Windows rebuilds crisp file previews.",
+            DescriptionFr = "Envoie à la Corbeille les miniatures enregistrées, pour corriger des aperçus faux ou vides. Celles en cours d'utilisation restent en place.",
+            DescriptionEn = "Moves saved thumbnails to the Recycle Bin to fix wrong or blank previews. Thumbnails in use stay in place.",
         },
         new()
         {
@@ -60,17 +60,17 @@ public static class MaintenanceRunner
             Glyph = "\uE719",
             TitleFr = "Nettoyer le cache local du Microsoft Store",
             TitleEn = "Clean Microsoft Store Local Cache",
-            DescriptionFr = "Libère les fichiers temporaires du Microsoft Store (LocalCache) sans toucher à vos applications installées.",
-            DescriptionEn = "Clears temporary Microsoft Store LocalCache files without affecting installed apps.",
+            DescriptionFr = "Envoie à la Corbeille les fichiers temporaires du Microsoft Store, sans toucher à vos applications.",
+            DescriptionEn = "Moves temporary Microsoft Store files to the Recycle Bin without affecting your apps.",
         },
         new()
         {
             Id = "stale-updaters",
             Glyph = "\uE896",
-            TitleFr = "Purger les installeurs de mises à jour obsolètes",
-            TitleEn = "Purge Stale App Update Packages",
-            DescriptionFr = "Supprime les paquets d'installation déjà appliqués (mises à jour Purge et caches *-updater).",
-            DescriptionEn = "Removes already-applied update installers (Purge updates and pending *-updater packages).",
+            TitleFr = "Supprimer les installeurs de mise à jour gardés",
+            TitleEn = "Clean Up Leftover Update Installers",
+            DescriptionFr = "Envoie à la Corbeille les installeurs que des applications ont téléchargés pour se mettre à jour. Une mise à jour pas encore installée sera retéléchargée.",
+            DescriptionEn = "Moves the installers apps downloaded to update themselves to the Recycle Bin. An update that is not installed yet is downloaded again.",
         },
     ];
 
@@ -137,10 +137,10 @@ public static class MaintenanceRunner
         var (freed, moved) = (tally.Freed, tally.Moved);
         return tally.Result(
             moved > 0
-                ? $"✓ {moved} fichier(s) nettoyé(s) ({ByteFormatter.Format(freed)})"
+                ? $"✓ {moved} fichier{(moved == 1 ? "" : "s")} nettoyé{(moved == 1 ? "" : "s")} ({ByteFormatter.Format(freed)})"
                 : "✓ Miniatures actives déjà propres (fichiers ouverts conservés)",
             moved > 0
-                ? $"✓ {moved} file(s) cleaned ({ByteFormatter.Format(freed)})"
+                ? $"✓ {moved} file{(moved == 1 ? "" : "s")} cleaned ({ByteFormatter.Format(freed)})"
                 : "✓ Active thumbnails already clean (in-use files kept)");
     }
 
@@ -187,7 +187,7 @@ public static class MaintenanceRunner
 
         var freed = tally.Freed;
         return tally.Result(
-            freed > 0 ? $"✓ {ByteFormatter.Format(freed)} d'installeurs obsolètes purgés" : "✓ Aucun installeur obsolète en attente",
-            freed > 0 ? $"✓ {ByteFormatter.Format(freed)} of stale installers purged" : "✓ No stale update installers found");
+            freed > 0 ? $"✓ {ByteFormatter.Format(freed)} d'installeurs nettoyés" : "✓ Aucun installeur à nettoyer",
+            freed > 0 ? $"✓ {ByteFormatter.Format(freed)} of installers cleaned" : "✓ No installer to clean");
     }
 }

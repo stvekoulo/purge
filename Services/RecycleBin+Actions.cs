@@ -53,6 +53,9 @@ public static partial class RecycleBin
                         {
                             string parent = ((dynamic)entry).ExtendedProperty("System.Recycle.DeletedFrom") as string ?? "";
                             string name = ((dynamic)entry).Name;
+                            // Explorer drops known extensions from names when it hides them; the bin's own file keeps it.
+                            if (File.Exists(path) && !name.EndsWith(Path.GetExtension(path), StringComparison.OrdinalIgnoreCase))
+                                name += Path.GetExtension(path);
                             string original = Path.Combine(parent, name);
                             if (!originalPaths.Any(p => PathScope.Normalize(p)?.Equals(PathScope.Normalize(original), StringComparison.OrdinalIgnoreCase) == true)) continue;
                         }

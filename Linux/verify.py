@@ -60,5 +60,5 @@ for line in sums:
             assert any(x.startswith("-rwxr-xr-x") and x.endswith("/opt/purge-linux/Purge.Linux") for x in listing.splitlines())
             assert extract("./opt/purge-linux/Purge.Linux") == original
             desktop = extract("./usr/share/applications/purge-linux.desktop")
-        assert b"Exec=/opt/purge-linux/Purge.Linux" in desktop
+        assert b"\nExec=/opt/purge-linux/Purge.Linux\n" in desktop and b"\r" not in desktop, "launcher line endings"
     print("PASS", name)

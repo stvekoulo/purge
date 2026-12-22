@@ -1,12 +1,11 @@
 using PurgeWin.Models;
-using PurgeWin.Utilities;
 
 namespace PurgeWin.Services;
 
 public static class EverythingElseScanner
 {
-    public static async Task<List<EverythingElseFolder>> MeasureAsync(long diskUsedBytes, long purgeCategorizedBytes,
-        long trashBytes, IReadOnlyList<string> activeDrives, CancellationToken token = default,
+    public static async Task<List<EverythingElseFolder>> MeasureAsync(long diskUsedBytes,
+        IReadOnlyList<string> activeDrives, CancellationToken token = default,
         IReadOnlyList<string>? excluded = null)
     {
         var scope = new PathScope(activeDrives, excluded);

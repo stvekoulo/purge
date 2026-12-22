@@ -55,6 +55,8 @@ public sealed partial class MainWindow
                 if (!Ready()) return;
                 if (rows.Count > 0)
                 {
+                    // Only one dialog can be open: the reminder comes back with the next activation.
+                    if (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(RootGrid.XamlRoot).Count > 0) return;
                     if (!await ScheduledPreview.ShowAsync(RootGrid.XamlRoot, rows, true))
                     {
                         approval.ScheduleId = settings.ScheduledPlanId;
@@ -71,8 +73,8 @@ public sealed partial class MainWindow
 
             if (!Ready() || ScheduledCleanup.Plan(AppData.Load<AppSettings>("settings.json")) != plan
                 || !batch.Scope.Roots.SequenceEqual(store.ActiveDriveRoots, StringComparer.OrdinalIgnoreCase)) return;
-            store.IsCleaning = true;
-            store.CleaningLabel = Loc.T("Nettoyage planifié…", "Scheduled cleanup…");
+            using var cancel = store.BeginCleaning(Loc.T("Nettoyage planifié…", "Scheduled cleanup…"));
+            using var stop = cancel.Token.Register(work.Cancel); // the Stop button
             bool refresh = false;
             try
             {
@@ -90,7 +92,7 @@ public sealed partial class MainWindow
                 approval.SnoozedUntil = default;
                 AppData.Save(ApprovalFile, approval);
             }
-            finally { store.IsCleaning = false; store.CleaningLabel = ""; }
+            finally { store.EndCleaning(); }
             if (refresh)
             {
                 store.InvalidateAnalysis();

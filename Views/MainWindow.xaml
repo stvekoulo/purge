@@ -124,7 +124,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <FontIcon Grid.Column="0" Glyph="&#xE90F;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
+              <FontIcon Grid.Column="0" Glyph="&#xE943;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
               <TextBlock Grid.Column="1" x:Name="TxtNavDev" Text="Outils de dev" Style="{StaticResource BodyText}" FontWeight="Medium"/>
               <TextBlock Grid.Column="2" x:Name="TxtDevToolsBadge" Text="" Style="{StaticResource MetadataText}"
                          FontWeight="SemiBold" Foreground="{ThemeResource TextTertiary}"/>
@@ -154,7 +154,7 @@
           <Button x:Name="NavUninstaller" Click="NavUninstaller_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6" CornerRadius="{StaticResource RadiusMd}" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="8">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <FontIcon Grid.Column="0" Glyph="&#xE74D;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
+              <FontIcon Grid.Column="0" Glyph="&#xE71D;" FontSize="14" Foreground="{ThemeResource TextSecondary}"/>
               <TextBlock Grid.Column="1" x:Name="TxtNavUninstall" Text="Désinstalleur" Style="{StaticResource BodyText}" FontWeight="Medium"/>
               <TextBlock Grid.Column="2" x:Name="TxtUninstallBadge" Text="" Style="{StaticResource MetadataText}" FontWeight="SemiBold" Foreground="{ThemeResource TextTertiary}"/>
             </Grid>
@@ -233,7 +233,7 @@
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <FontIcon Grid.Column="0" Glyph="&#xE74D;" FontSize="13" Foreground="{ThemeResource TextSecondary}"/>
-          <TextBlock Grid.Column="1" x:Name="TxtTrashSummary" Text="Corbeille..."
+          <TextBlock Grid.Column="1" x:Name="TxtTrashSummary" Text="Corbeille"
                      Style="{StaticResource CalloutText}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
           <FontIcon Grid.Column="2" Glyph="&#xE8A7;" FontSize="11" Foreground="{ThemeResource TextTertiary}"/>
         </Grid>
@@ -258,11 +258,12 @@
       <!-- Update Notification Banner -->
       <c:UpdateBanner x:Name="UpdateBanner" Grid.Row="1"/>
 
-
       <Grid Grid.Row="3" x:Name="DetailHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-      <v:OnboardingOverlay Grid.RowSpan="4" x:Name="OnboardingControl" Visibility="Collapsed"/>
-      <v:CelebrationOverlay Grid.RowSpan="4" x:Name="CelebrationControl" Visibility="Collapsed"/>
     </Grid>
+
+    <!-- Over the menu too: nothing behind them can be used until they are closed. -->
+    <v:OnboardingOverlay Grid.ColumnSpan="3" x:Name="OnboardingControl" Visibility="Collapsed" TabFocusNavigation="Cycle"/>
+    <v:CelebrationOverlay Grid.ColumnSpan="3" x:Name="CelebrationControl" Visibility="Collapsed" TabFocusNavigation="Cycle"/>
 
     <!-- Custom TitleBar Drag Region across top of window -->
     <Border x:Name="TitleBarDragRegion" Grid.ColumnSpan="3" Height="38"

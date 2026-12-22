@@ -7,6 +7,8 @@ public sealed partial class MainWindow
     private async Task RunSelfTestAsync()
     {
         var s = PurgeStore.Shared;
+        // This pass runs on the user's own profile: the choices it goes through are put back.
+        var (appearance, language) = (s.Settings.Appearance, s.Settings.Language);
         await Task.Delay(300);
         await s.ScanAppCachesAsync();
         await s.ScanDevToolsAsync();
@@ -31,6 +33,8 @@ public sealed partial class MainWindow
         await Task.Delay(150);
         s.SetLanguage("fr");
         await Task.Delay(150);
+        s.SetAppearance(appearance);
+        s.SetLanguage(language);
         Close();
     }
 }

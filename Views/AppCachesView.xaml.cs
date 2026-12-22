@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using PurgeWin.Controls;
 using PurgeWin.Models;
 using PurgeWin.Theme;
 using PurgeWin.Utilities;
@@ -42,9 +43,9 @@ public sealed partial class AppCachesView : UserControl
             || item.Explanation.Contains(q, StringComparison.OrdinalIgnoreCase)
             || item.Paths.Any(path => path.Contains(q, StringComparison.OrdinalIgnoreCase));
         var matches = Store.CacheItems.Where(Match).ToList();
-        TxtFilterAll.Text = $"{Loc.T("Tout", "All")}  {matches.Count}";
-        TxtFilterSafe.Text = $"{Loc.T("Sûr à nettoyer", "Safe to clean")}  {matches.Count(i => i.IsSafe)}";
-        TxtFilterCheck.Text = $"{Loc.T("À vérifier", "Check first")}  {matches.Count(i => !i.IsSafe)}";
+        ChipAll.Content = $"{Loc.T("Tout", "All")}  {matches.Count}";
+        ChipSafe.Content = $"{Loc.T("Sûr à nettoyer", "Safe to clean")}  {matches.Count(i => i.IsSafe)}";
+        ChipCheck.Content = $"{Loc.T("À vérifier", "Check first")}  {matches.Count(i => !i.IsSafe)}";
         var results = Store.FilteredCacheItems.Where(Match);
         _visible.ReplaceAll(CmbSort.SelectedIndex switch
         {
@@ -77,14 +78,14 @@ public sealed partial class AppCachesView : UserControl
 
         BtnScan.IsBusy = store.CachePhase == ScanPhase.Scanning;
         BtnScan.Content = store.CachePhase == ScanPhase.Scanning
-            ? Loc.T("Analyse en cours...", "Scanning...")
+            ? Loc.T("Analyse en cours…", "Scanning…")
             : Loc.T("Analyser", "Scan");
         BtnScan.IsEnabled = !store.IsCleaning && !store.IsScanning && store.HasActiveDrives;
 
         BtnCleanSelected.IsBusy = store.IsCleaning;
         if (store.IsCleaning)
         {
-            BtnCleanSelected.Content = Loc.T("Nettoyage en cours...", "Cleaning...");
+            BtnCleanSelected.Content = Loc.T("Nettoyage en cours…", "Cleaning…");
         }
         else
         {
@@ -111,6 +112,7 @@ public sealed partial class AppCachesView : UserControl
         var size = ByteFormatter.Format(review.Sum(i => i.Bytes));
         AddReview.Content = Loc.T($"+ {review.Count} à vérifier ({size})", $"+ {review.Count} to review ({size})");
         HiddenText.Text = hidden > 0 ? Loc.T($"{hidden} hors filtre", $"{hidden} hidden") : "";
+        Hint.Set(CmbSort, Loc.T("Trier par", "Sort by"));
         SortLargestItem.Content = Loc.T("Plus gros", "Largest");
         SortNameItem.Content = Loc.T("Nom", "Name");
         SortDateItem.Content = Loc.T("Plus récents", "Newest");
@@ -123,12 +125,8 @@ public sealed partial class AppCachesView : UserControl
     private void UpdateChipStyles()
     {
         var filter = PurgeStore.Shared.CurrentFilter;
-        var activeBrush = ThemeBrushes.Get(this, "FillSecondary");
-        var inactiveBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-
-        ChipAll.Background = filter == SafetyFilter.All ? activeBrush : inactiveBrush;
-        ChipSafe.Background = filter == SafetyFilter.Safe ? activeBrush : inactiveBrush;
-        ChipCheck.Background = filter == SafetyFilter.CheckFirst ? activeBrush : inactiveBrush;
+        foreach (var (chip, value) in new[] { (ChipAll, SafetyFilter.All), (ChipSafe, SafetyFilter.Safe), (ChipCheck, SafetyFilter.CheckFirst) })
+            chip.Variant = filter == value ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
     }
 
     private async void BtnScan_Click(object sender, RoutedEventArgs e) =>
@@ -201,21 +199,6 @@ public sealed partial class AppCachesView : UserControl
 
     private async void OnExcludeClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: CacheItem item } || item.Paths.Count == 0 || XamlRoot is null) return;
-        var context = Store.CurrentScanContext;
-        var choices = new ListBox { ItemsSource = item.Paths.ToArray(), SelectedIndex = 0, MaxHeight = 250, MaxWidth = 440 };
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
-            Title = Loc.T("Exclure ce dossier des analyses ?", "Exclude this folder from scans?"),
-            Content = choices,
-            PrimaryButtonText = Loc.T("Exclure", "Exclude"),
-            CloseButtonText = Loc.T("Annuler", "Cancel"),
-            DefaultButton = ContentDialogButton.Close
-        };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && choices.SelectedItem is string path
-            && ReferenceEquals(context, Store.CurrentScanContext) && BtnScan.IsEnabled)
-            Store.ExcludePath(path);
+        if (sender is Button { DataContext: CacheItem item }) await ExcludeDialog.ShowAsync(XamlRoot, item.Paths);
     }
 }

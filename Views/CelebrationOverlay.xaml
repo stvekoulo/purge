@@ -5,18 +5,26 @@
     xmlns:c="using:PurgeWin.Controls">
 
   <Grid Background="#66000000">
-    <Border HorizontalAlignment="Center" VerticalAlignment="Center"
-            Width="440" Padding="32,28"
+    <Border VerticalAlignment="Center"
+            MaxWidth="440" Margin="20" Padding="32,28"
             Background="{ThemeResource SurfaceCard}"
             BorderBrush="{ThemeResource BorderSubtle}"
             BorderThickness="1"
             CornerRadius="{StaticResource RadiusXl}">
       <StackPanel HorizontalAlignment="Center" Spacing="14">
-        <Border Width="54" Height="54" HorizontalAlignment="Center"
+        <Border x:Name="DoneBadge" Width="54" Height="54" HorizontalAlignment="Center"
                 Background="{ThemeResource StatusSafeFill}"
                 CornerRadius="27">
           <FontIcon Glyph="&#xE73E;" FontSize="24"
                     Foreground="{ThemeResource StatusSafeText}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+
+        <Border x:Name="WarningBadge" Width="54" Height="54" HorizontalAlignment="Center"
+                Background="{ThemeResource StatusCheckFill}"
+                CornerRadius="27" Visibility="Collapsed">
+          <FontIcon Glyph="&#xE7BA;" FontSize="24"
+                    Foreground="{ThemeResource StatusCheckText}"
                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
 
@@ -36,11 +44,11 @@
         </StackPanel>
 
         <Border x:Name="ComparisonChip" Background="{ThemeResource FillSecondary}" CornerRadius="14" Padding="12,5" HorizontalAlignment="Center" Visibility="Collapsed">
-          <TextBlock x:Name="TxtComparison" Style="{StaticResource CalloutText}" FontWeight="SemiBold"/>
+          <TextBlock x:Name="TxtComparison" Style="{StaticResource CalloutText}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
         </Border>
 
         <Border x:Name="SkippedBanner" Background="{ThemeResource StatusCheckFill}" CornerRadius="{StaticResource RadiusMd}" Padding="14,10" HorizontalAlignment="Stretch" Visibility="Collapsed">
-          <TextBlock x:Name="TxtSkippedSummary" Style="{StaticResource MetadataText}" Foreground="{ThemeResource StatusCheckText}" TextWrapping="Wrap" TextAlignment="Center"/>
+          <TextBlock x:Name="TxtSkippedSummary" Style="{StaticResource MetadataText}" Foreground="{ThemeResource StatusCheckText}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="6" TextTrimming="CharacterEllipsis"/>
         </Border>
 
         <TextBlock x:Name="TxtTagline" Style="{StaticResource MetadataText}" HorizontalAlignment="Center"/>

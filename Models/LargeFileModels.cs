@@ -120,6 +120,7 @@ public sealed partial class LargeFileItem : ObservableObject
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(BadgeText));
         OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(PreviewHint));
     }
 
     public string Glyph => Category switch

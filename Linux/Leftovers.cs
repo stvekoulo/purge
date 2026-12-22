@@ -6,6 +6,10 @@ namespace Purge.Linux;
 /// ~/.config and ~/.local/share are skipped: no reliable owner to match against.
 static class Leftovers
 {
+    public static readonly (string Fr, string En) Title = ("Restes d’applications désinstallées", "Leftovers of removed apps");
+    public static readonly (string Fr, string En) Explain = ("Données d’une application Flatpak ou Snap qui n’est plus installée. Vérifiez avant de supprimer.",
+        "Data of a Flatpak or Snap app that is no longer installed. Review before removing.");
+
     public static bool Orphan(string home, string data, string path, string system = "/")
     {
         var name = Path.GetFileName(path);
@@ -34,11 +38,10 @@ static class Leftovers
                     || Trash.IsVault(home, app.FullName) || !UnixFile.TryRead(app.FullName, out var id)) continue;
                 var size = FolderSizing.Measure(app.FullName, token);
                 if (size.Bytes == 0) continue;
-                yield return new(Page.Cache, french ? "Restes d’applications désinstallées" : "Leftovers of removed apps",
+                yield return new(Page.Cache, french ? Title.Fr : Title.En,
                     app.FullName, size.Bytes, size.LastModified.ToUniversalTime(), id,
                     Eligible: !Trash.HasExcludedChild(app.FullName, excluded),
-                    Detail: french ? "Données d’une application Flatpak ou Snap qui n’est plus installée. Vérifiez avant de supprimer."
-                        : "Data of a Flatpak or Snap app that is no longer installed. Review before removing.",
+                    Detail: french ? Explain.Fr : Explain.En,
                     IsDir: true, Safe: false);
             }
         }

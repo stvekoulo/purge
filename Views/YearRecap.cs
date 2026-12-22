@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PurgeWin.Services;
@@ -13,7 +12,7 @@ internal static partial class YearRecap
             .GroupBy(s => s.Date.Year).OrderByDescending(g => g.Key);
 
     private static bool Eligible(IGrouping<int, CleanupSummary> group) =>
-        group.Count() >= 10 && group.Sum(i => i.Bytes) >= 5_000_000_000;
+        group.Count() >= 10 && group.Sum(i => i.Bytes) >= 5L << 30;
 
     public static int? PromotedYear(HistoryLog history, DateTime date)
     {
@@ -33,7 +32,7 @@ internal static partial class YearRecap
         if (years.Length == 0) return;
         var picker = new ComboBox
         {
-            ItemsSource = years.Select(g => Eligible(g) ? $"{g.Key}.zip" : g.Key.ToString()).ToArray()
+            ItemsSource = years.Select(g => g.Key.ToString()).ToArray()
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(picker, Loc.T("Année", "Year"));
         var details = new StackPanel { Spacing = 10 };
@@ -66,26 +65,26 @@ internal static partial class YearRecap
             scroll.ChangeView(null, 0, null, true);
         };
         picker.SelectedIndex = Math.Max(0, Array.FindIndex(years, g => g.Key == year));
-        await dialog.ShowAsync();
+        await dialog.OpenAsync();
     }
-
-    private static CultureInfo Culture => CultureInfo.GetCultureInfo(Loc.IsEn ? "en-US" : "fr-FR");
 
     private static void AddBreakdown(StackPanel panel, IGrouping<int, CleanupSummary> group)
     {
         var scheduled = group.Count(i => i.Trigger == "scheduled");
         var biggest = group.MaxBy(i => i.Bytes)!;
-        panel.Children.Add(Label(Loc.T($"{group.Count()} nettoyages, dont {scheduled} planifiés",
-            $"{group.Count()} cleanups, including {scheduled} scheduled"), 17));
+        panel.Children.Add(Label(Loc.T($"{group.Count()} nettoyage{Loc.S(group.Count())}, dont {scheduled} planifié{Loc.S(scheduled)}",
+            $"{group.Count()} cleanup{Loc.S(group.Count())}, including {scheduled} scheduled"), 17));
         panel.Children.Add(Label(Loc.T("Plus gros nettoyage", "Largest cleanup")
-            + $" · {biggest.Date.ToString("d MMMM", Culture)} · {ByteFormatter.Format(biggest.Bytes)}"));
+            + $" · {biggest.Date.ToString("d MMMM", Loc.Culture)} · {ByteFormatter.Format(biggest.Bytes)}"));
         var months = group.GroupBy(i => i.Date.Month).OrderBy(m => m.Key)
-            .Select(m => (Name: Culture.DateTimeFormat.GetMonthName(m.Key), Bytes: m.Sum(i => i.Bytes))).ToArray();
+            .Select(m => (Name: Loc.Culture.DateTimeFormat.GetMonthName(m.Key), Bytes: m.Sum(i => i.Bytes))).ToArray();
         var max = Math.Max(1, months.Max(m => m.Bytes));
         foreach (var month in months)
         {
             panel.Children.Add(Label($"{month.Name} · {ByteFormatter.Format(month.Bytes)}", 13));
-            panel.Children.Add(new ProgressBar { Value = 100d * month.Bytes / max });
+            var bar = new ProgressBar { Value = 100d * month.Bytes / max };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(bar, month.Name);
+            panel.Children.Add(bar);
         }
         panel.Children.Add(Label(Loc.T("Volume enregistré, Corbeille comprise. Les anciens détails supprimés sont exclus.",
             "Recorded volume includes the Recycle Bin. Previously discarded details are excluded."), 12));
@@ -112,7 +111,7 @@ internal static partial class YearRecap
         var day = group.GroupBy(e => e.Date.DayOfWeek).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First();
         if (day.Count() * 4 < group.Count()) return;
         var hour = day.GroupBy(e => e.Date.Hour).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key;
-        var dayName = Culture.DateTimeFormat.GetDayName(day.Key);
+        var dayName = Loc.Culture.DateTimeFormat.GetDayName(day.Key);
         panel.Children.Add(Label(Loc.T($"Jour favori · {dayName} vers {hour} h ({day.Count()} nettoyages)",
             $"Busiest day · {dayName} around {hour:00}:00 ({day.Count()} cleanups)")));
     }

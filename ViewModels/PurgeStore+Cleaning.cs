@@ -13,8 +13,34 @@ public sealed partial class PurgeStore
     private bool CanClean => !IsScanning && !IsCleaning && HasActiveDrives;
     private CancellationTokenSource? _cleanCts;
 
+    /// False for one-shot Windows operations (empty or restore the Recycle Bin): they cannot be interrupted.
+    public bool CanCancelClean => IsCleaning && _cleanCts is { IsCancellationRequested: false };
+
     /// Stops between two items: what was already moved stays in the Recycle Bin.
-    public void CancelClean() => _cleanCts?.Cancel();
+    public void CancelClean()
+    {
+        if (!CanCancelClean) return;
+        _cleanCts!.Cancel();
+        CleaningLabel = Loc.T("Arrêt après l’élément en cours…", "Stopping after the current item…");
+    }
+
+    /// Every cancellable operation starts and ends here, so the Stop button always matches what runs.
+    internal CancellationTokenSource BeginCleaning(string label = "")
+    {
+        var cancel = _cleanCts = new CancellationTokenSource();
+        CleaningLabel = label;
+        IsCleaning = true;
+        NotifyScope();
+        return cancel;
+    }
+
+    internal void EndCleaning()
+    {
+        _cleanCts = null;
+        IsCleaning = false;
+        CleaningLabel = "";
+        NotifyScope();
+    }
 
     internal async Task<CleanOutcome?> CleanDeletedAppAsync(string appName, IReadOnlyList<string> paths)
     {
@@ -75,11 +101,12 @@ public sealed partial class PurgeStore
         var context = _scopeSession.Current;
         var selectedLargePaths = LargeFileItems.Where(i => i.IsSelected)
             .Select(i => i.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        IsCleaning = true;
-        using var cancel = _cleanCts = new CancellationTokenSource();
+        using var cancel = BeginCleaning();
         var token = cancel.Token;
-        NotifyScope();
-        var progress = new Progress<string>(name => CleaningLabel = Loc.T($"Nettoyage de {name}…", $"Cleaning {name}…"));
+        var progress = new Progress<string>(name =>
+        {
+            if (CanCancelClean) CleaningLabel = Loc.T($"Nettoyage de {name}…", $"Cleaning {name}…");
+        });
         CleanOutcome outcome;
         try
         {
@@ -128,7 +155,7 @@ public sealed partial class PurgeStore
             RecordOutcome(outcome, trigger);
             _scopeCache.Clear();
         }
-        finally { _cleanCts = null; IsCleaning = false; CleaningLabel = ""; NotifyScope(); }
+        finally { EndCleaning(); }
         if (_scopeSession.IsCurrent(context))
         {
             if (caches.Count > 0) await ScanAppCachesAsync();
@@ -168,12 +195,13 @@ public sealed partial class PurgeStore
 
     public bool LaunchAppUninstaller(InstalledAppItem app)
     {
-        if (!app.CanUninstall || !CanClean || string.IsNullOrWhiteSpace(app.UninstallString)) return false;
+        var command = string.IsNullOrWhiteSpace(app.UninstallString) ? app.QuietUninstallString : app.UninstallString;
+        if (!app.CanUninstall || !CanClean || string.IsNullOrWhiteSpace(command)) return false;
         try
         {
             // The registered uninstaller owns removal of files, services and
             // registry keys. Never trash an installed application's directory.
-            Process.Start(UninstallCommand.CreateStartInfo(app.UninstallString));
+            Process.Start(UninstallCommand.CreateStartInfo(command))?.Dispose();
             return true;
         }
         catch (Exception ex) { App.LogCrash("Launch uninstaller", ex); return false; }

@@ -194,7 +194,7 @@ static class LinuxCatalog
         ".mp4" or ".mkv" or ".mov" or ".avi" or ".webm" or ".m4v" => LargeKind.Video,
         ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif" or ".bmp" or ".heic" or ".tiff" or ".psd" or ".raw" or ".dng" => LargeKind.Image,
         ".zip" or ".tar" or ".gz" or ".tgz" or ".xz" or ".bz2" or ".zst" or ".7z" or ".rar" => LargeKind.Archive,
-        ".iso" or ".img" or ".qcow2" or ".vdi" or ".vmdk" or ".vhd" or ".dmg" or ".AppImage" => LargeKind.DiskImage,
+        ".iso" or ".img" or ".qcow2" or ".vdi" or ".vmdk" or ".vhd" or ".dmg" or ".appimage" => LargeKind.DiskImage,
         ".gguf" or ".safetensors" or ".onnx" or ".pt" or ".pth" or ".ckpt" => LargeKind.AiModel,
         ".pdf" or ".docx" or ".pptx" or ".xlsx" or ".odt" or ".epub" or ".csv" => LargeKind.Document,
         ".mp3" or ".flac" or ".wav" or ".ogg" or ".m4a" or ".opus" => LargeKind.Audio,

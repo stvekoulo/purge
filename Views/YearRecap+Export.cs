@@ -1,10 +1,9 @@
 using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media.Imaging;
+using PurgeWin.Utilities;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics.Imaging;
-using Windows.Storage;
-using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
 
 namespace PurgeWin.Views;
@@ -36,21 +35,9 @@ internal static partial class YearRecap
             return true;
         }
 
-        if (App.CurrentWindow == null) throw new InvalidOperationException();
-        var picker = new FileSavePicker
-        {
-            SuggestedFileName = $"Purge-{year}",
-            SuggestedStartLocation = PickerLocationId.PicturesLibrary
-        };
-        picker.FileTypeChoices.Add("PNG", new List<string> { ".png" });
-        picker.DefaultFileExtension = ".png";
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.CurrentWindow));
-        var file = await picker.PickSaveFileAsync();
-        if (file == null) return false;
-        using var reader = new DataReader(stream.GetInputStreamAt(0));
-        var length = checked((uint)stream.Size);
-        if (await reader.LoadAsync(length) != length) throw new IOException();
-        await FileIO.WriteBufferAsync(file, reader.ReadBuffer(length));
+        if (await FilePickers.SavePngAsync($"Purge-{year}") is not { Length: > 0 } path) return false;
+        await using var file = File.Create(path);
+        await stream.AsStreamForRead().CopyToAsync(file);
         return true;
     }
 }

@@ -79,10 +79,8 @@ public sealed partial class PurgeStore
 
     public string UninstallSubtitle => (InstalledApps.Count + OrphanLeftovers.Count + CliTools.Count) == 0
         ? EmptyScanText(UninstallPhase)
-        : Loc.T($"{InstalledApps.Count} application{Plural(InstalledApps.Count)} · {OrphanLeftovers.Count} reste{Plural(OrphanLeftovers.Count)} · {CliTools.Count} outil{Plural(CliTools.Count)} CLI",
-                $"{InstalledApps.Count} app{Plural(InstalledApps.Count)} · {OrphanLeftovers.Count} leftover{Plural(OrphanLeftovers.Count)} · {CliTools.Count} CLI tool{Plural(CliTools.Count)}");
-
-    private static string Plural(int count) => count == 1 || (!Loc.IsEn && count == 0) ? "" : "s";
+        : Loc.T($"{InstalledApps.Count} application{Loc.S(InstalledApps.Count)} · {OrphanLeftovers.Count} reste{Loc.S(OrphanLeftovers.Count)} · {CliTools.Count} outil{Loc.S(CliTools.Count)} CLI",
+                $"{InstalledApps.Count} app{Loc.S(InstalledApps.Count)} · {OrphanLeftovers.Count} leftover{Loc.S(OrphanLeftovers.Count)} · {CliTools.Count} CLI tool{Loc.S(CliTools.Count)}");
 
     private static string EmptyScanText(ScanPhase phase) => phase switch
     {

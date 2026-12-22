@@ -42,39 +42,16 @@
     <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
                   VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button x:Name="ChipAll" Click="ChipAll_Click"
-                CornerRadius="16" Height="32" Padding="10,0"
-                BorderThickness="1" BorderBrush="{ThemeResource BorderStrong}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <FontIcon Glyph="&#xE80F;" FontSize="11"/>
-            <TextBlock x:Name="TxtFilterAll" Text="Tout (0)" Style="{StaticResource CalloutText}" FontWeight="SemiBold"/>
-          </StackPanel>
-        </Button>
-
-        <Button x:Name="ChipSafe" Click="ChipSafe_Click"
-                CornerRadius="16" Height="32" Padding="10,0"
-                BorderThickness="1" BorderBrush="{ThemeResource BorderStrong}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <FontIcon Glyph="&#xE73E;" FontSize="11" Foreground="{ThemeResource StatusSafeText}"/>
-            <TextBlock x:Name="TxtFilterSafe" Text="Sûr à nettoyer (0)" Style="{StaticResource CalloutText}" FontWeight="SemiBold"/>
-          </StackPanel>
-        </Button>
-
-        <Button x:Name="ChipCheck" Click="ChipCheck_Click"
-                CornerRadius="16" Height="32" Padding="10,0"
-                BorderThickness="1" BorderBrush="{ThemeResource BorderStrong}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <FontIcon Glyph="&#xE897;" FontSize="11" Foreground="{ThemeResource StatusCheckText}"/>
-            <TextBlock x:Name="TxtFilterCheck" Text="À vérifier (0)" Style="{StaticResource CalloutText}" FontWeight="SemiBold"/>
-          </StackPanel>
-        </Button>
+        <c:PurgeButton x:Name="ChipAll" Glyph="&#xECA5;" Size="Compact" Click="ChipAll_Click"/>
+        <c:PurgeButton x:Name="ChipSafe" Glyph="&#xE930;" Size="Compact" Click="ChipSafe_Click"/>
+        <c:PurgeButton x:Name="ChipCheck" Glyph="&#xE9CE;" Size="Compact" Click="ChipCheck_Click"/>
       </StackPanel>
     </ScrollViewer>
       <TextBox Grid.Column="1" x:Name="SearchBox" TextChanged="OnSearchChanged" FontSize="12" Width="192" CornerRadius="16"/>
     </Grid>
 
     <!-- Toolbar: Select All Checkbox & Sort Selector -->
-    <Grid Grid.Row="2" Margin="4,0,4,8">
+    <Grid Grid.Row="2" Margin="0,0,0,8">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="*"/>
@@ -86,12 +63,10 @@
         <TextBlock x:Name="HiddenText" Style="{StaticResource PurgeCaption}" VerticalAlignment="Center"/>
       </StackPanel>
       <CheckBox x:Name="ChkSelectAll" Grid.Column="0" Content="Tout sélectionner"
-                MinWidth="0" Click="ChkSelectAll_Click"
-                FontFamily="{StaticResource Onest}" FontSize="13" FontWeight="Medium"/>
+                MinWidth="0" VerticalAlignment="Center" Click="ChkSelectAll_Click"/>
 
       <ComboBox x:Name="CmbSort" Grid.Column="2" SelectionChanged="CmbSort_SelectionChanged"
-                SelectedIndex="0" Height="32" Padding="10,0" CornerRadius="16"
-                FontFamily="{StaticResource Onest}" FontSize="12">
+                SelectedIndex="0" CornerRadius="16" FontSize="12">
         <ComboBoxItem x:Name="SortLargestItem" Content="Plus volumineux"/>
         <ComboBoxItem x:Name="SortNameItem" Content="Nom"/>
         <ComboBoxItem x:Name="SortDateItem" Content="Date de modification"/>

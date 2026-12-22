@@ -69,7 +69,7 @@
     "key": "opera", "display_name": "Opera & Opera GX", "display_name_en": "Opera & Opera GX", "tag": "safe", "kind": "browser", "icon": "opera",
     "explanation": "Cache web et GPU d'Opera et Opera GX, reconstruit en naviguant.",
     "explanation_en": "Web and GPU cache of Opera and Opera GX, rebuilt as you browse.",
-    "paths": ["%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Cache", "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Code Cache", "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\GPUCache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\Cache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\Code Cache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\GPUCache"]
+    "paths": ["%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Cache", "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Default\\Cache", "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Code Cache", "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Default\\Code Cache", "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\GPUCache", "%LOCALAPPDATA%\\Opera Software\\Opera Stable\\Default\\GPUCache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\Cache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\Default\\Cache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\Code Cache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\Default\\Code Cache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\GPUCache", "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable\\Default\\GPUCache"]
   },
   {
     "key": "vivaldi", "display_name": "Vivaldi", "display_name_en": "Vivaldi", "tag": "safe", "kind": "browser",
@@ -84,7 +84,7 @@
     "paths": ["%LOCALAPPDATA%\\Packages\\TheBrowserCompany.Arc_*\\LocalCache\\Local\\Arc\\User Data\\*\\Cache", "%LOCALAPPDATA%\\Packages\\TheBrowserCompany.Arc_*\\LocalCache\\Local\\Arc\\User Data\\*\\Code Cache", "%LOCALAPPDATA%\\Packages\\TheBrowserCompany.Arc_*\\LocalCache\\Local\\Arc\\User Data\\*\\GPUCache"]
   },
   {
-    "key": "zen", "display_name": "Zen Browser", "display_name_en": "Zen Browser", "tag": "safe", "kind": "browser",
+    "key": "zen", "display_name": "Zen Browser", "display_name_en": "Zen Browser", "tag": "safe", "kind": "browser", "icon": "zenbrowser",
     "explanation": "Cache disque de Zen Browser (cache2). Vos espaces et profils sont conservés.",
     "explanation_en": "Zen Browser disk cache (cache2). Workspaces and profiles are preserved.",
     "paths": ["%LOCALAPPDATA%\\zen\\Profiles\\*\\cache2", "%LOCALAPPDATA%\\zen\\Profiles\\*\\startupCache"]
@@ -111,7 +111,7 @@
     "key": "teams", "display_name": "Microsoft Teams", "display_name_en": "Microsoft Teams", "tag": "safe", "kind": "chat",
     "explanation": "Cache de Teams. Conversations et fichiers restent dans le cloud Microsoft ; le premier lancement suivant est un peu plus long.",
     "explanation_en": "Teams cache. Conversations and files remain in Microsoft's cloud; the next launch may take a little longer.",
-    "paths": ["%APPDATA%\\Microsoft\\Teams\\Cache", "%APPDATA%\\Microsoft\\Teams\\Code Cache", "%APPDATA%\\Microsoft\\Teams\\GPUCache", "%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\Default\\Cache"]
+    "paths": ["%APPDATA%\\Microsoft\\Teams\\Cache", "%APPDATA%\\Microsoft\\Teams\\Code Cache", "%APPDATA%\\Microsoft\\Teams\\GPUCache", "%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\Cache", "%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\Code Cache"]
   },
   {
     "key": "notion", "display_name": "Notion", "display_name_en": "Notion", "tag": "safe", "kind": "productivity", "icon": "notion",
@@ -177,7 +177,7 @@
     "key": "epic-games", "display_name": "Epic Games Launcher (cache web)", "display_name_en": "Epic Games Launcher (web cache)", "tag": "safe", "kind": "games",
     "explanation": "Cache du navigateur de la boutique Epic Games. Vos jeux installés et sauvegardes restent intacts.",
     "explanation_en": "Epic Games Store embedded web cache. Installed games and saves remain untouched.",
-    "paths": ["%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\webcache", "%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\webcache_4147", "%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\webcache_4430"]
+    "paths": ["%LOCALAPPDATA%\\EpicGamesLauncher\\Saved\\webcache*"]
   },
   {
     "key": "battlenet", "display_name": "Battle.net (cache navigateur)", "display_name_en": "Battle.net (browser cache)", "tag": "safe", "kind": "games",
@@ -192,13 +192,13 @@
     "paths": ["%LOCALAPPDATA%\\Ubisoft Game Launcher\\spool"]
   },
   {
-    "key": "telegram-temp", "display_name": "Telegram Desktop (cache média)", "display_name_en": "Telegram Desktop (media cache)", "tag": "safe", "kind": "chat",
-    "explanation": "Images et aperçus mis en cache par Telegram Desktop. Tout reste re-téléchargeable depuis vos conversations.",
-    "explanation_en": "Cached media and previews in Telegram Desktop. Everything stays available in your cloud chats.",
+    "key": "telegram-temp", "display_name": "Telegram Desktop (cache média)", "display_name_en": "Telegram Desktop (media cache)", "tag": "safe", "kind": "chat", "icon": "telegram",
+    "explanation": "Images et aperçus mis en cache par Telegram Desktop. Tout peut être retéléchargé depuis vos conversations.",
+    "explanation_en": "Cached media and previews in Telegram Desktop. Everything can be downloaded again from your chats.",
     "paths": ["%APPDATA%\\Telegram Desktop\\tdata\\user_data\\cache", "%APPDATA%\\Telegram Desktop\\tdata\\user_data\\media_cache"]
   },
   {
-    "key": "postman", "display_name": "Postman (cache)", "display_name_en": "Postman (cache)", "tag": "safe", "kind": "productivity", "icon": "postman",
+    "key": "postman", "display_name": "Postman (cache)", "display_name_en": "Postman (cache)", "tag": "safe", "kind": "productivity",
     "explanation": "Cache de rendu de Postman. Vos collections, environnements et requêtes restent intacts.",
     "explanation_en": "Postman renderer cache. Collections, environments and requests remain untouched.",
     "paths": ["%APPDATA%\\Postman\\Cache", "%APPDATA%\\Postman\\Code Cache", "%APPDATA%\\Postman\\GPUCache"]

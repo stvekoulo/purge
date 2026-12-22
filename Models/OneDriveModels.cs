@@ -46,7 +46,6 @@ public sealed partial class OneDriveFileItem : ObservableObject
         OnPropertyChanged(nameof(IconBgBrush));
         OnPropertyChanged(nameof(IconFgBrush));
         OnPropertyChanged(nameof(EvictButtonVisibility));
-        OnPropertyChanged(nameof(SizeNoteText));
         OnPropertyChanged(nameof(SizeFgBrush));
     }
 
@@ -55,9 +54,6 @@ public sealed partial class OneDriveFileItem : ObservableObject
     public Visibility EvictButtonVisibility => CanEvictLocalCopy ? Visibility.Visible : Visibility.Collapsed;
 
     public string SizeText => ByteFormatter.Format(Bytes);
-    public string SizeNoteText => SyncState == OneDriveSyncState.CloudOnly
-        ? Loc.T("Cloud · 0 o local", "Cloud · 0 B local")
-        : Loc.T("Stocké sur ce PC", "Stored on PC");
     public Brush SizeFgBrush => ThemeBrushes.Get(SyncState == OneDriveSyncState.CloudOnly ? "TextSecondary" : "TextPrimary");
 
     public string AgeText => Loc.T("Modifié ", "Modified ") + RelativeDate.Format(LastModified);
@@ -135,7 +131,6 @@ public sealed partial class OneDriveFileItem : ObservableObject
         OnPropertyChanged(nameof(IconBgBrush));
         OnPropertyChanged(nameof(IconFgBrush));
         OnPropertyChanged(nameof(SizeText));
-        OnPropertyChanged(nameof(SizeNoteText));
         OnPropertyChanged(nameof(SizeFgBrush));
         OnPropertyChanged(nameof(EvictButtonLabel));
         OnPropertyChanged(nameof(EvictTooltip));

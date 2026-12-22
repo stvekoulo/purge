@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using PurgeWin.Models;
 using PurgeWin.Services;
-using PurgeWin.Theme;
 using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
 
@@ -113,14 +112,9 @@ public sealed partial class MainWindow
                     {
                         if (CanShowDeletedApp(store))
                         {
-                            var notice = new ContentDialog
-                            {
-                                XamlRoot = RootGrid.XamlRoot, CloseButtonText = "OK",
-                                Title = Loc.T("Dossiers conservés", "Folders kept"),
-                                Content = Loc.T("Les dossiers ou les applications installées ont changé. Aucun dossier n’a été déplacé.",
-                                    "The folders or installed apps have changed. No folders were moved.")
-                            };
-                            await notice.ShowAsync();
+                            await Dialogs.NoticeAsync(RootGrid.XamlRoot, Loc.T("Dossiers conservés", "Folders kept"),
+                                Loc.T("Les dossiers ou les applications installées ont changé. Aucun dossier n’a été déplacé.",
+                                    "The folders or installed apps have changed. No folders were moved."));
                         }
                         continue;
                     }
@@ -151,7 +145,6 @@ public sealed partial class MainWindow
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
             Title = Loc.T("Vérifier les dossiers restants", "Review remaining folders"),
             Content = panel, DefaultButton = ContentDialogButton.Close,
             PrimaryButtonText = Loc.T("Mettre à la Corbeille", "Move to Recycle Bin"),
@@ -172,7 +165,7 @@ public sealed partial class MainWindow
         _deletedAppDialog = dialog;
         try
         {
-            return await dialog.ShowAsync() == ContentDialogResult.Primary
+            return await dialog.OpenAsync() == ContentDialogResult.Primary
                 ? choices.Where(c => c.Key.IsChecked == true).Select(c => c.Value).ToArray() : [];
         }
         finally { if (ReferenceEquals(_deletedAppDialog, dialog)) _deletedAppDialog = null; }

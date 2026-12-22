@@ -6,7 +6,7 @@
   <a href="./README.md">English</a> · <strong>Français</strong> · <a href="https://github.com/stvekoulo/purge/releases/latest"><strong>⬇ Télécharger la dernière version</strong></a>
 </p>
 
-**Préversion Linux** · [Installation et fonctionnalités](Linux/README.md) · [Télécharger les paquets](https://github.com/stvekoulo/purge/releases/tag/v1.0.18) — DEB pour Ubuntu et Zorin OS, RPM pour Fedora, AppImage pour toutes les distributions ou tar.gz portable. Versions x64 et ARM64.
+**Préversion Linux** · [Installation et fonctionnalités](Linux/README.md) · [Télécharger les paquets](https://github.com/stvekoulo/purge/releases/tag/v1.0.19) — DEB pour Ubuntu et Zorin OS, RPM pour Fedora, AppImage pour toutes les distributions ou tar.gz portable. Versions x64 et ARM64.
 
 <p align="center">
   <a href="https://github.com/stvekoulo/purge/releases/latest"><img src="https://img.shields.io/github/v/release/stvekoulo/purge?style=flat-square&label=T%C3%A9l%C3%A9charger&color=8A6CF6" alt="Télécharger la dernière version"></a>
@@ -44,7 +44,7 @@
 
 ## Qu'est-ce que Purge ?
 
-**Purge** est un analyseur d'espace disque, nettoyeur de caches système et nettoyeur d'artefacts de développement natif **WinUI 3** pour **Windows 11 et Windows 10**. Il inspecte tous vos disques locaux (`C:`, `D:`, `E:`, ou l'ensemble des disques combinés) et répartit l'espace récupérable en cinq catégories claires — accompagnées d'une carte proportionnelle (Treemap) de tout le reste de votre PC.
+**Purge** est un analyseur d'espace disque, nettoyeur de caches système et nettoyeur d'artefacts de développement natif **WinUI 3** pour **Windows 11 et Windows 10**. Il inspecte tous vos disques locaux (`C:`, `D:`, `E:`, ou l'ensemble des disques combinés) et répartit l'espace récupérable en catégories claires — accompagnées d'une carte proportionnelle (Treemap) de tout le reste de votre PC.
 
 Chaque élément est documenté en langage clair pour expliquer son rôle et l'effet de son nettoyage. **Par défaut, les éléments nettoyés sont envoyés dans la Corbeille de Windows.** Leur déplacement ne libère pas immédiatement d'espace disque ; l'option de vidage définitif exige une activation explicite et concerne aussi les anciens éléments de la Corbeille.
 
@@ -81,18 +81,19 @@ Chaque élément est documenté en langage clair pour expliquer son rôle et l'e
 | **Détecteur de restes orphelins `%APPDATA%`** | **Oui** | Non | Non | Non | Non |
 | **Extraction d'icônes d'apps & feuille de révision** | **Oui** | Non | Non | Non | Non |
 | **Barre de sélection multi-disques (`Tous`, `C:`, `E:`)** | **Oui** | Partiel | Non | Oui | Non |
-| **Surveillance dans la zone de notification (Tray)** | **Oui** | Oui (Adware) | Non | Non | Non |
+| **Surveillance dans la zone de notification (Tray)** | **Oui** | Oui | Non | Non | Non |
 | **100 % Open Source, sans pub, zéro télémétrie** | **Oui (MIT)** | Non | Oui | Oui / Non | Oui |
 
 ---
 
-## Cinq modules spécialisés + Carte Treemap
+## Modules spécialisés + Carte Treemap
 
 1. **Vue d'ensemble & Treemap Tout le reste** — Barre de stockage 7 segments Okabe-Ito à fort contraste sur tous vos disques, associée à une carte proportionnelle squarifiée (Bruls–Huizing–van Wijk) classant le reste du disque (*Géré par les applications*, *Vos fichiers*, *Non touché par Purge*, *Géré par Windows*).
 2. **Caches d'applications** — Caches de navigateurs (Chrome, Edge, Brave, Opera, Firefox), caches graphiques DirectX / GPU (NVIDIA, AMD, Intel), fichiers temporaires Windows et rapports d'erreur, Discord, Slack, Teams, Figma, Notion, Spotify, Steam, Adobe Media Cache, et programmes d'installation Electron en attente.
-3. **Outils de développement** — Caches de paquets globaux, artefacts de build filtrables par ancienneté (`Tous`, `> 30j`, `> 90j`, `> 180j`), émulateurs Android Studio AVD et dossiers de worktrees d'agents IA avec vérification Git préalable (aucune suppression directe d'un worktree enregistré ou modifié).
-4. **Fichiers volumineux, modèles IA & Doublons** — Analyse multi-threadée (`>= 5 Mo`) avec filtres thématiques (*Vidéos*, *Archives*, *Images disque*, *Machines virtuelles*, *Modèles IA* tels qu'Ollama, LM Studio ou Hugging Face `.gguf`/`.safetensors`, *OneDrive*, et détection des doublons en deux passes avec bouton **Garder un seul exemplaire**).
+3. **Outils de développement** — Caches de paquets globaux, artefacts de build filtrables par ancienneté (de 30 jours à 2 ans), émulateurs Android Studio AVD et dossiers de worktrees d'agents IA avec vérification Git préalable (aucune suppression directe d'un worktree enregistré ou modifié).
+4. **Fichiers volumineux, modèles IA & Doublons** — Analyse multi-threadée (`>= 5 Mo`) avec filtres thématiques (*Vidéos*, *Archives*, *Images disque*, *Machines virtuelles*, *Modèles IA* tels qu'Ollama, LM Studio ou Hugging Face `.gguf`/`.safetensors`, *OneDrive*, et détection des doublons en deux passes avec bouton **Garder une copie**).
 5. **Désinstallateur, restes orphelins & outils CLI** — Analyse des logiciels installés avec extraction de leurs icônes réelles, affichage en Grille (`AppTile`) ou Liste (`AppListRow`), tri par taille et nom, détection des dossiers orphelins dans `AppData` et `ProgramData`, inventaire des exécutables CLI (`.cargo\bin`, `go\bin`, `.dotnet\tools`, `scoop\shims`), et dialogue de confirmation déplaçant les données vers la Corbeille.
+6. **Optimisation & OneDrive** — Applications au démarrage, tâches de maintenance Windows à la demande et, si OneDrive est présent, libération de l'espace local des fichiers déjà synchronisés.
 
 ---
 
@@ -140,9 +141,17 @@ dotnet run --project PurgeWin.csproj -p:Platform=x64
 
 | Raccourci | Action |
 | :--- | :--- |
-| `Ctrl + R` | Analyser la catégorie active |
+| `F5` ou `Ctrl + R` | Analyser la catégorie active |
 | `Ctrl + Shift + R` | Analyser toutes les catégories sur les disques actifs |
-| `Ctrl + 1` … `Ctrl + 5` | Basculer entre *Vue d'ensemble*, *Caches*, *Outils de dev*, *Fichiers volumineux* et *Désinstallateur* |
+| `Ctrl + 1` … `Ctrl + 7` | Ouvrir *Vue d'ensemble*, *Caches*, *Outils de dev*, *Fichiers volumineux*, *Désinstallateur*, *Optimisation* ou *OneDrive* (si présent) |
+| `Ctrl + ,` | Ouvrir les réglages |
+| `Ctrl + F` | Placer le curseur dans la recherche |
+| `Ctrl + Alt + 1` … `3` | Filtrer les caches ou les outils de dev : *Tout*, *Sûr à nettoyer*, *À vérifier* |
+| `Entrée` ou `X` | Cocher ou décocher la ligne active |
+| `Espace` | Aperçu du fichier volumineux actif |
+| `Ctrl + C` | Copier le chemin de la ligne active |
+| `Ctrl + A` | Tout sélectionner dans *Caches* et *Fichiers volumineux* |
+| `←` / `→` | Replier ou déplier un projet dans *Outils de dev* |
 
 ---
 

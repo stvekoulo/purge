@@ -8,7 +8,6 @@ using PurgeWin.Theme;
 namespace PurgeWin.Controls;
 
 public enum ButtonRole { Primary, Secondary, Destructive, Quiet, Soft, Ghost }
-public enum ButtonSize { Small, Compact, Regular, Large }
 
 public enum PurgeButtonVariant { Primary, Secondary, Destructive, Ghost, Soft }
 public enum PurgeButtonSize { Small, Compact, Regular, Large }
@@ -90,11 +89,26 @@ public sealed class PurgeButton : Button
         Loaded += (_, _) => { ThemeBrushes.ThemeChanged += Refresh; Refresh(); };
         Unloaded += (_, _) => ThemeBrushes.ThemeChanged -= Refresh;
         ActualThemeChanged += (_, _) => Refresh();
-        IsEnabledChanged += (_, _) => Refresh();
+        IsEnabledChanged += (_, _) => ResetPointer(); // a disabled button gets no exit event
         PointerEntered += (_, _) => { _hover = true; Refresh(); };
-        PointerExited += (_, _) => { _hover = false; _pressed = false; Refresh(); };
+        PointerExited += (_, _) => ResetPointer();
+        PointerCanceled += (_, _) => ResetPointer();
+        PointerCaptureLost += (_, _) => { _pressed = false; Refresh(); };
         AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => { _pressed = true; Refresh(); }), true);
         AddHandler(PointerReleasedEvent, new PointerEventHandler((_, _) => { _pressed = false; Refresh(); }), true);
+    }
+
+    private void ResetPointer()
+    {
+        _hover = _pressed = false;
+        Refresh();
+    }
+
+    // A busy button keeps the focus, but Enter and Space must not start the action twice.
+    protected override void OnKeyDown(KeyRoutedEventArgs e)
+    {
+        if (IsBusy && e.Key is Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Space) e.Handled = true;
+        else base.OnKeyDown(e);
     }
 
     protected override void OnApplyTemplate()
@@ -125,13 +139,14 @@ public sealed class PurgeButton : Button
 
     private void ApplySize()
     {
-        (Height, FontSize, Padding) = Size switch
+        // Minimum, not fixed: the pill grows with the Windows text size setting.
+        (MinHeight, FontSize, Padding) = Size switch
         {
             PurgeButtonSize.Small or PurgeButtonSize.Compact => (29d, 12d, new Thickness(11, 0, 11, 0)),
             PurgeButtonSize.Large => (38d, 15d, new Thickness(20, 0, 20, 0)),
             _ => (30d, 13d, new Thickness(14, 0, 14, 0)),
         };
-        CornerRadius = new CornerRadius(Height / 2);
+        CornerRadius = new CornerRadius(MinHeight / 2);
     }
 
     public void Refresh()

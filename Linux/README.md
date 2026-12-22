@@ -1,4 +1,4 @@
-# Purge Linux · préversion 0.1.0-preview.4
+# Purge Linux · préversion 0.1.0-preview.5
 
 Application de bureau Avalonia pour les sessions Linux x64 et ARM64 avec X11 ou XWayland. Utiliser un compte ordinaire. L’application refuse de fonctionner en mode interactif en tant que root.
 
@@ -8,17 +8,17 @@ Depuis le dossier qui contient les huit fichiers, contrôler les sommes avec `sh
 
 ```sh
 # Ubuntu et Zorin OS
-sudo apt install ./Purge-0.1.0-preview.4-linux-x64.deb
+sudo apt install ./Purge-0.1.0-preview.5-linux-x64.deb
 
 # Fedora Workstation
-sudo dnf install ./Purge-0.1.0-preview.4-linux-x64.rpm
+sudo dnf install ./Purge-0.1.0-preview.5-linux-x64.rpm
 
 # AppImage, pour toutes les distributions, sans installation
-chmod +x Purge-0.1.0-preview.4-linux-x64.AppImage
-./Purge-0.1.0-preview.4-linux-x64.AppImage
+chmod +x Purge-0.1.0-preview.5-linux-x64.AppImage
+./Purge-0.1.0-preview.5-linux-x64.AppImage
 
 # Variante portable, sans installation
-tar -xzf Purge-0.1.0-preview.4-linux-x64.tar.gz
+tar -xzf Purge-0.1.0-preview.5-linux-x64.tar.gz
 ./purge-linux/Purge.Linux
 ```
 
@@ -29,17 +29,17 @@ Le paquet installe le lanceur Purge dans le menu du bureau. Le runtime .NET est 
 - Le scanner part du dossier personnel réel et conserve les noms localisés. Le sélecteur permet de cibler un sous-dossier visible ou un volume monté sous /mnt, /media ou /run/media (en lecture seule). Les dossiers exclus configurés dans Réglages sont ignorés par l’analyse et protégés de la corbeille. Les liens symboliques, fichiers spéciaux et fichiers à plusieurs liens sont écartés. Les fichiers système et les caches APT/DNF restent hors du nettoyage.
 - Le catalogue Linux couvre plus de 30 caches d’applications, navigateurs et outils de développement (Chrome, Chromium, Firefox, Brave, Edge, Vivaldi, Opera, Zen, LibreWolf, VS Code, Cursor, JetBrains, Discord, Slack, Spotify, Obsidian, Steam, pip, uv, npm, pnpm, Yarn, Bun, Cargo, Go, NuGet, Gradle, Playwright, Puppeteer, ccache, Composer, prek, Mesa/NVIDIA/AMD, miniatures, Fontconfig) avec noms et explications FR/EN. Les caches Flatpak (`~/.var/app`) et Snap (`~/snap`) restent en lecture seule.
 - Les artefacts de projets (`node_modules`, `target`, `.next`, `.nuxt`, `.turbo`, `dist`, `bin`, `obj`, `.venv`, `__pycache__`, `.gradle`) sont vérifiés par marqueurs de projet et par absence de verrou actif (`.git/index.lock`, `.next/dev/lock`) avant envoi vers la corbeille GIO. Les projets verrouillés restent en lecture seule.
-- Les fichiers volumineux proposent des filtres par catégorie (Vidéos, Images, Archives, ISO/Disques, Modèles IA, Documents, Audio), un aperçu local (images et métadonnées), un déplacement vérifié octet par octet sans écrasement, et la détection des modèles IA locaux (Ollama par manifeste avec blobs exclusifs uniquement, Hugging Face Hub, LM Studio, GPT4All, Jan).
+- Les fichiers volumineux proposent des filtres par catégorie (Vidéos, Images, Archives, ISO/Disques, Modèles IA, Documents, Audio), un aperçu local (images et métadonnées), un déplacement vérifié octet par octet, interruptible et sans écrasement, et la détection des modèles IA locaux (Ollama par manifeste avec blobs exclusifs uniquement, Hugging Face Hub, LM Studio, GPT4All, Jan).
 - Les doublons sont vérifiés par taille, échantillon, SHA-256 complet et relecture avant déplacement. La copie conservée est protégée et peut être inversée directement dans la liste.
 - La barre latérale affiche la taille réelle de la corbeille XDG (`~/.local/share/Trash/files`) et l’interface gère les raccourcis clavier (`Ctrl+R`, `Ctrl+F`, `Ctrl+1..7`, `Ctrl+,`, `Échap`).
 - Les paramètres, exclusions, 50 dernières opérations et totaux des nettoyages réussis restent dans `XDG_CONFIG_HOME/purge-linux/settings.json`. Le délai des caches est de 7, 30 ou 90 jours. Le seuil des fichiers volumineux est de 10, 100 ou 500 Mo, celui des doublons est de 1 Mo.
-- La carte représente les volumes logiques des dossiers analysés et permet de descendre dans les dossiers. Le bouton de réinitialisation revient au dossier personnel.
+- La carte représente les volumes logiques des dossiers analysés et permet de descendre dans les dossiers. Le bouton ↻ relance l’analyse du dossier personnel. Après un nettoyage, les listes et la carte se mettent à jour sans nouvelle analyse.
 - Les vues grille et liste affichent les lanceurs avec leurs noms localisés et icônes `.desktop` (XDG, Flatpak, Snap). Gérer ouvre la fiche dans la logithèque détectée (`gnome-software`, `plasma-discover`, `cosmic-store`, `pamac-manager` ou `gio open appstream://`).
 - Les modifications du démarrage XDG restent dans la configuration utilisateur sans toucher `/etc`. La page À propos propose une vérification facultative des mises à jour GitHub adaptée au format utilisé (`.AppImage`, `.deb`, `.rpm` ou `.tar.gz`).
 - L’interface propose le thème système, clair ou sombre, le français et l’anglais, le rappel périodique au retour dans l’app et le bilan annuel exportable en PNG haute résolution.
 - Les caches d’une application ouverte (navigateurs, éditeurs, Discord, Steam…) sont ignorés jusqu’à sa fermeture. La page Optimisation liste la corbeille et restaure un élément à son emplacement d’origine, sans jamais écraser un fichier.
 - Les données Flatpak (`~/.var/app`) et Snap (`~/snap`) d’une application désinstallée sont proposées comme restes, décochées et à vérifier.
-- Un nettoyage planifié facultatif (hebdomadaire ou mensuel) passe par un minuteur systemd utilisateur. Il ne déplace que les caches sûrs du catalogue, plus anciens que le délai choisi, et ignore les applications ouvertes. Avec l’AppImage, le minuteur pointe vers le fichier AppImage.
+- Un nettoyage planifié facultatif (hebdomadaire ou mensuel) passe par un minuteur systemd utilisateur. Il ne déplace que les caches sûrs du catalogue, plus anciens que le délai choisi, et ignore les applications ouvertes. Avec l’AppImage, le minuteur pointe vers le fichier AppImage ; ouvrir une nouvelle version met ce chemin à jour.
 - Cette préversion ne propose pas d’intégration cloud native ni de contrôle simultané de plusieurs volumes.
 
 ## Construction et tests

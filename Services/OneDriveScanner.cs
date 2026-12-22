@@ -83,8 +83,7 @@ public static class OneDriveScanner
     public static OneDriveSyncState InspectSyncState(FileAttributes attrs)
     {
         int raw = (int)attrs;
-        if ((raw & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN | (int)FileAttributes.Offline | (int)FileAttributes.SparseFile)) != 0
-            && (raw & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN | (int)FileAttributes.Offline)) != 0)
+        if ((raw & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN | (int)FileAttributes.Offline)) != 0)
         {
             return OneDriveSyncState.CloudOnly;
         }
@@ -199,8 +198,13 @@ public static class OneDriveScanner
             psi.ArgumentList.Add(full);
             using var proc = Process.Start(psi);
             if (proc == null || !proc.WaitForExit(4000) || proc.ExitCode != 0) return false;
-            // A successful unpin request can precede actual dehydration.
-            return InspectSyncState(File.GetAttributes(full)) == OneDriveSyncState.CloudOnly;
+            // The unpin request succeeds before OneDrive has actually freed the space.
+            for (int i = 0; i < 20; i++)
+            {
+                if (InspectSyncState(File.GetAttributes(full)) == OneDriveSyncState.CloudOnly) return true;
+                Thread.Sleep(250);
+            }
+            return false;
         }
         catch { return false; }
     }

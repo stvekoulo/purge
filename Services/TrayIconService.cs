@@ -31,9 +31,7 @@ public sealed partial class TrayIconService : IDisposable
 
     private void Install()
     {
-        var icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
-        if (File.Exists(icoPath))
-            _hIcon = LoadImage(IntPtr.Zero, icoPath, 1, 16, 16, 0x00000010);
+        _hIcon = LoadTrayIcon();
         AddIcon();
         SetWindowSubclass(_hWnd, _subclassProc, (UIntPtr)101, IntPtr.Zero);
     }
@@ -67,32 +65,6 @@ public sealed partial class TrayIconService : IDisposable
         Shell_NotifyIcon(NIM_MODIFY, ref nid);
     }
 
-    internal static async Task ShowScheduledReminderAsync()
-    {
-        // A temporary, never-activated HWND lets Explorer own the reminder.
-        var host = new Microsoft.UI.Xaml.Window();
-        var data = new NOTIFYICONDATA
-        {
-            cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
-            hWnd = WinRT.Interop.WindowNative.GetWindowHandle(host),
-            uID = 2, uFlags = NIF_ICON | NIF_TIP | 0x10, szTip = "Purge", dwInfoFlags = 1,
-            hIcon = LoadImage(IntPtr.Zero, Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"),
-                1, 16, 16, 0x00000010),
-            szInfoTitle = Loc.T("Purge · Nettoyage planifié", "Purge · Scheduled cleanup"),
-            szInfo = Loc.T("Ouvrez Purge pour le nettoyage prévu.", "Open Purge for your scheduled cleanup.")
-        };
-        try
-        {
-            if (Shell_NotifyIcon(NIM_ADD, ref data)) await Task.Delay(TimeSpan.FromSeconds(12));
-        }
-        finally
-        {
-            Shell_NotifyIcon(NIM_DELETE, ref data);
-            if (data.hIcon != IntPtr.Zero) DestroyIcon(data.hIcon);
-            host.Close();
-        }
-    }
-
     public void ShowWindow()
     {
         _appWindow.Show();
@@ -115,16 +87,17 @@ public sealed partial class TrayIconService : IDisposable
         var hMenu = CreatePopupMenu();
         if (hMenu == IntPtr.Zero) return;
         var s = PurgeStore.Shared;
+        uint whenIdle = s.IsCleaning || s.IsScanning || !s.HasActiveDrives ? MF_STRING | MF_GRAYED : MF_STRING;
         var statusLine = Loc.T(
             $"Espace libre : {ByteFormatter.Format(s.DiskFree)} · Corbeille : {ByteFormatter.Format(s.TrashBytes)}",
             $"Free space: {ByteFormatter.Format(s.DiskFree)} · Recycle Bin: {ByteFormatter.Format(s.TrashBytes)}");
         AppendMenu(hMenu, MF_STRING | MF_GRAYED, UIntPtr.Zero, statusLine);
         AppendMenu(hMenu, MF_SEPARATOR, UIntPtr.Zero, string.Empty);
         AppendMenu(hMenu, MF_STRING, (UIntPtr)CMD_OPEN, Loc.T("Ouvrir Purge", "Open Purge"));
-        AppendMenu(hMenu, MF_STRING, (UIntPtr)CMD_SCAN, Loc.T("Tout analyser", "Scan Everything"));
+        AppendMenu(hMenu, whenIdle, (UIntPtr)CMD_SCAN, Loc.T("Tout analyser", "Scan Everything"));
         if (s.SafeBytes > 0)
         {
-            AppendMenu(hMenu, MF_STRING, (UIntPtr)CMD_QUICK_CLEAN,
+            AppendMenu(hMenu, whenIdle, (UIntPtr)CMD_QUICK_CLEAN,
                 Loc.T($"Nettoyage rapide sûr ({ByteFormatter.Format(s.SafeBytes)})", $"Quick Safe Clean ({ByteFormatter.Format(s.SafeBytes)})"));
         }
         AppendMenu(hMenu, MF_SEPARATOR, UIntPtr.Zero, string.Empty);
@@ -136,7 +109,7 @@ public sealed partial class TrayIconService : IDisposable
         AppendMenu(hMenu, MF_STRING, (UIntPtr)CMD_UNINSTALLER, Loc.T("Désinstalleur", "Uninstaller"));
         AppendMenu(hMenu, MF_STRING, (UIntPtr)CMD_OPTIMIZATION, Loc.T("Optimisation & Démarrage", "Optimization & Startup"));
         AppendMenu(hMenu, MF_SEPARATOR, UIntPtr.Zero, string.Empty);
-        AppendMenu(hMenu, MF_STRING, (UIntPtr)CMD_TRASH, Loc.T("Vider la Corbeille", "Empty Recycle Bin"));
+        AppendMenu(hMenu, whenIdle, (UIntPtr)CMD_TRASH, Loc.T("Vider la Corbeille…", "Empty Recycle Bin…"));
         AppendMenu(hMenu, MF_STRING, (UIntPtr)CMD_SETTINGS, Loc.T("Réglages", "Settings"));
         AppendMenu(hMenu, MF_SEPARATOR, UIntPtr.Zero, string.Empty);
         AppendMenu(hMenu, s.IsCleaning ? MF_STRING | MF_GRAYED : MF_STRING, (UIntPtr)CMD_EXIT, Loc.T("Quitter Purge", "Quit Purge"));

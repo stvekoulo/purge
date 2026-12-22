@@ -1,27 +1,27 @@
-﻿using System.Diagnostics;
-using Microsoft.Win32;
-using PurgeWin.Models;
+﻿using Microsoft.Win32;
 using PurgeWin.Utilities;
 
 namespace PurgeWin.Services;
 
 /// Purge for Windows:
 /// 1) Windows Startup registration (HKCU\...\Run\Purge)
-/// 2) Windows Scheduled Task registration (schtasks.exe /Create /TN "PurgeSafeCleanup")
+/// 2) Windows Scheduled Task registration (ScheduledTask, "PurgeSafeCleanup")
 /// 3) Headless "--scheduled-clean" runner
 /// 4) Self-uninstaller (removes startup, scheduled task, and optionally %LOCALAPPDATA%\Purge)
 public static class SystemIntegration
 {
-    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunKeyPath = StartupManagerService.RunSubKey;
     private const string RunValueName = "Purge";
-    private const string ScheduledTaskName = "PurgeSafeCleanup";
 
     public static bool IsLaunchAtStartupEnabled()
     {
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-            return !string.IsNullOrEmpty(key?.GetValue(RunValueName) as string);
+            if (string.IsNullOrEmpty(key?.GetValue(RunValueName) as string)) return false;
+            // Task Manager disables an entry without deleting it.
+            using var approved = Registry.CurrentUser.OpenSubKey(StartupManagerService.ApprovedRunSubKey, writable: false);
+            return StartupManagerService.IsStartupApproved(approved, RunValueName);
         }
         catch { return false; }
     }
@@ -30,11 +30,17 @@ public static class SystemIntegration
     /// Only this copy's own entry is upgraded: a portable or test build must not take over the installed one.
     public static void UpgradeLaunchAtStartup()
     {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-        if (key?.GetValue(RunValueName) is string value && Environment.ProcessPath is { } exe
-            && value.Trim().Trim('"').Equals(exe, StringComparison.OrdinalIgnoreCase))
-            SetLaunchAtStartup(true);
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+            if (key?.GetValue(RunValueName) is string value && Environment.ProcessPath is { } exe
+                && value.Trim().Trim('"').Equals(exe, StringComparison.OrdinalIgnoreCase))
+                key.SetValue(RunValueName, StartupCommand(exe)); // the Task Manager choice is left alone
+        }
+        catch { }
     }
+
+    private static string StartupCommand(string exe) => $"\"{exe}\" --tray"; // starts in the tray, without a window
 
     public static bool SetLaunchAtStartup(bool enabled)
     {
@@ -45,7 +51,10 @@ public static class SystemIntegration
             if (enabled)
             {
                 var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Purge.exe");
-                key.SetValue(RunValueName, $"\"{exe}\" --tray"); // starts in the tray, without a window
+                key.SetValue(RunValueName, StartupCommand(exe));
+                // An entry switched off in Task Manager would otherwise stay off.
+                using var approved = Registry.CurrentUser.OpenSubKey(StartupManagerService.ApprovedRunSubKey, writable: true);
+                approved?.DeleteValue(RunValueName, throwOnMissingValue: false);
             }
             else
             {
@@ -60,25 +69,10 @@ public static class SystemIntegration
     {
         try
         {
-            if (frequency == "off")
-            {
-                return RunSchtasks(["/Delete", "/TN", ScheduledTaskName, "/F"], allowMissing: true);
-            }
-
+            if (frequency == "off") return ScheduledTask.Delete();
             if (frequency is not ("weekly" or "monthly" or "quarterly" or "custom")
                 || (frequency == "custom" && ScheduledCleanup.IntervalDays(amount, unit) == 0)) return false;
-            var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Purge.exe");
-            string[] scheduleArgs = frequency switch
-            {
-                // Large intervals do not fit /MO. Wake at noon and check the
-                // due date before scanning, including after a missed day.
-                "custom" => ["/SC", "DAILY", "/ST", "12:00"],
-                "weekly" => ["/SC", "WEEKLY", "/D", "MON", "/ST", "12:00"],
-                "quarterly" => ["/SC", "MONTHLY", "/MO", "3", "/D", "1", "/ST", "12:00"],
-                _ => ["/SC", "MONTHLY", "/D", "1", "/ST", "12:00"],
-            };
-            string[] args = ["/Create", "/TN", ScheduledTaskName, "/TR", $"\"{exe}\" --scheduled-clean", ..scheduleArgs, "/F"];
-            return RunSchtasks(args);
+            return ScheduledTask.Create(frequency, Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Purge.exe"));
         }
         catch { return false; }
     }
@@ -105,30 +99,12 @@ public static class SystemIntegration
         try
         {
             SetLaunchAtStartup(false);
-            RunSchtasks(["/Delete", "/TN", ScheduledTaskName, "/F"], allowMissing: true);
+            ScheduledTask.Delete();
             if (removeAppData && Directory.Exists(AppData.Folder))
             {
                 RecycleBin.MoveToRecycleBin(AppData.Folder);
             }
         }
         catch (Exception ex) { App.LogCrash("Uninstall cleanup", ex); }
-    }
-
-    private static bool RunSchtasks(IReadOnlyList<string> arguments, bool allowMissing = false)
-    {
-        try
-        {
-            var schtasksExe = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
-            var psi = new ProcessStartInfo(schtasksExe)
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-            };
-            foreach (var arg in arguments) psi.ArgumentList.Add(arg);
-            using var p = Process.Start(psi);
-            if (p is null || !p.WaitForExit(4000)) return false;
-            return p.ExitCode == 0 || (allowMissing && p.ExitCode == 1);
-        }
-        catch { return false; }
     }
 }

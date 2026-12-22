@@ -53,6 +53,6 @@ public sealed partial class LargeFilesView
             PrimaryButtonText = Loc.T("Afficher dans l’Explorateur", "Show in Explorer"),
             CloseButtonText = Loc.T("Fermer", "Close")
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary) ExplorerReveal.Show(path);
+        if (await dialog.OpenAsync() == ContentDialogResult.Primary) ExplorerReveal.Show(path);
     }
 }

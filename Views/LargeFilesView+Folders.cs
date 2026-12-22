@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using PurgeWin.Services;
 using PurgeWin.Theme;
 using PurgeWin.Utilities;
-using Windows.Storage.Pickers;
 
 namespace PurgeWin.Views;
 
@@ -40,7 +39,6 @@ public sealed partial class LargeFilesView
             var dialog = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
                 Title = Loc.T("Dossiers supplémentaires", "Extra folders"),
                 Content = body,
                 PrimaryButtonText = Loc.T("Appliquer", "Apply"),
@@ -48,7 +46,7 @@ public sealed partial class LargeFilesView
                 CloseButtonText = Loc.T("Annuler", "Cancel"),
                 DefaultButton = ContentDialogButton.Close
             };
-            var result = await dialog.ShowAsync();
+            var result = await dialog.OpenAsync();
             if (result == ContentDialogResult.None || !ReferenceEquals(context, Store.CurrentScanContext)) return;
             roots = list.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
             if (result == ContentDialogResult.Primary)
@@ -61,12 +59,8 @@ public sealed partial class LargeFilesView
             warning = null;
             try
             {
-                var picker = new FolderPicker();
-                picker.FileTypeFilter.Add("*");
-                WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.CurrentWindow));
-                var folder = await picker.PickSingleFolderAsync();
-                if (folder == null) continue;
-                if (PathScope.Normalize(folder.Path) is not { } path || !LargeFileScanner.CanAddFolder(path, context.Scope))
+                if (await FilePickers.FolderAsync() is not { Length: > 0 } folder) continue;
+                if (PathScope.Normalize(folder) is not { } path || !LargeFileScanner.CanAddFolder(path, context.Scope))
                     warning = Loc.T("Choisissez un dossier local accessible du périmètre actif, hors des emplacements protégés ou exclus.",
                         "Choose an accessible local folder in the active scope, outside protected or excluded locations.");
                 else if (!roots.Contains(path, StringComparer.OrdinalIgnoreCase)) roots.Add(path);

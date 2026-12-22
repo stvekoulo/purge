@@ -37,9 +37,11 @@ public sealed partial class PurgeStore
             if (result.Failures.Count > 0)
                 SetTrashActionMessage("Opération partielle. Certains éléments nécessitent une action dans Windows.",
                     "Partial operation. Some items need attention in Windows.");
+            else if (restore && result.Requested == 0)
+                SetTrashActionMessage("Aucun élément à restaurer dans ce périmètre.", "No items to restore in this scope.");
             else if (restore)
-                SetTrashActionMessage($"Restauration de {result.Requested} éléments demandée à Windows.",
-                    $"Restore requested for {result.Requested} items in Windows.");
+                SetTrashActionMessage($"Restauration de {result.Requested} élément{(result.Requested == 1 ? "" : "s")} demandée à Windows.",
+                    $"Restore requested for {result.Requested} item{(result.Requested == 1 ? "" : "s")} in Windows.");
             else if (result.Requested == 0)
                 SetTrashActionMessage("Aucun élément à vider dans ce périmètre.", "No items to empty in this scope.");
             else SetTrashActionMessage("La Corbeille du périmètre a été vidée.",

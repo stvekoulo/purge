@@ -12,6 +12,7 @@
     <Compile Include="..\Services\PathScope.cs" Link="Services\PathScope.cs" />
     <Compile Include="..\Services\ScanFiles.cs" Link="Services\ScanFiles.cs" />
     <Compile Include="..\Services\FolderSizing.cs" Link="Services\FolderSizing.cs" />
+    <Compile Include="..\Services\ScheduledTask.cs" Link="Services\ScheduledTask.cs" />
     <Compile Include="..\Services\ScopeSession.cs" Link="Services\ScopeSession.cs" />
     <Compile Include="..\Services\PathExpander.cs" Link="Services\PathExpander.cs" />
     <Compile Include="..\Services\DeletionSafetyPolicy.cs" Link="Services\DeletionSafetyPolicy.cs" />

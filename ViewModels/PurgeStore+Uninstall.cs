@@ -61,8 +61,7 @@ public sealed partial class PurgeStore
         var reviewed = apps.ToDictionary(a => a, a => a.Leftovers
             .Where(l => approvedPaths.Contains(l.Path) && CanReviewLeftover(a, l)).ToList());
 
-        IsCleaning = true;
-        NotifyScope();
+        using var cancel = BeginCleaning();
 
         long freedAppBytes = 0;
         int uninstalledApps = 0;
@@ -74,7 +73,7 @@ public sealed partial class PurgeStore
         {
             for (int i = 0; i < apps.Count; i++)
             {
-                if (!_scopeSession.IsCurrent(context)) break;
+                if (cancel.IsCancellationRequested || !_scopeSession.IsCurrent(context)) break;
                 var app = apps[i];
                 CleaningLabel = Loc.T(
                     $"Désinstallation de {app.DisplayName} ({i + 1}/{apps.Count})…",
@@ -88,7 +87,7 @@ public sealed partial class PurgeStore
                 if (app.CanUninstall && (!string.IsNullOrWhiteSpace(app.UninstallString) || !string.IsNullOrWhiteSpace(app.QuietUninstallString)))
                 {
                     before = await Task.Run(InstalledBytes);
-                    appRemoved = await Task.Run(() => RunSingleUninstallAsync(app, preferUnattended));
+                    appRemoved = await Task.Run(() => RunSingleUninstallAsync(app, preferUnattended, cancel.Token));
                 }
 
                 if (appRemoved)
@@ -112,13 +111,15 @@ public sealed partial class PurgeStore
 
             long cleanedBytes = 0;
             int cleanedCount = 0;
-            if (leftoverTargets.Count > 0 && _scopeSession.IsCurrent(context))
+            if (leftoverTargets.Count > 0 && !cancel.IsCancellationRequested && _scopeSession.IsCurrent(context))
             {
                 CleaningLabel = Loc.T(
                     "Nettoyage automatique des caches et données résiduelles…",
                     "Automatically cleaning caches and leftover data…");
                 var progress = new Progress<string>(name =>
-                    CleaningLabel = Loc.T($"Nettoyage de {name}…", $"Cleaning {name}…"));
+                {
+                    if (CanCancelClean) CleaningLabel = Loc.T($"Nettoyage de {name}…", $"Cleaning {name}…");
+                });
 
                 var uniqueTargets = leftoverTargets
                     .GroupBy(t => t.Path, StringComparer.OrdinalIgnoreCase)
@@ -128,7 +129,7 @@ public sealed partial class PurgeStore
 
                 var directOutcome = uniqueTargets.Count == 0
                     ? new CleanOutcome(0, 0, [], [])
-                    : await FileDeleter.CleanPathsAsync(uniqueTargets, progress, scope);
+                    : await FileDeleter.CleanPathsAsync(uniqueTargets, progress, scope, token: cancel.Token);
 
                 cleanedBytes = directOutcome.FreedBytes;
                 cleanedCount = directOutcome.MovedCount;
@@ -142,7 +143,7 @@ public sealed partial class PurgeStore
                 movedPaths,
                 failures);
 
-            if (Settings.EmptyRecycleBinAfterCleaning && cleanedCount > 0)
+            if (Settings.EmptyRecycleBinAfterCleaning && cleanedCount > 0 && !cancel.IsCancellationRequested)
             {
                 outcome = outcome with { RecycleBinEmptyRequested = true };
                 CleaningLabel = Loc.T("Vidage automatique de la Corbeille…", "Emptying Recycle Bin automatically…");
@@ -157,12 +158,15 @@ public sealed partial class PurgeStore
             RecordOutcome(outcome, "uninstall");
             _scopeCache.Clear();
         }
-        finally
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            IsCleaning = false;
-            CleaningLabel = "";
-            NotifyScope();
+            App.LogCrash("Uninstall apps", ex);
+            failures.Add(new CleanFailure(Loc.T("Désinstallation", "Uninstall"), ex.Message));
+            outcome = new CleanOutcome(freedAppBytes, uninstalledApps, movedPaths, failures);
+            RecordOutcome(outcome, "uninstall");
+            _scopeCache.Clear();
         }
+        finally { EndCleaning(); }
 
         // RunScanAsync rejects scans while the cleaning lock is held.
         if (_scopeSession.IsCurrent(context))
@@ -174,7 +178,7 @@ public sealed partial class PurgeStore
         return outcome;
     }
 
-    private static async Task<bool> RunSingleUninstallAsync(InstalledAppItem app, bool preferUnattended)
+    private static async Task<bool> RunSingleUninstallAsync(InstalledAppItem app, bool preferUnattended, CancellationToken token)
     {
         if (!UninstallScanner.IsRegistryEntryPresent(app.Key)) return false;
         Process? proc = null;
@@ -197,10 +201,14 @@ public sealed partial class PurgeStore
         if (proc is null) return false;
         using var process = proc;
         var sw = Stopwatch.StartNew();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        try { await proc.WaitForExitAsync(cts.Token); } catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException) { return false; }
-
         bool EntryGone() => !UninstallScanner.IsRegistryEntryPresent(app.Key);
+
+        // Purge stops waiting; the uninstaller itself is never killed halfway.
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        cts.CancelAfter(TimeSpan.FromMinutes(5));
+        try { await proc.WaitForExitAsync(cts.Token); }
+        catch (OperationCanceledException) { return EntryGone(); }
+        catch (InvalidOperationException) { } // no process handle: the registry entry decides
 
         if (EntryGone()) return true;
 
@@ -208,7 +216,7 @@ public sealed partial class PurgeStore
         // process in %TEMP% and exit the initial process within 1-2 seconds.
         // Poll until the registry entry disappears or up to 60 seconds.
         int maxPolls = sw.Elapsed < TimeSpan.FromSeconds(4) ? 120 : 20;
-        for (int p = 0; p < maxPolls; p++)
+        for (int p = 0; p < maxPolls && !token.IsCancellationRequested; p++)
         {
             await Task.Delay(500);
             if (EntryGone()) return true;

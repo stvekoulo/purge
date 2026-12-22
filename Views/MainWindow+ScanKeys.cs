@@ -4,8 +4,8 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using PurgeWin.Models;
+using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
-using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
 
@@ -65,10 +65,7 @@ public sealed partial class MainWindow
         {
             if (e.Key == VirtualKey.C && RowPaths(row) is { Length: > 0 } paths)
             {
-                var data = new DataPackage();
-                data.SetText(string.Join(Environment.NewLine, paths));
-                try { Clipboard.SetContent(data); e.Handled = true; }
-                catch (System.Runtime.InteropServices.COMException ex) { App.LogCrash("Copy path", ex); }
+                e.Handled = ClipboardText.Copy(string.Join(Environment.NewLine, paths));
             }
             else if (e.Key == VirtualKey.A && store.SelectedTab == AppTab.LargeFiles)
             {

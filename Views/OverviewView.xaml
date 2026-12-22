@@ -35,18 +35,14 @@
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <ProgressRing Grid.Column="0" Width="20" Height="20" IsActive="True" Foreground="{ThemeResource ActionPrimary}"/>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-            <TextBlock x:Name="TxtCleaningBannerTitle" Text="Nettoyage en cours..." Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TxtCleaningBannerTitle" Text="Nettoyage en cours…" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
             <TextBlock x:Name="TxtCleaningBannerSub" Text="" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
           </StackPanel>
-          <FontIcon Grid.Column="2" Glyph="&#xE72C;" FontSize="14" Foreground="{ThemeResource ActionPrimary}" VerticalAlignment="Center"/>
         </Grid>
       </Border>
-
-
 
       <StackPanel Spacing="10">
         <Grid>
@@ -90,12 +86,12 @@
                    FontSize="10" Foreground="{ThemeResource TextTertiary}" TextWrapping="Wrap"/>
       </StackPanel>
 
-      <!-- Category Breakdown Card (5 Purge Categories) -->
+      <!-- Category Breakdown Card -->
       <Border Style="{StaticResource Card}" Padding="0">
         <StackPanel Spacing="0">
 
-          <!-- 1. App Caches -->
-          <Button Click="RowAppCaches_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+          <!-- App Caches -->
+          <Button Click="RowAppCaches_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtCachesTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -111,13 +107,13 @@
                 <TextBlock x:Name="TxtCachesSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtCachesPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <TextBlock Grid.Column="3" x:Name="TxtCachesSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="3" x:Name="TxtCachesSize" Style="{StaticResource NumbersText}" FontSize="14" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
           </Button>
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
-          <!-- 2. Dev Tools -->
-          <Button Click="RowDevTools_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+          <!-- Dev Tools -->
+          <Button Click="RowDevTools_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtDevTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -133,13 +129,13 @@
                 <TextBlock x:Name="TxtDevSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtDevPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <TextBlock Grid.Column="3" x:Name="TxtDevSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="3" x:Name="TxtDevSize" Style="{StaticResource NumbersText}" FontSize="14" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
           </Button>
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
-          <!-- 3. Large Files -->
-          <Button Click="RowLargeFiles_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+          <!-- Large Files -->
+          <Button Click="RowLargeFiles_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtLargeTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -160,13 +156,13 @@
                 <TextBlock x:Name="TxtLargeSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtLargePercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <TextBlock Grid.Column="3" x:Name="TxtLargeSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="3" x:Name="TxtLargeSize" Style="{StaticResource NumbersText}" FontSize="14" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
           </Button>
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
-          <!-- 5. Installed Apps & Leftovers -->
-          <Button Click="RowUninstaller_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+          <!-- Installed Apps & Leftovers -->
+          <Button Click="RowUninstaller_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtUninstallTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -175,7 +171,7 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartInstalledApps}">
-                <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <FontIcon Glyph="&#xE71D;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -187,13 +183,13 @@
                 <TextBlock x:Name="TxtUninstallSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtUninstallPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <TextBlock Grid.Column="3" x:Name="TxtUninstallSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="3" x:Name="TxtUninstallSize" Style="{StaticResource NumbersText}" FontSize="14" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
           </Button>
           <Border Height="1" Background="{ThemeResource BorderSubtle}"/>
 
           <!-- Leftovers -->
-          <Button Click="RowLeftovers_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+          <Button Click="RowLeftovers_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtLeftoverTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -202,7 +198,7 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusTile}" Background="{ThemeResource ChartAppLeftovers}">
-                <FontIcon Glyph="&#xE7B8;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2">
                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -214,7 +210,7 @@
                 <TextBlock x:Name="TxtLeftoverSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtLeftoverPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <TextBlock Grid.Column="3" x:Name="TxtLeftoverSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="3" x:Name="TxtLeftoverSize" Style="{StaticResource NumbersText}" FontSize="14" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
           </Button>
         </StackPanel>
@@ -222,7 +218,7 @@
 
       <!-- Clickable Everything Else Card (opens Treemap) -->
       <Border Style="{StaticResource Card}" Padding="0">
-        <Button Click="RowEverythingElse_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,14" Background="Transparent" BorderThickness="0">
+        <Button Click="RowEverythingElse_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtEverythingTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="16,14" Background="Transparent" BorderThickness="0">
           <Grid ColumnSpacing="14">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto"/>
@@ -238,7 +234,7 @@
               <TextBlock x:Name="TxtEverythingSubtitle" Text="Windows, bibliothèques d'applications et dossiers personnels (cliquez pour ouvrir la carte)" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}" TextWrapping="Wrap"/>
             </StackPanel>
             <TextBlock Grid.Column="2" x:Name="TxtRestPercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-            <TextBlock Grid.Column="3" x:Name="TxtRestOfDiskSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="3" x:Name="TxtRestOfDiskSize" Style="{StaticResource NumbersText}" FontSize="14" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center"/>
 
           </Grid>
         </Button>
@@ -246,8 +242,8 @@
 
       <Border Style="{StaticResource Card}" Padding="0">
         <StackPanel>
-          <!-- 4. OneDrive (visible when OneDrive exists) -->
-          <Button x:Name="RowOneDrive" Click="RowOneDrive_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+          <!-- OneDrive (visible when OneDrive exists) -->
+          <Button x:Name="RowOneDrive" Click="RowOneDrive_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtOneDriveTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
@@ -260,13 +256,13 @@
                 <TextBlock x:Name="TxtOneDriveSubtitle" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextSecondary}"/>
               </StackPanel>
               <TextBlock Grid.Column="2" x:Name="TxtOneDrivePercent" Style="{StaticResource MetadataText}" Foreground="{ThemeResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-              <TextBlock Grid.Column="3" x:Name="TxtOneDriveSize" Style="{StaticResource NumbersText}" FontSize="14" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="3" x:Name="TxtOneDriveSize" Style="{StaticResource NumbersText}" FontSize="14" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
           </Button>
           <Border x:Name="SepOneDrive" Height="1" Background="{ThemeResource BorderSubtle}"/>
 
-          <!-- 6. Optimization & Startup -->
-          <Button Click="RowOptimization_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
+          <!-- Optimization & Startup -->
+          <Button Click="RowOptimization_Click" AutomationProperties.LabeledBy="{Binding ElementName=TxtOptTitle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="15,10" Background="Transparent" BorderThickness="0">
             <Grid ColumnSpacing="14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>

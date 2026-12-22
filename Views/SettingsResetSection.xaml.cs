@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PurgeWin.Services;
-using PurgeWin.Theme;
 using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
 
@@ -30,18 +29,6 @@ public sealed partial class SettingsResetSection : UserControl
         BtnInstalledApps.Content = Loc.T("Ouvrir les paramètres", "Open settings");
     }
 
-    private async Task ShowFailureAsync(string message)
-    {
-        if (XamlRoot is null) return;
-        await new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = Loc.T("Action impossible", "Action failed"),
-            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "OK",
-        }.ShowAsync();
-    }
-
     private async void OnInstalledAppsClick(object sender, RoutedEventArgs e)
     {
         try
@@ -49,7 +36,7 @@ public sealed partial class SettingsResetSection : UserControl
             if (await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:appsfeatures"))) return;
         }
         catch (Exception ex) { App.LogCrash("Installed apps", ex); }
-        await ShowFailureAsync(Loc.T("Ouvrez les paramètres Windows puis la rubrique Applications.",
+        await Dialogs.FailureAsync(XamlRoot, Loc.T("Ouvrez les paramètres Windows puis la rubrique Applications.",
             "Open Windows Settings and select Apps."));
     }
 
@@ -60,14 +47,13 @@ public sealed partial class SettingsResetSection : UserControl
         bool scheduleIdle = CanReset?.Invoke() ?? true;
         if (store.IsScanning || store.IsCleaning || !scheduleIdle)
         {
-            await ShowFailureAsync(Loc.T("Attendez la fin de l’opération en cours avant de réinitialiser Purge.",
+            await Dialogs.FailureAsync(XamlRoot, Loc.T("Attendez la fin de l’opération en cours avant de réinitialiser Purge.",
                 "Wait until the current operation finishes before resetting Purge."));
             return;
         }
         var dlg = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
             Title = Loc.T("Réinitialiser Purge et quitter ?", "Reset Purge and quit?"),
             Content = new TextBlock
             {
@@ -80,7 +66,7 @@ public sealed partial class SettingsResetSection : UserControl
             CloseButtonText = Loc.T("Annuler", "Cancel"),
             DefaultButton = ContentDialogButton.Close
         };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary && !store.IsCleaning && !store.IsScanning)
+        if (await dlg.OpenAsync() == ContentDialogResult.Primary && !store.IsCleaning && !store.IsScanning)
         {
             SystemIntegration.UninstallPurge(removeAppData: true);
             Application.Current.Exit();

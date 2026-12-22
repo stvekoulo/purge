@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using PurgeWin.Models;
 using PurgeWin.Services;
 using PurgeWin.Utilities;
-using Windows.Storage.Pickers;
 
 namespace PurgeWin.Views;
 
@@ -29,12 +28,7 @@ public sealed partial class LargeFilesView
                     "Select regular local files outside OneDrive."));
                 return;
             }
-            var picker = new FolderPicker();
-            picker.FileTypeFilter.Add("*");
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.CurrentWindow));
-            var folder = await picker.PickSingleFolderAsync();
-            if (folder == null || !Current()) return;
-            string destination = folder.Path;
+            if (await FilePickers.FolderAsync() is not { Length: > 0 } destination || !Current()) return;
             var cloud = OneDriveScanner.GetOneDriveRoots();
             if (sources.Any(i => !LargeFileMover.Allowed(i.Path, destination, context.Scope, cloud)))
             {
@@ -47,7 +41,7 @@ public sealed partial class LargeFilesView
             var prompt = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                Title = Loc.T($"Déplacer {sources.Length} fichier(s) · {size}", $"Move {sources.Length} file(s) · {size}"),
+                Title = Loc.T($"Déplacer {sources.Length} fichier{Loc.S(sources.Length)} · {size}", $"Move {sources.Length} file{Loc.S(sources.Length)} · {size}"),
                 Content = new ScrollViewer { MaxHeight = 340, Content = new TextBlock
                 {
                     TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true,
@@ -59,19 +53,19 @@ public sealed partial class LargeFilesView
                 PrimaryButtonText = Loc.T("Déplacer", "Move"), CloseButtonText = Loc.T("Annuler", "Cancel"),
                 DefaultButton = ContentDialogButton.Close
             };
-            if (await prompt.ShowAsync() != ContentDialogResult.Primary || !Current()) return;
+            if (await prompt.OpenAsync() != ContentDialogResult.Primary || !Current()) return;
             var results = new List<LargeFileMover.Result>();
-            Store.IsCleaning = true;
+            using var cancel = Store.BeginCleaning();
             try
             {
                 foreach (var item in sources)
                 {
-                    if (!ReferenceEquals(context, Store.CurrentScanContext)) break;
+                    if (cancel.IsCancellationRequested || !ReferenceEquals(context, Store.CurrentScanContext)) break;
                     Store.CleaningLabel = $"{results.Count + 1}/{sources.Length} · {Path.GetFileName(item.Path)}";
                     results.Add(await Task.Run(() => LargeFileMover.Move(item, destination, context.Scope, cloud)));
                 }
             }
-            finally { Store.IsCleaning = false; Store.CleaningLabel = ""; }
+            finally { Store.EndCleaning(); }
             int moved = results.Count(r => r.Error == null);
             if (results.Count > 0)
                 AppData.AppendHistory(Store.History, new HistoryEntry
@@ -87,21 +81,12 @@ public sealed partial class LargeFilesView
                 _ = Store.ScanEverythingAsync();
                 Store.RefreshDisk();
             }
-            await ShowMoveMessage(Loc.T($"{moved} sur {sources.Length} déplacés", $"{moved} of {sources.Length} moved")
+            await ShowMoveMessage(Loc.T($"{moved} sur {sources.Length} déplacé{Loc.S(moved)}", $"{moved} of {sources.Length} moved")
                 + "\n\n" + string.Join("\n", results.Select(r => r.Error == null ? r.Copy : $"{r.Original} · {r.Error} {r.Copy}")));
         }
         catch (Exception ex) { App.LogCrash("Move", ex); await ShowMoveMessage(ex.Message); }
     }
 
-    private async Task ShowMoveMessage(string message)
-    {
-        if (XamlRoot == null) return;
-        await new ContentDialog
-        {
-            XamlRoot = XamlRoot, Title = Loc.T("Déplacer vers un autre disque", "Move to another drive"),
-            Content = new ScrollViewer { MaxHeight = 320, Content = new TextBlock
-                { Text = message, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true } },
-            CloseButtonText = "OK"
-        }.ShowAsync();
-    }
+    private Task ShowMoveMessage(string message) =>
+        Dialogs.NoticeAsync(XamlRoot, Loc.T("Déplacer vers un autre disque", "Move to another drive"), message);
 }

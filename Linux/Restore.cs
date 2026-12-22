@@ -60,31 +60,32 @@ sealed partial class Shell
         if (Program.Capture != null || !OperatingSystem.IsLinux() || busy) return;
         var entries = await Task.Run(() => TrashRestore.List(new DesktopPaths(home, true).Data));
         var picked = new HashSet<TrashEntry>();
-        var dialog = new Window
-        {
-            Title = T("Restaurer", "Restore"), Background = Bg, Width = 680, Height = 480,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, RequestedThemeVariant = RequestedThemeVariant
-        };
+        var dialog = Popup(T("Restaurer", "Restore"), 680, 480);
+        var restore = Btn(T("Restaurer", "Restore"), () => dialog.Close(true), true);
+        restore.IsEnabled = false;
         var box = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = 14, Margin = new(22) };
         box.Children.Add(Note(entries.Count == 0 ? T("La corbeille est vide.", "Trash is empty.")
             : T("Les plus récents d’abord. Chaque élément retourne à son emplacement d’origine.", "Most recent first. Each item returns to its original location.")));
         var list = Stack(4);
         foreach (var entry in entries)
         {
-            var check = new CheckBox { Content = Note($"{entry.Deleted:g}   ·   {entry.Original}") };
-            check.IsCheckedChanged += (_, _) => { if (check.IsChecked == true) picked.Add(entry); else picked.Remove(entry); };
+            var check = new CheckBox { Content = Note((entry.Deleted == default ? T("Date inconnue", "Unknown date") : $"{entry.Deleted:g}") + "   ·   " + entry.Original) };
+            Named(check, entry.Original, false);
+            check.IsCheckedChanged += (_, _) => { if (check.IsChecked == true) picked.Add(entry); else picked.Remove(entry); restore.IsEnabled = picked.Count > 0; };
             list.Children.Add(check);
         }
         var scroll = Scroll(list); Grid.SetRow(scroll, 1); box.Children.Add(scroll);
         var right = Stack(8, true);
-        right.Children.Add(Btn(T("Annuler", "Cancel"), () => dialog.Close(false)));
-        right.Children.Add(Btn(T("Restaurer", "Restore"), () => dialog.Close(true), true));
+        right.Children.Add(Dismiss(dialog, entries.Count == 0 ? T("Fermer", "Close") : T("Annuler", "Cancel")));
+        if (entries.Count > 0) right.Children.Add(restore);
         var buttons = Row(Btn(T("Ouvrir la corbeille", "Open Trash") + "  ↗", () => Open("trash:///")), right);
         Grid.SetRow(buttons, 2); box.Children.Add(buttons); dialog.Content = box;
         if (!await dialog.ShowDialog<bool>(this) || picked.Count == 0) return;
         int restored = await Task.Run(() => picked.Count(e => TrashRestore.Restore(home, e)));
-        status = $"{restored}/{picked.Count} " + T("restauré(s)", "restored")
+        status = $"{restored}/{picked.Count} " + T($"restauré{S(restored)}", "restored")
             + (restored < picked.Count ? T(" · dossier d’origine absent ou nom déjà pris", " · original folder missing or name taken") : "");
-        scan = null; Go(Page.Home);
+        var trash = await Task.Run(() => DesktopMeta.MeasureTrash(new DesktopPaths(home, true).Data));
+        if (scan != null) scan = scan with { TrashBytes = trash.Bytes, TrashCount = trash.Count };
+        Paint();
     }
 }

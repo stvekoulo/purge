@@ -4,7 +4,7 @@
  xmlns:c="using:PurgeWin.Controls" xmlns:m="using:PurgeWin.Models">
   <ScrollViewer x:Name="ExplorerScroll" VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto"
                 HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Spacing="14" Padding="24,16,24,30">
+    <StackPanel Spacing="14" Padding="28,16,28,30">
       <Grid ColumnSpacing="10">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <c:PurgeButton x:Name="BackBtn" Content="← Vue d'ensemble" Variant="Ghost" Size="Compact" Click="OnBackClick"/>
@@ -79,7 +79,7 @@
         <ComboBox x:Name="BucketPicker" CornerRadius="16" Grid.Column="1" MinWidth="160" SelectionChanged="OnBucketChanged" AutomationProperties.Name="Catégorie de dossiers"/>
       </Grid>
       <Border x:Name="MapCard" Style="{StaticResource PurgeCard}" Padding="8" PointerWheelChanged="OnTreemapPointerWheelChanged">
-        <Canvas x:Name="TreemapCanvas" Height="320" SizeChanged="OnCanvasSizeChanged" PointerWheelChanged="OnTreemapPointerWheelChanged"/>
+        <Canvas x:Name="TreemapCanvas" Height="320" TabFocusNavigation="Once" XYFocusKeyboardNavigation="Enabled" SizeChanged="OnCanvasSizeChanged" PointerWheelChanged="OnTreemapPointerWheelChanged"/>
       </Border>
       <Border x:Name="Inspector" Style="{StaticResource PurgeCard}" Padding="14">
         <StackPanel Spacing="6">

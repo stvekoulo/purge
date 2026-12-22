@@ -5,9 +5,6 @@
     xmlns:c="using:PurgeWin.Controls"
     xmlns:m="using:PurgeWin.Models">
 
-    <UserControl.KeyboardAccelerators>
-        <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFind"/>
-    </UserControl.KeyboardAccelerators>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -53,7 +50,7 @@
                 <ComboBoxItem x:Name="Age90Item"/>
                 <ComboBoxItem x:Name="Age365Item"/>
             </ComboBox>
-            <TextBox Grid.Column="2" x:Name="SearchBox" MaxWidth="260" HorizontalAlignment="Stretch" TextChanged="OnSearchChanged" FontSize="12" CornerRadius="16"/>
+            <TextBox Grid.Column="2" x:Name="SearchBox" Width="260" HorizontalAlignment="Right" TextChanged="OnSearchChanged" FontSize="12" CornerRadius="16"/>
         </Grid>
 
         <!-- Category Chips -->
@@ -83,7 +80,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <CheckBox x:Name="SelectAllCheck" MinWidth="0" FontSize="12" Click="OnSelectAllClick"/>
+            <CheckBox x:Name="SelectAllCheck" MinWidth="0" VerticalAlignment="Center" Click="OnSelectAllClick"/>
             <TextBlock Grid.Column="1" x:Name="SelectionSummary" Style="{StaticResource PurgeCaption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             <Button Grid.Column="2" x:Name="ClearBtn" Click="OnClearClick" Padding="6" CornerRadius="16">
                 <FontIcon Glyph="&#xE711;" FontSize="12"/>
@@ -101,7 +98,7 @@
 
         <!-- File List -->
         <Grid Grid.Row="4">
-            <ListView x:Name="FilesListView" SelectionMode="None" Padding="24,14">
+            <ListView x:Name="FilesListView" SelectionMode="None" Padding="28,14">
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>

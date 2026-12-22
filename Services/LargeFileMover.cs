@@ -25,9 +25,11 @@ internal static class LargeFileMover
     internal static string CopyUnique(Source item, string folder)
     {
         var source = new FileInfo(item.Path);
+        if (source.Exists && (source.Attributes & (FileAttributes.System | FileAttributes.Encrypted | FileAttributes.ReadOnly)) != 0)
+            throw new IOException(Loc.T("Fichier en lecture seule, chiffré ou système : laissé en place.",
+                "Read-only, encrypted or system file: left in place."));
         if (!source.Exists || !ScanFiles.IsLocal(source.Attributes)
-            || (source.Attributes & (FileAttributes.ReparsePoint | FileAttributes.System |
-                FileAttributes.Encrypted | FileAttributes.ReadOnly)) != 0
+            || (source.Attributes & FileAttributes.ReparsePoint) != 0
             || source.Length != item.Length || source.LastWriteTime != item.Modified)
             throw new IOException(Loc.T("Fichier modifié ou indisponible.", "File changed or unavailable."));
         using var locked = source.Open(FileMode.Open, FileAccess.Read, FileShare.Read);

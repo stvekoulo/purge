@@ -30,7 +30,7 @@ public static class RunningAppDetector
         ["canva"] = ("Canva", ["Canva"]),
         ["epic-games"] = ("Epic Games Launcher", ["EpicGamesLauncher"]),
         ["battlenet"] = ("Battle.net", ["Battle.net"]),
-        ["ubisoft"] = ("Ubisoft Connect", ["upc"]),
+        ["ubisoft"] = ("Ubisoft Connect", ["upc", "UbisoftConnect"]),
         ["telegram-temp"] = ("Telegram", ["Telegram"]),
         ["postman"] = ("Postman", ["Postman"]),
         ["insomnia"] = ("Insomnia", ["Insomnia"]),

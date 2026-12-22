@@ -39,7 +39,7 @@ public sealed partial class SettingsView
         var now = DateTime.Now;
         var nextNoon = DateOnly.FromDateTime(now.Hour < 12 ? now : now.AddDays(1));
         var date = (due.Value < nextNoon ? nextNoon : due.Value)
-            .ToString("D", CultureInfo.GetCultureInfo(Loc.IsEn ? "en-US" : "fr-FR"));
+            .ToString("D", Loc.Culture);
         TxtCustomSchedule.Text = IntervalText(settings.CustomIntervalAmount, settings.CustomIntervalUnit)
             + Loc.T($" · Prochaine échéance le {date} à midi", $" · Next due on {date} at noon");
     }
@@ -131,6 +131,6 @@ public sealed partial class SettingsView
         amount.TextChanged += (_, _) => Validate();
         picker.SelectionChanged += (_, _) => Validate();
         Validate();
-        return await dialog.ShowAsync() == ContentDialogResult.Primary ? parsed : null;
+        return await dialog.OpenAsync() == ContentDialogResult.Primary ? parsed : null;
     }
 }

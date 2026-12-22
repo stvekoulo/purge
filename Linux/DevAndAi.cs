@@ -28,6 +28,9 @@ static class DevAndAi
         new(".gradle", ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"], "Cache Gradle local du projet. Recréé au prochain build.", "Project-local Gradle cache. Rebuilt on next build."),
     ];
 
+    public static readonly (string Fr, string En) Locked =
+        ("Projet verrouillé (Git ou serveur actif) · Lecture seule", "Project locked (active Git or dev server) · Read only");
+
     public static ArtifactRule? MatchArtifact(string parentDir, string folderName)
     {
         foreach (var rule in Rules)

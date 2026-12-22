@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using PurgeWin.Controls;
 using PurgeWin.Models;
 using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
@@ -14,6 +13,7 @@ public sealed partial class OverviewView : UserControl
     public OverviewView()
     {
         InitializeComponent();
+        _refresh = new(DispatcherQueue, UpdateUI);
         Loc.LanguageChanged += UpdateUI;
         Theme.ThemeBrushes.ThemeChanged += UpdateUI;
         // Every store change reaches this view: listen only while it is shown.
@@ -21,7 +21,9 @@ public sealed partial class OverviewView : UserControl
         Unloaded += (_, _) => Store.PropertyChanged -= OnStoreChanged;
     }
 
-    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => UpdateUI();
+    private readonly CoalescedRefresh _refresh;
+
+    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _refresh.Request();
 
     private void UpdateUI()
     {
@@ -31,18 +33,18 @@ public sealed partial class OverviewView : UserControl
 
         BtnScanAll.IsBusy = Store.IsScanning;
         BtnScanAll.Content = Store.IsScanning
-            ? Loc.T("Analyse en cours...", "Scanning...")
+            ? Loc.T("Analyse en cours…", "Scanning…")
             : Loc.T("Tout analyser", "Scan Everything");
         BtnScanAll.IsEnabled = !Store.IsCleaning && !Store.IsScanning && Store.HasActiveDrives;
 
         BtnCleanSafe.IsBusy = Store.IsCleaning;
         if (Store.IsCleaning)
         {
-            BtnCleanSafe.Content = Loc.T("Nettoyage en cours...", "Cleaning...");
+            BtnCleanSafe.Content = Loc.T("Nettoyage en cours…", "Cleaning…");
             CleaningBanner.Visibility = Visibility.Visible;
-            TxtCleaningBannerTitle.Text = Loc.T("Nettoyage en cours...", "Cleaning in progress...");
+            TxtCleaningBannerTitle.Text = Loc.T("Nettoyage en cours…", "Cleaning in progress…");
             TxtCleaningBannerSub.Text = string.IsNullOrWhiteSpace(Store.CleaningLabel)
-                ? Loc.T("Suppression sécurisée vers la Corbeille...", "Safe removal to Recycle Bin...")
+                ? Loc.T("Suppression sécurisée vers la Corbeille…", "Safe removal to Recycle Bin…")
                 : Store.CleaningLabel;
         }
         else
@@ -95,14 +97,19 @@ public sealed partial class OverviewView : UserControl
             TxtOneDrivePercent.Text = ByteFormatter.Percent(Store.OneDriveLocalBytes, Store.DiskTotal);
         }
 
-        TxtUninstallSubtitle.Text = Store.InstalledApps.Count == 1 ? Loc.T("1 application", "1 app") : Loc.T($"{Store.InstalledApps.Count} applications", $"{Store.InstalledApps.Count} apps");
-        TxtLeftoverSubtitle.Text = Store.OrphanLeftovers.Count == 1 ? Loc.T("1 dossier", "1 folder") : Loc.T($"{Store.OrphanLeftovers.Count} dossiers", $"{Store.OrphanLeftovers.Count} folders");
+        // "0 application" would be a lie before the first scan: UninstallSubtitle then tells the scan state.
+        int apps = Store.InstalledApps.Count, leftovers = Store.OrphanLeftovers.Count;
+        bool counted = apps + leftovers > 0 || Store.UninstallPhase == ScanPhase.Done;
+        TxtUninstallSubtitle.Text = !counted ? Store.UninstallSubtitle
+            : Loc.T($"{apps} application{Loc.S(apps)}", $"{apps} app{Loc.S(apps)}");
+        TxtLeftoverSubtitle.Text = !counted ? Store.UninstallSubtitle
+            : Loc.T($"{leftovers} dossier{Loc.S(leftovers)}", $"{leftovers} folder{Loc.S(leftovers)}");
         TxtLeftoverSize.Text = ByteFormatter.Format(Store.LeftoverBytes);
         TxtUninstallSize.Text = ByteFormatter.Format(Store.InstalledAppBytes);
 
         TxtOptSubtitle.Text = Store.OptimizationSubtitle;
         TxtOptBadge.Text = Store.StartupItems.Count > 0
-            ? Loc.T($"{Store.EnabledStartupCount} actives", $"{Store.EnabledStartupCount} active")
+            ? Loc.T($"{Store.EnabledStartupCount} active{Loc.S(Store.EnabledStartupCount)}", $"{Store.EnabledStartupCount} active")
             : Loc.T("Maintenance", "Maintenance");
     }
 

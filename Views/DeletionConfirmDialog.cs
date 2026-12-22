@@ -147,7 +147,6 @@ public static class DeletionConfirmDialog
         var dlg = new ContentDialog
         {
             XamlRoot = xamlRoot,
-            RequestedTheme = ThemeBrushes.IsDarkTheme() ? ElementTheme.Dark : ElementTheme.Light,
             Title = Loc.T("Vérifier la sélection", "Review selection"),
             Content = rootPanel,
             CloseButtonText = Loc.T("Annuler", "Cancel"),
@@ -157,13 +156,15 @@ public static class DeletionConfirmDialog
         var empty = new CheckBox { IsChecked = store.AutoEmptyRecycleBin,
             Content = Loc.T("Vider la Corbeille après chaque nettoyage", "Empty Recycle Bin after every cleanup") };
         rootPanel.Children.Add(empty);
-        rootPanel.Children.Add(new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap,
+        var emptyWarning = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap,
             Text = Loc.T("Ce réglage est enregistré à la confirmation. Il supprime aussi les anciens éléments après les nettoyages manuels uniquement.",
                 "Confirmation saves this setting. It also permanently deletes older Recycle Bin items after manual cleanups only."),
-            Foreground = ThemeBrushes.Get("StatusDangerText") });
+            Foreground = ThemeBrushes.Get("StatusDangerText") };
+        rootPanel.Children.Add(emptyWarning);
         void UpdateAction()
         {
             bool permanent = empty.IsChecked == true;
+            emptyWarning.Visibility = permanent ? Visibility.Visible : Visibility.Collapsed;
             dlg.PrimaryButtonText = permanent ? Loc.T("Nettoyer et vider", "Clean and empty")
                 : Loc.T("Vers la Corbeille", "Move to Recycle Bin");
             var unit = candidates.Count == 1 ? Loc.T("élément", "item") : Loc.T("éléments", "items");
@@ -175,7 +176,7 @@ public static class DeletionConfirmDialog
         empty.Checked += (_, _) => UpdateAction();
         empty.Unchecked += (_, _) => UpdateAction();
         UpdateAction();
-        if (await dlg.ShowAsync() != ContentDialogResult.Primary || !IsCurrent()) return false;
+        if (await dlg.OpenAsync() != ContentDialogResult.Primary || !IsCurrent()) return false;
         if (closeRunningCheck?.IsChecked == true && runningApps.Count > 0)
         {
             await RunningAppDetector.CloseGracefullyAsync(runningApps);

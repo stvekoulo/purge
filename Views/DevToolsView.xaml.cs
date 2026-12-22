@@ -15,10 +15,12 @@ public sealed partial class DevToolsView : UserControl
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
     private DevItem[] _visible = [];
     private SortOrder? _sort;
+    private readonly CoalescedRefresh _refresh;
 
     public DevToolsView()
     {
         InitializeComponent();
+        _refresh = new(DispatcherQueue, SyncUi);
         DevListView.ItemsSource = _cards;
         SyncUi();
         Loaded += (_, _) =>
@@ -26,7 +28,7 @@ public sealed partial class DevToolsView : UserControl
             Store.FilteredDevItems.CollectionChanged += OnItemsChanged;
             Store.PropertyChanged += OnStoreChanged;
             Loc.LanguageChanged += RefreshLanguage;
-            ThemeBrushes.ThemeChanged += SyncUi;
+            ThemeBrushes.ThemeChanged += OnThemeChanged;
             RefreshCards();
             SyncUi();
         };
@@ -35,14 +37,21 @@ public sealed partial class DevToolsView : UserControl
             Store.FilteredDevItems.CollectionChanged -= OnItemsChanged;
             Store.PropertyChanged -= OnStoreChanged;
             Loc.LanguageChanged -= RefreshLanguage;
-            ThemeBrushes.ThemeChanged -= SyncUi;
+            ThemeBrushes.ThemeChanged -= OnThemeChanged;
             ReleaseCards();
         };
     }
 
-    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => SyncUi();
+    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _refresh.Request();
     private void OnItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
         RefreshCards();
+
+    private void OnThemeChanged()
+    {
+        _sort = null; // badges hold the colours of the previous theme
+        RefreshCards();
+        SyncUi();
+    }
 
     private void ReleaseCards()
     {
@@ -108,14 +117,14 @@ public sealed partial class DevToolsView : UserControl
 
         ScanBtn.IsBusy = Store.DevPhase == ScanPhase.Scanning;
         ScanBtn.Content = Store.DevPhase == ScanPhase.Scanning
-            ? Loc.T("Analyse en cours...", "Scanning...")
+            ? Loc.T("Analyse en cours…", "Scanning…")
             : Loc.T("Analyser", "Scan");
         ScanBtn.IsEnabled = !Store.IsCleaning && !Store.IsScanning && Store.HasActiveDrives;
 
         CleanSelectedBtn.IsBusy = Store.IsCleaning;
         if (Store.IsCleaning)
         {
-            CleanSelectedBtn.Content = Loc.T("Nettoyage en cours...", "Cleaning...");
+            CleanSelectedBtn.Content = Loc.T("Nettoyage en cours…", "Cleaning…");
         }
         else
         {
@@ -130,7 +139,7 @@ public sealed partial class DevToolsView : UserControl
         var section = Store.DevSectionItems().ToList();
         int safe = section.Count(i => i.IsSafe);
         FilterAllBtn.Content = Loc.T($"Tout  {section.Count}", $"All  {section.Count}");
-        FilterSafeBtn.Content = Loc.T($"Sans risque  {safe}", $"Safe to Clean  {safe}");
+        FilterSafeBtn.Content = $"{Loc.T("Sûr à nettoyer", "Safe to clean")}  {safe}";
         FilterCheckBtn.Content = Loc.T($"À vérifier  {section.Count - safe}", $"Check First  {section.Count - safe}");
         FilterGlobalBtn.Content = Loc.T("Caches globaux", "Global Caches");
         FilterProjectsBtn.Content = Loc.T("Projets de dev", "Dev Projects");
@@ -150,10 +159,11 @@ public sealed partial class DevToolsView : UserControl
         SelectAllCheck.IsEnabled = ScanBtn.IsEnabled && selectable.Any();
         SelectAllCheck.IsChecked = !selectable.Any(i => i.IsSelected) ? false : selectable.All(i => i.IsSelected) ? true : null;
         SelectionSummary.Text = Store.SelectedDevSummaryText;
-        SortLabel.Text = Loc.T("Trier par :", "Sort by:");
-        SortLargestItem.Content = Loc.T("Plus volumineux", "Largest");
+        Hint.Set(SortCombo, Loc.T("Trier par", "Sort by"));
+        Hint.Set(SectionPicker, Loc.T("Type d’élément", "Item type"));
+        SortLargestItem.Content = Loc.T("Plus gros", "Largest");
         SortNameItem.Content = Loc.T("Nom", "Name");
-        SortDateItem.Content = Loc.T("Date de modification", "Date Modified");
+        SortDateItem.Content = Loc.T("Plus récents", "Newest");
 
         (EmptyTitle.Text, EmptySubtitle.Text) = Store.DevPhase switch
         {
@@ -222,9 +232,9 @@ public sealed partial class DevToolsView : UserControl
             ExplorerReveal.Show(p);
     }
 
-    private void OnExcludeItemClick(object sender, RoutedEventArgs e)
+    private async void OnExcludeItemClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string p } && !string.IsNullOrEmpty(p))
-            Store.ExcludePath(p);
+            await ExcludeDialog.ShowAsync(XamlRoot, [p]);
     }
 }

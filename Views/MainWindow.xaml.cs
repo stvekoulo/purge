@@ -35,6 +35,7 @@ public sealed partial class MainWindow : Window
         store.PropertyChanged += OnStoreChanged;
         Loc.LanguageChanged += SyncSidebarTexts;
         ThemeBrushes.ThemeChanged += OnThemeUpdated;
+        ThemeBrushes.ThemeChanged += store.RefreshAllFilteredViews; // badges hold the colours of the previous theme
         // Fires for a manual switch and for a Windows switch while following the system.
         RootGrid.ActualThemeChanged += (_, _) => { ThemeBrushes.UpdateWindowTitleBar(this); ThemeBrushes.NotifyThemeChanged(); };
         SettingsView.ReplayOnboardingRequested += () => OnboardingControl.ShowWelcome();
@@ -60,14 +61,11 @@ public sealed partial class MainWindow : Window
 #else
 
         bool isSelfTest = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--selftest", StringComparison.OrdinalIgnoreCase));
-        bool isScreenshots = Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--screenshots", StringComparison.OrdinalIgnoreCase));
-        if (!store.Settings.HasCompletedOnboarding && !isSelfTest && !isScreenshots)
+        if (!store.Settings.HasCompletedOnboarding && !isSelfTest)
             OnboardingControl.ShowWelcome();
 
         if (isSelfTest)
             _ = RunSelfTestAsync();
-        else if (isScreenshots)
-            _ = ScreenshotCapturer.RunAsync(this);
         else
         {
             Activated += OnScheduleActivation;
@@ -142,12 +140,17 @@ public sealed partial class MainWindow : Window
     {
         if (_trayIcon is { IsExiting: true }) return;
         var cmdArgs = Environment.GetCommandLineArgs();
-        if (cmdArgs.Any(a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase)
-            || a.Equals("--screenshots", StringComparison.OrdinalIgnoreCase)))
-            return;
+        if (cmdArgs.Any(a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase))) return;
 
         args.Cancel = true;
         _appWindow?.Hide();
+        var store = PurgeStore.Shared;
+        if (store.Settings.TrayHintShown) return;
+        store.Settings.TrayHintShown = true;
+        store.SaveSettings();
+        _trayIcon?.ShowBalloon(Loc.T("Purge reste ouvert ici", "Purge is still running here"),
+            Loc.T("Cliquez sur l’icône pour le rouvrir. Clic droit, puis « Quitter Purge » pour le fermer.",
+                "Click the icon to open it again. Right-click, then “Quit Purge” to close it."));
     }
 
     public void BringToFront() => _trayIcon?.ShowWindow();

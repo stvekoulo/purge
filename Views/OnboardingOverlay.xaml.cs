@@ -41,6 +41,7 @@ public sealed partial class OnboardingOverlay : UserControl
         StepResults.Visibility = Visibility.Collapsed;
         Visibility = Visibility.Visible;
         SyncTexts();
+        DispatcherQueue.TryEnqueue(() => BtnStartScan.Focus(FocusState.Programmatic));
     }
 
     private void SyncTexts()
@@ -57,7 +58,7 @@ public sealed partial class OnboardingOverlay : UserControl
         TxtPillar2Sub.Text = Loc.T(
             "Choisissez un disque ou analysez-les tous. Vous pouvez exclure des dossiers dans les réglages.",
             "Choose one drive or scan them all. You can exclude folders in Settings.");
-        BtnStartScan.Content = Loc.T("Voir les résultats de l'analyse →", "See Scan Results →");
+        BtnStartScan.Content = Loc.T("Voir les résultats de l'analyse →", "See scan results →");
 
         BtnReviewFirst.Content = Loc.T("Tout examiner d'abord", "Review everything first");
         SyncResults();
@@ -66,8 +67,8 @@ public sealed partial class OnboardingOverlay : UserControl
     private void SyncResults()
     {
         if (Visibility != Visibility.Visible) return;
-        TxtResultsKicker.Text = Store.IsScanning ? Loc.T("ANALYSE EN COURS", "SCANNING")
-            : Loc.T("VOLUME ESTIMÉ DES ÉLÉMENTS REPÉRÉS", "ESTIMATED SIZE OF ITEMS FOUND");
+        TxtResultsKicker.Text = Store.IsScanning ? Loc.T("Analyse en cours", "Scanning")
+            : Loc.T("Volume estimé des éléments repérés", "Estimated size of items found");
         BtnCleanSafeNow.IsEnabled = !Store.IsCleaning && !Store.IsScanning;
         long total = Store.CacheBytes + Store.DevBytes + Store.LargeFileBytes + Store.LeftoverBytes;
         long safe = Store.SafeBytes;
@@ -85,8 +86,8 @@ public sealed partial class OnboardingOverlay : UserControl
         }
 
         TxtSafeLine.Text = Loc.T(
-            $"{ByteFormatter.Format(safe)} sûrs à nettoyer immédiatement ({Store.SafeCount} éléments)",
-            $"{ByteFormatter.Format(safe)} safe to clean right now ({Store.SafeCount} items)");
+            $"{ByteFormatter.Format(safe)} de caches sûrs ({Store.SafeCount} élément{Loc.S(Store.SafeCount)})",
+            $"{ByteFormatter.Format(safe)} of safe caches ({Store.SafeCount} item{Loc.S(Store.SafeCount)})");
         TxtReviewLine.Text = Loc.T(
             "Les catégories peuvent se recouper. Vérifiez les fichiers volumineux et les projets avant de les supprimer.",
             "Categories may overlap. Review large files and projects before removing them.");
@@ -102,6 +103,7 @@ public sealed partial class OnboardingOverlay : UserControl
         StepWelcome.Visibility = Visibility.Collapsed;
         StepResults.Visibility = Visibility.Visible;
         SyncResults();
+        BtnReviewFirst.Focus(FocusState.Programmatic);
     }
 
     private async void OnCleanSafeNowClick(object sender, RoutedEventArgs e)

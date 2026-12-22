@@ -38,6 +38,7 @@ public sealed partial class CacheItem : ObservableObject
         OnPropertyChanged(nameof(Explanation));
         OnPropertyChanged(nameof(SafetyText));
         OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(PathSummary));
     }
 
     private string? ResolvedIconFile => Services.BrandIconResolver.Resolve(Entry.Icon);

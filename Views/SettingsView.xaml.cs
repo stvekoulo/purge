@@ -5,7 +5,6 @@ using PurgeWin.Services;
 using PurgeWin.Theme;
 using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
-using Windows.Storage.Pickers;
 
 namespace PurgeWin.Views;
 
@@ -19,7 +18,7 @@ public sealed partial class SettingsView : UserControl
         InitializeComponent();
         ResetSection.CanReset = () => CmbSchedule.IsEnabled;
         Loc.LanguageChanged += SyncTexts;
-        ThemeBrushes.ThemeChanged += UpdateThemeCardBorders;
+        ThemeBrushes.ThemeChanged += () => { UpdateThemeCardBorders(); RefreshCustomRoots(); RefreshExclusions(); };
         Loaded += (_, _) => LoadSettings();
     }
 
@@ -68,6 +67,9 @@ public sealed partial class SettingsView : UserControl
             AutomationProperties.SetItemStatus(card, active ? Loc.T("Sélectionné", "Selected") : "");
         }
     }
+
+    private void RefreshCustomRoots() =>
+        RefreshFolderList(CustomRootsPanel, PurgeStore.Shared.Settings.CustomProjectRoots, OnRemoveCustomRootClick);
 
     private void RefreshExclusions()
     {
@@ -134,8 +136,6 @@ public sealed partial class SettingsView : UserControl
         UpdateThemeCardBorders();
         TxtLangTitle.Text = Loc.T("Langue de l'interface", "Interface Language");
         TxtLangSub.Text = Loc.T("Basculer instantanément entre le français et l'anglais", "Switch immediately between French and English");
-        LangFrItem.Content = Loc.T("Français", "French");
-        LangEnItem.Content = Loc.T("Anglais", "English");
 
         TxtSecAutomation.Text = Loc.T("Nettoyage", "Cleaning");
         TxtSecProjects.Text = Loc.T("Outils de développement", "Developer tools");
@@ -165,10 +165,10 @@ public sealed partial class SettingsView : UserControl
         TxtStaleTitle.Text = Loc.T("Considérer un projet comme inactif après", "Consider projects inactive after");
         TxtStaleSub.Text = Loc.T("L’analyse tient compte de l’activité Git et des fichiers du projet. Les gros dossiers de compilation des projets récents peuvent aussi apparaître.",
             "The scan checks project files and Git activity. Large build folders in recent projects can also appear.");
-        StaleAllItem.Content = Loc.T("Tous les projets", "All projects");
-        Stale30Item.Content = Loc.T("> 30 jours", "> 30 days");
-        Stale90Item.Content = Loc.T("> 90 jours", "> 90 days");
-        Stale180Item.Content = Loc.T("> 180 jours", "> 180 days");
+        StaleAllItem.Content = Loc.T("Afficher tous les projets", "Show all projects");
+        Stale30Item.Content = Loc.T("30 jours", "30 days");
+        Stale90Item.Content = Loc.T("90 jours", "90 days");
+        Stale180Item.Content = Loc.T("180 jours", "180 days");
         Stale365Item.Content = Loc.T("1 an", "1 year");
         Stale730Item.Content = Loc.T("2 ans", "2 years");
         RefreshComboSelection(CmbStale);
@@ -205,7 +205,7 @@ public sealed partial class SettingsView : UserControl
         TxtSecExclusions.Text = Loc.T("Dossiers exclus", "Excluded folders");
         TxtExclusionsSub.Text = Loc.T("Les dossiers que vous avez demandé à Purge d'ignorer lors des analyses.", "Folders you asked Purge to skip during scans.");
         TxtNoExclusions.Text = Loc.T("Aucun dossier exclu.", "No excluded folders.");
-        RefreshFolderList(CustomRootsPanel, PurgeStore.Shared.Settings.CustomProjectRoots, OnRemoveCustomRootClick);
+        RefreshCustomRoots();
         RefreshExclusions();
 
         ResetSection.SyncTexts();

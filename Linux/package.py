@@ -68,7 +68,8 @@ for arch, cpu, machine in [("x64", "amd64", 62), ("arm64", "arm64", 183)]:
     ])
     for fmt in ["deb", "rpm"]:
         dependencies = (
-            ["libx11-6", "libice6", "libsm6", "libfontconfig1", "libglib2.0-bin", "libstdc++6", "libxrandr2", "libxi6", "libxext6", "libxcursor1"]
+            ["libx11-6", "libice6", "libsm6", "libfontconfig1", "libglib2.0-bin", "libstdc++6", "libxrandr2", "libxi6", "libxext6", "libxcursor1",
+             "libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66"]
             if fmt == "deb"
             else ["libX11", "libICE", "libSM", "fontconfig", "glib2", "libstdc++", "libXrandr", "libXi", "libXext", "libXcursor", "libicu"]
         )

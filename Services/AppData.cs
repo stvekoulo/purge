@@ -53,7 +53,14 @@ public static class AppData
     public static void AppendHistory(HistoryLog history, HistoryEntry entry)
     {
         using var gate = new Mutex(false, @"Local\PurgeWin_History");
-        try { if (!gate.WaitOne(TimeSpan.FromSeconds(5))) return; }
+        try
+        {
+            if (!gate.WaitOne(TimeSpan.FromSeconds(5)))
+            {
+                Log("History entry lost: another Purge process kept the history busy.");
+                return;
+            }
+        }
         catch (AbandonedMutexException) { }
         try
         {
@@ -134,6 +141,8 @@ public sealed class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public bool EmptyRecycleBinAfterCleaning { get; set; }
     public bool HasCompletedOnboarding { get; set; }
+    /// Closing the window keeps Purge in the notification area: said once.
+    public bool TrayHintShown { get; set; }
 }
 
 /// Port of CleanupHistoryEntry.
@@ -172,19 +181,20 @@ public sealed class HistoryEntry
                 "transfer" => Loc.T("Transfert vers un autre disque", "Move to another drive"),
                 _ => Loc.T("Nettoyage manuel", "Manual clean")
             };
-            if (Trigger == "deleted-app") return Loc.T($"{ItemCount} dossiers résiduels envoyés à la Corbeille", $"{ItemCount} leftover folders recycled");
+            var s = Loc.S(ItemCount);
+            if (Trigger == "deleted-app") return Loc.T($"{ItemCount} dossier{s} résiduel{s} envoyé{s} à la Corbeille", $"{ItemCount} leftover folder{s} moved to Recycle Bin");
             if (Trigger == "optimization") return mode;
-            if (Trigger == "uninstall") return Loc.T($"{ItemCount} éléments traités · {mode}", $"{ItemCount} items processed · {mode}");
+            if (Trigger == "uninstall") return Loc.T($"{ItemCount} élément{s} traité{s} · {mode}", $"{ItemCount} item{s} processed · {mode}");
             if (ItemCount == 0 && Skipped is { Count: > 0 })
                 return Loc.T($"Aucun déplacement · {mode}", $"Nothing moved · {mode}");
-            if (Trigger == "transfer") return Loc.T($"{ItemCount} copies vérifiées · {mode}", $"{ItemCount} verified copies · {mode}");
-            if (RecycleBinEmptied) return Loc.T($"{ItemCount} éléments nettoyés · Corbeille vidée définitivement · {mode}",
-                $"{ItemCount} items cleaned · Recycle Bin permanently emptied · {mode}");
-            if (RecycleBinEmptyRequested) return Loc.T($"{ItemCount} éléments nettoyés · Vidage partiel de la Corbeille · {mode}",
-                $"{ItemCount} items cleaned · Recycle Bin partially emptied · {mode}");
+            if (Trigger == "transfer") return Loc.T($"{ItemCount} copie{s} vérifiée{s} · {mode}", $"{ItemCount} verified cop{(ItemCount == 1 ? "y" : "ies")} · {mode}");
+            if (RecycleBinEmptied) return Loc.T($"{ItemCount} élément{s} nettoyé{s} · Corbeille vidée définitivement · {mode}",
+                $"{ItemCount} item{s} cleaned · Recycle Bin permanently emptied · {mode}");
+            if (RecycleBinEmptyRequested) return Loc.T($"{ItemCount} élément{s} nettoyé{s} · Vidage partiel de la Corbeille · {mode}",
+                $"{ItemCount} item{s} cleaned · Recycle Bin partially emptied · {mode}");
             return Loc.T(
-                $"{ItemCount} élément{(ItemCount > 1 ? "s" : "")} envoyé{(ItemCount > 1 ? "s" : "")} à la Corbeille · {mode}",
-                $"{ItemCount} item{(ItemCount > 1 ? "s" : "")} moved to Recycle Bin · {mode}");
+                $"{ItemCount} élément{s} envoyé{s} à la Corbeille · {mode}",
+                $"{ItemCount} item{s} moved to Recycle Bin · {mode}");
         }
     }
 }

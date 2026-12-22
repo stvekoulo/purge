@@ -94,6 +94,7 @@ static class Checks
             File.WriteAllText(first, "existing");
             var second = LinuxMover.CopyUnique(a, dest);
             Check(File.ReadAllText(first) == "existing" && DuplicateFileVerifier.AreIdentical(a, second), "verified move preserves collisions");
+            Check(Directory.GetFiles(dest, ".purge-*").Length == 0, "no partial copy left behind");
             Directory.Delete(dest, true);
 
             // Ollama manifest & shared layer protection
@@ -113,20 +114,20 @@ static class Checks
             Check(ollamaModels.Count == 2 && ollamaModels.All(m => m.Exclusive.Length == 1 && !m.Exclusive.Any(p => p.Contains(sharedHex))), "ollama protects shared blobs");
 
             // GitHub update parser
-            Check(LinuxUpdater.CurrentVersion == "0.1.0-preview.4", "linux version comes from assembly");
+            Check(LinuxUpdater.CurrentVersion == "0.1.0-preview.5", "linux version comes from assembly");
             Check(LinuxUpdater.DistroPackageExt("Fedora Linux 41") == ".rpm"
                 && LinuxUpdater.DistroPackageExt("Ubuntu 24.04 LTS") == ".deb"
                 && LinuxUpdater.DistroPackageExt("Arch Linux") == ".tar.gz", "distro package preference");
-            var sampleJson = """{"html_url":"https://github.com/stvekoulo/purge/releases/tag/v1.0.17","assets":[{"name":"Purge-0.1.0-preview.4-linux-x64.deb","browser_download_url":"https://github.com/stvekoulo/purge/releases/download/v1.0.17/Purge-0.1.0-preview.4-linux-x64.deb","digest":"sha256:abc"}]}""";
+            var sampleJson = """{"html_url":"https://github.com/stvekoulo/purge/releases/tag/v1.0.17","assets":[{"name":"Purge-0.1.0-preview.5-linux-x64.deb","browser_download_url":"https://github.com/stvekoulo/purge/releases/download/v1.0.17/Purge-0.1.0-preview.5-linux-x64.deb","digest":"sha256:abc"}]}""";
             Check(LinuxUpdater.CompareLinuxVersions("0.1.0-preview.10", "0.1.0-preview.3") > 0
                 && LinuxUpdater.CompareLinuxVersions("0.1.0-preview.3", "0.1.0") < 0
                 && LinuxUpdater.CompareLinuxVersions("0.1.0-preview.3.1", "0.1.0-preview.3") > 0
                 && LinuxUpdater.CompareLinuxVersions("0.1.0-preview.3", "v0.1.0-preview.3") == 0, "semver prerelease order");
             var parsed = LinuxUpdater.ParseRelease(sampleJson, "0.1.0-preview.3", "x64", ".deb");
-            Check(parsed?.Version == "0.1.0-preview.4" && parsed.AssetName == "Purge-0.1.0-preview.4-linux-x64.deb", "update parser picks newer matching asset");
+            Check(parsed?.Version == "0.1.0-preview.5" && parsed.AssetName == "Purge-0.1.0-preview.5-linux-x64.deb", "update parser picks newer matching asset");
             Check(LinuxUpdater.ParseRelease(sampleJson.Replace(".deb", ".AppImage"), "0.1.0-preview.3", "x64", ".AppImage")?.AssetName
-                == "Purge-0.1.0-preview.4-linux-x64.AppImage", "AppImage is offered its own format");
-            var sameVer = LinuxUpdater.ParseRelease(sampleJson, "0.1.0-preview.4", "x64", ".deb");
+                == "Purge-0.1.0-preview.5-linux-x64.AppImage", "AppImage is offered its own format");
+            var sameVer = LinuxUpdater.ParseRelease(sampleJson, "0.1.0-preview.5", "x64", ".deb");
             Check(sameVer != null && sameVer.AssetUrl == null, "same version is not offered as update");
 
             Check(rows.Count(x => x.Page is Page.Apps or Page.Startup) == 2, "desktop entries");

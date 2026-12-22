@@ -15,6 +15,7 @@ public sealed partial class SettingsView
         void Cancel(object s, RoutedEventArgs args) => cancellation.Cancel();
         Unloaded += Cancel;
         BtnPreviewSchedule.IsEnabled = false;
+        BtnPreviewSchedule.IsBusy = true;
         BtnPreviewSchedule.Content = Loc.T("Analyse…", "Scanning…");
         try
         {
@@ -29,14 +30,13 @@ public sealed partial class SettingsView
         catch (Exception ex)
         {
             App.LogCrash("ScheduledPreview", ex);
-            // A different modal may have opened while scanning. Never try to
-            // show a second ContentDialog in response to that failure.
-            if (IsLoaded) TxtScheduleSub.Text = Loc.T("Aperçu indisponible. Réessayez.", "Preview unavailable. Try again.");
+            await ShowIntegrationFailureAsync(Loc.T("Aperçu indisponible. Réessayez.", "Preview unavailable. Try again."));
         }
         finally
         {
             Unloaded -= Cancel;
             BtnPreviewSchedule.IsEnabled = true;
+            BtnPreviewSchedule.IsBusy = false;
             BtnPreviewSchedule.Content = Loc.T("Voir les éléments éligibles", "Preview eligible items");
         }
     }
@@ -59,7 +59,7 @@ public sealed partial class SettingsView
                 Content = content
             },
             CloseButtonText = Loc.T("Fermer", "Close")
-        }.ShowAsync();
+        }.OpenAsync();
     }
 
     private async void OnHistoryClick(object sender, ItemClickEventArgs e)
@@ -82,7 +82,7 @@ public sealed partial class SettingsView
             panel.Children.Add(label);
             foreach (var row in rows) panel.Children.Add(Line(row, 13));
             if (total > rows.Count)
-                panel.Children.Add(Line(Loc.T($"Détails conservés pour {rows.Count} éléments sur {total}.",
+                panel.Children.Add(Line(Loc.T($"Détails conservés pour {rows.Count} élément{Loc.S(rows.Count)} sur {total}.",
                     $"Details retained for {rows.Count} of {total} items."), 12));
         }
         Section(entry.Trigger == "optimization" ? Loc.T("Tâches effectuées", "Completed tasks")

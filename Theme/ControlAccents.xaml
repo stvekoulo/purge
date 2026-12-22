@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Standard controls follow Purge's ActionPrimary instead of the Windows accent colour.
+     High contrast keeps the system defaults on purpose. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#353431"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#353431"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#42403D"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#42403D"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#2A2927"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#2A2927"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="#353431"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminate" Color="#353431"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminate" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" Color="#42403D"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePointerOver" Color="#42403D"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePointerOver" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" Color="#2A2927"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePressed" Color="#2A2927"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePressed" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#353431"/>
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#353431"/>
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#42403D"/>
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#42403D"/>
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#2A2927"/>
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#2A2927"/>
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="ProgressBarForeground" Color="#353431"/>
+      <SolidColorBrush x:Key="ProgressRingForegroundThemeBrush" Color="#353431"/>
+      <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="#353431"/>
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#353431"/>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#171615"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#F6F4F1"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#F6F4F1"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#171615"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#D8D5D0"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#D8D5D0"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#171615"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminate" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminate" Color="#171615"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" Color="#F6F4F1"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePointerOver" Color="#F6F4F1"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePointerOver" Color="#171615"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" Color="#D8D5D0"/>
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePressed" Color="#D8D5D0"/>
+      <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePressed" Color="#171615"/>
+      <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#171615"/>
+      <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#F6F4F1"/>
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#F6F4F1"/>
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#171615"/>
+      <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#D8D5D0"/>
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#D8D5D0"/>
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#171615"/>
+      <SolidColorBrush x:Key="ProgressBarForeground" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="ProgressRingForegroundThemeBrush" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="#ECEAE6"/>
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#ECEAE6"/>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- App cards of the uninstaller: outlined on hover, no selection chrome. -->
+  <Style x:Key="AppCardContainer" TargetType="GridViewItem">
+      <Setter Property="Margin" Value="6"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template">
+          <Setter.Value>
+              <ControlTemplate TargetType="GridViewItem">
+                  <Grid>
+                      <VisualStateManager.VisualStateGroups>
+                          <VisualStateGroup x:Name="CommonStates">
+                              <VisualState x:Name="Normal"/>
+                              <VisualState x:Name="PointerOver">
+                                  <VisualState.Setters><Setter Target="Hover.Opacity" Value="0.6"/></VisualState.Setters>
+                              </VisualState>
+                              <VisualState x:Name="Pressed">
+                                  <VisualState.Setters><Setter Target="Hover.Opacity" Value="1"/></VisualState.Setters>
+                              </VisualState>
+                          </VisualStateGroup>
+                      </VisualStateManager.VisualStateGroups>
+                      <ContentPresenter ContentTransitions="{TemplateBinding ContentTransitions}"
+                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                      <Border x:Name="Hover" Opacity="0" IsHitTestVisible="False" CornerRadius="14"
+                              BorderThickness="1" BorderBrush="{ThemeResource ActionPrimary}"/>
+                  </Grid>
+              </ControlTemplate>
+          </Setter.Value>
+      </Setter>
+  </Style>
+</ResourceDictionary>

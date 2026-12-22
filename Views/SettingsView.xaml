@@ -98,8 +98,9 @@
               </StackPanel>
               <ComboBox x:Name="CmbLang" Grid.Column="1" SelectionChanged="CmbLang_SelectionChanged"
                         Height="32" CornerRadius="{StaticResource RadiusMd}" FontSize="13" VerticalAlignment="Center">
-                <ComboBoxItem x:Name="LangFrItem" Content="Français"/>
-                <ComboBoxItem x:Name="LangEnItem" Content="Anglais"/>
+                <!-- Each language in its own words: readable whatever the current one is. -->
+                <ComboBoxItem Content="Français"/>
+                <ComboBoxItem Content="English"/>
               </ComboBox>
             </Grid>
             <Border Height="1" Background="{ThemeResource BorderSubtle}"/>

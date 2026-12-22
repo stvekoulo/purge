@@ -12,11 +12,13 @@ namespace PurgeWin.Views;
 
 public sealed partial class UninstallerView : UserControl
 {
+    private readonly CoalescedRefresh _refresh;
     private PurgeStore Store => PurgeStore.Shared;
 
     public UninstallerView()
     {
         InitializeComponent();
+        _refresh = new(DispatcherQueue, SyncUi);
         AppsGridView.ItemsSource = Store.FilteredInstalledApps;
         AppsListView.ItemsSource = Store.FilteredInstalledApps;
         LeftoversListView.ItemsSource = Store.FilteredOrphanLeftovers;
@@ -29,26 +31,24 @@ public sealed partial class UninstallerView : UserControl
         SyncUi();
     }
 
-    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => SyncUi();
+    private void OnStoreChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _refresh.Request();
 
     private void SyncUi()
     {
         if (DispatcherQueue is { } q && !q.HasThreadAccess) { q.TryEnqueue(SyncUi); return; }
         PageTitle.Text = Loc.T("Désinstalleur", "Uninstaller");
-        SubtitleText.Text = Store.UninstallSubtitle;
+        SubtitleText.Text = Store.IsCleaning && Store.CleaningLabel.Length > 0 ? Store.CleaningLabel : Store.UninstallSubtitle;
 
         ScanBtn.IsBusy = Store.UninstallPhase == ScanPhase.Scanning;
         ScanBtn.Content = Store.UninstallPhase == ScanPhase.Scanning
-            ? Loc.T("Analyse en cours...", "Scanning...")
+            ? Loc.T("Analyse en cours…", "Scanning…")
             : Loc.T("Analyser", "Scan");
         ScanBtn.IsEnabled = !Store.IsCleaning && !Store.IsScanning && Store.HasActiveDrives;
 
         CleanSelectedBtn.IsBusy = Store.IsCleaning;
         if (Store.IsCleaning)
         {
-            CleanSelectedBtn.Content = !string.IsNullOrWhiteSpace(Store.CleaningLabel)
-                ? Store.CleaningLabel
-                : Loc.T("Désinstallation en cours...", "Uninstalling...");
+            CleanSelectedBtn.Content = Loc.T("En cours…", "Working…"); // the step is told under the page title
         }
         else
         {
@@ -62,20 +62,30 @@ public sealed partial class UninstallerView : UserControl
                     : Loc.T("Nettoyer la sélection", "Clean Selected");
         }
         CleanSelectedBtn.IsEnabled = Store.SelectedUninstallCount > 0 && !Store.IsScanning && !Store.IsCleaning;
+        AppsGridView.IsEnabled = AppsListView.IsEnabled = LeftoversListView.IsEnabled = CliListView.IsEnabled =
+            !Store.IsCleaning && Store.UninstallPhase != ScanPhase.Scanning;
 
         SelectAllCheck.Content = Loc.T("Tout sélectionner", "Select all");
         SelectAllCheck.IsChecked = Store.IsAllUninstallSelected;
 
-        TabAppsBtn.Content = $"{Loc.T("Applications installées", "Installed Apps")} ({Store.InstalledApps.Count})";
-        TabLeftoversBtn.Content = $"{Loc.T("Restes possibles", "Possible Leftovers")} ({Store.OrphanLeftovers.Count})";
-        TabCliBtn.Content = $"{Loc.T("Outils CLI", "CLI Tools")} ({Store.CliTools.Count})";
+        TabAppsBtn.Content = $"{Loc.T("Applications installées", "Installed Apps")}  {Store.InstalledApps.Count}";
+        TabLeftoversBtn.Content = $"{Loc.T("Restes possibles", "Possible Leftovers")}  {Store.OrphanLeftovers.Count}";
+        TabCliBtn.Content = $"{Loc.T("Outils CLI", "CLI Tools")}  {Store.CliTools.Count}";
 
         TabAppsBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.InstalledApps ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
         TabLeftoversBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.Leftovers ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
         TabCliBtn.Variant = Store.UninstallSubTab == UninstallerSubTab.CliTools ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
 
-        SearchBox.PlaceholderText = Loc.T("Rechercher...", "Search...");
-        SelectionSummary.Text = Store.SelectedUninstallSummaryText;
+        SearchBox.PlaceholderText = Loc.T("Rechercher…", "Search…");
+        int hidden = Store.SelectedUninstallCount - Store.UninstallSubTab switch
+        {
+            UninstallerSubTab.InstalledApps => Store.FilteredInstalledApps.Count(i => i.IsSelected),
+            UninstallerSubTab.Leftovers => Store.FilteredOrphanLeftovers.Count(i => i.IsSelected),
+            _ => Store.FilteredCliTools.Count(i => i.IsSelected),
+        };
+        SelectionSummary.Text = (hidden > 0 ? Loc.T($"{hidden} hors filtre · ", $"{hidden} hidden · ") : "") + Store.SelectedUninstallSummaryText;
+        ToolTipService.SetToolTip(SelectionSummary, SelectionSummary.Text);
+        Hint.Set(SortCombo, Loc.T("Trier par", "Sort by"));
         SortLargestItem.Content = Loc.T("Plus gros", "Largest");
         SortSmallestItem.Content = Loc.T("Plus petits", "Smallest");
         SortNameAZItem.Content = Loc.T("Nom (A à Z)", "Name (A to Z)");
@@ -114,10 +124,19 @@ public sealed partial class UninstallerView : UserControl
         }
 
         EmptyState.Visibility = activeCount == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyTitle.Text = Loc.T("Aucun élément à afficher", "No items to display");
-        EmptySubtitle.Text = Loc.T(
-            "Lancez une analyse pour inspecter vos applications, restes orphelins et outils CLI.",
-            "Run a scan to inspect your installed apps, orphan leftovers, and CLI tools.");
+        SelectAllCheck.IsEnabled = activeCount > 0 && !Store.IsScanning && !Store.IsCleaning;
+        EmptyTitle.Text = Store.UninstallPhase == ScanPhase.Scanning ? Loc.T("Analyse en cours…", "Scanning…")
+            : Loc.T("Aucun élément à afficher", "No items to display");
+        EmptySubtitle.Text = Store.UninstallPhase switch
+        {
+            ScanPhase.Scanning => "",
+            ScanPhase.Done when Store.UninstallSearchQuery.Trim().Length > 0 =>
+                Loc.T("Modifiez ou effacez la recherche.", "Change or clear the search."),
+            ScanPhase.Done => Loc.T("Rien de ce type sur ce périmètre.", "Nothing of this kind in this scope."),
+            ScanPhase.Failed => Loc.T("L’analyse a été interrompue. Relancez-la.", "The scan was interrupted. Run it again."),
+            _ => Loc.T("Lancez une analyse pour voir vos applications, les restes d’applications supprimées et vos outils en ligne de commande.",
+                "Run a scan to see your apps, leftovers from deleted apps and command-line tools.")
+        };
     }
 
     private void OnScanClick(object sender, RoutedEventArgs e) => _ = Store.ScanUninstallerAsync();
@@ -190,34 +209,5 @@ public sealed partial class UninstallerView : UserControl
     {
         if (sender is Button { Tag: string p } && !string.IsNullOrEmpty(p))
             ExplorerReveal.Show(p);
-    }
-
-    private void OnCardPointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
-    {
-        if (sender is Border border)
-        {
-            bool dark = ThemeBrushes.IsDarkTheme(this);
-            border.BorderBrush = new SolidColorBrush(dark
-                ? Windows.UI.Color.FromArgb(220, 140, 95, 245)
-                : Windows.UI.Color.FromArgb(220, 124, 58, 237));
-            border.Background = ThemeBrushes.Get("SurfaceCardHover");
-        }
-    }
-
-    private void OnCardPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
-    {
-        if (sender is Border border)
-        {
-            if (border.DataContext is InstalledAppItem app && app.IsSelected)
-            {
-                border.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 124, 58, 237));
-                border.Background = ThemeBrushes.Get("SurfaceRaised");
-            }
-            else
-            {
-                border.BorderBrush = ThemeBrushes.Get("Hairline");
-                border.Background = ThemeBrushes.Get("SurfaceElevated");
-            }
-        }
     }
 }

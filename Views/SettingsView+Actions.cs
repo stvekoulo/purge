@@ -1,8 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Windows.Storage.Pickers;
-using PurgeWin.Services;
-using PurgeWin.Theme;
 using PurgeWin.Utilities;
 using PurgeWin.ViewModels;
 
@@ -10,17 +7,7 @@ namespace PurgeWin.Views;
 
 public sealed partial class SettingsView
 {
-    private async Task ShowIntegrationFailureAsync(string message)
-    {
-        if (XamlRoot is null) return;
-        await new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = Loc.T("Action impossible", "Action failed"),
-            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "OK",
-        }.ShowAsync();
-    }
+    private Task ShowIntegrationFailureAsync(string message) => Dialogs.FailureAsync(XamlRoot, message);
 
     private void CmbStale_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -72,7 +59,7 @@ public sealed partial class SettingsView
                         CloseButtonText = Loc.T("Annuler", "Cancel"),
                         DefaultButton = ContentDialogButton.Close,
                     };
-                    enable = await confirmation.ShowAsync() == ContentDialogResult.Primary;
+                    enable = await confirmation.OpenAsync() == ContentDialogResult.Primary;
                 }
             }
             finally { ChkAutoEmptyTrash.IsEnabled = true; }
@@ -88,17 +75,19 @@ public sealed partial class SettingsView
 
     private async void OnAddProjectFolderClick(object sender, RoutedEventArgs e)
     {
-        if (App.CurrentWindow is null) return;
-        var picker = new FolderPicker();
-        picker.FileTypeFilter.Add("*");
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.CurrentWindow));
-        var folder = await picker.PickSingleFolderAsync();
-        if (folder is not null && !PurgeStore.Shared.Settings.CustomProjectRoots.Contains(folder.Path, StringComparer.OrdinalIgnoreCase))
+        string? folder = null;
+        try { folder = await FilePickers.FolderAsync(); }
+        catch (Exception ex)
         {
-            PurgeStore.Shared.Settings.CustomProjectRoots.Add(folder.Path);
+            App.LogCrash("Project folder picker", ex);
+            await ShowIntegrationFailureAsync(Loc.T("Impossible d’ouvrir ce dossier.", "Unable to open this folder."));
+        }
+        if (!string.IsNullOrEmpty(folder) && !PurgeStore.Shared.Settings.CustomProjectRoots.Contains(folder, StringComparer.OrdinalIgnoreCase))
+        {
+            PurgeStore.Shared.Settings.CustomProjectRoots.Add(folder);
             PurgeStore.Shared.SaveSettings();
             PurgeStore.Shared.InvalidateAnalysis();
-            RefreshFolderList(CustomRootsPanel, PurgeStore.Shared.Settings.CustomProjectRoots, OnRemoveCustomRootClick);
+            RefreshCustomRoots();
         }
     }
 
@@ -109,7 +98,7 @@ public sealed partial class SettingsView
             PurgeStore.Shared.Settings.CustomProjectRoots.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
             PurgeStore.Shared.SaveSettings();
             PurgeStore.Shared.InvalidateAnalysis();
-            RefreshFolderList(CustomRootsPanel, PurgeStore.Shared.Settings.CustomProjectRoots, OnRemoveCustomRootClick);
+            RefreshCustomRoots();
         }
     }
 

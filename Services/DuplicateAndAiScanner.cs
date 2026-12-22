@@ -31,7 +31,7 @@ public static class DuplicateAndAiScanner
         }
 
         var hfRoot = Environment.GetEnvironmentVariable("HF_HUB_CACHE")
-            ?? Path.Combine(home, ".cache", "huggingface", "hub");
+            ?? Path.Combine(Environment.GetEnvironmentVariable("HF_HOME") ?? Path.Combine(home, ".cache", "huggingface"), "hub");
         if (ScanFiles.CanWalkRoot(hfRoot) && (scope == null || scope.Allows(hfRoot)))
         {
             foreach (var dir in SafeDirs(hfRoot, "models--*"))
@@ -65,15 +65,16 @@ public static class DuplicateAndAiScanner
             });
         }
 
-        string[] weightStores =
+        (string App, string Path)[] weightStores =
         [
-            Path.Combine(home, ".lmstudio", "models"),
-            Path.Combine(home, ".cache", "lm-studio", "models"),
-            Path.Combine(localApp, "nomic.ai", "GPT4All"),
-            Path.Combine(home, "jan", "models"),
+            ("LM Studio", Path.Combine(home, ".lmstudio", "models")),
+            ("LM Studio", Path.Combine(home, ".cache", "lm-studio", "models")),
+            ("GPT4All", Path.Combine(localApp, "nomic.ai", "GPT4All")),
+            ("Jan", Path.Combine(home, "jan", "models")),
+            ("Jan", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Jan", "data", "models")),
         ];
 
-        foreach (var store in weightStores.Where(p => scope?.Allows(p) != false && ScanFiles.CanWalkRoot(p)))
+        foreach (var (app, store) in weightStores.Where(s => scope?.Allows(s.Path) != false && ScanFiles.CanWalkRoot(s.Path)))
         {
             try
             {
@@ -86,10 +87,11 @@ public static class DuplicateAndAiScanner
                     if (!ScanFiles.IsLocal(f.Attributes) || f.Length < 50L * 1024 * 1024 || excluded.Contains(f.FullName) || scope?.CanDelete(f.FullName) == false) continue;
                     list.Add(new LargeFileItem
                     {
-                        FullPath = f.FullName, Name = f.Name, FolderDisplay = $"Modèle IA ({Path.GetFileName(store)})",
-                        FolderDisplayEn = $"AI model ({Path.GetFileName(store)})",
+                        FullPath = f.FullName, Name = f.Name, FolderDisplay = app,
                         Bytes = f.Length, LastModified = f.LastWriteTime, Category = LargeFileCategory.AiModel,
                         SpecialLabel = "Modèle IA local", SpecialLabelEn = "Local AI model",
+                        SpecialExplanation = $"Modèle téléchargé par {app}. Quittez {app} avant le nettoyage ; il faudra le retélécharger pour l’utiliser à nouveau.",
+                        SpecialExplanationEn = $"Model downloaded by {app}. Quit {app} before cleaning; you will need to download it again to use it.",
                     });
                 }
             }

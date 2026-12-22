@@ -29,10 +29,10 @@ sealed partial class Shell
                 status=T("Choisissez un dossier personnel visible ou un volume monté.","Select a visible personal folder or mounted volume.");
                 Paint();return;
             }
-            scope=path==home?null:path;
+            SetScope(path==home?null:path);
             Go(Page.Home); await StartScan();
         }
-        catch(Exception ex){status=ex.Message;Paint();}
+        catch(Exception ex){status=T("Dossier inaccessible : ","Folder unavailable: ")+ex.Message;Paint();}
     }
 
     async Task Reminder()
@@ -43,8 +43,8 @@ sealed partial class Shell
         try
         {
             var start=await Ask(T("Rappel de nettoyage","Cleanup reminder"),
-                T("Analyser maintenant ? Vous pourrez vérifier les fichiers avant tout déplacement. Annuler reporte le rappel à demain.",
-                "Scan now? Review files before anything moves. Cancel to be reminded tomorrow."),T("Analyser","Scan"));
+                T("Analyser maintenant ? Vous pourrez vérifier les fichiers avant tout déplacement. « Plus tard » reporte le rappel à demain.",
+                "Scan now? Review files before anything moves. “Later” reminds you tomorrow."),T("Analyser","Scan"),T("Plus tard","Later"));
             settings.NextReminder=DateTime.Today.AddDays(start?settings.ReminderDays:1);
             Save();
             if(start){Go(Page.Home);await StartScan();}
@@ -65,7 +65,7 @@ sealed partial class Shell
         var view=new Grid { RowDefinitions=new RowDefinitions("Auto,*,Auto"), RowSpacing=16 };
         var nav=Stack(7,true);
         if(root!=BaseFolder)
-            nav.Children.Add(Btn("‹",()=>{ mapRoot=ParentOf(root);Paint(); }));
+            nav.Children.Add(Named(Btn("‹",()=>{ mapRoot=ParentOf(root);Paint(); }),T("Dossier parent","Parent folder")));
         nav.Children.Add(Btn(T("Ouvrir","Open")+"  ↗",()=>Open(root)));
         view.Children.Add(Row(Text(root,13,Muted,true),nav));
         var children=folders.Where(x=>x.Value>0 && ParentOf(x.Key)==root)
@@ -93,7 +93,7 @@ sealed partial class Shell
                 tile.HorizontalAlignment=HorizontalAlignment.Stretch;tile.VerticalAlignment=VerticalAlignment.Stretch;
                 tile.HorizontalContentAlignment=HorizontalAlignment.Left;
                 tile.MinHeight=0;tile.MinWidth=0;tile.ClipToBounds=true;tile.Padding=new(9);
-                ToolTip.SetTip(tile,item.Path+" · "+SizeOf(item.Bytes));
+                Named(tile,item.Name+" · "+SizeOf(item.Bytes));ToolTip.SetTip(tile,item.Path+" · "+SizeOf(item.Bytes));
                 return tile;
             }
             long total=parts.Skip(start).Take(length).Sum(x=>x.Bytes);
@@ -128,10 +128,11 @@ sealed partial class Shell
         var history=settings.Totals.Where(x=>x.Time.Year==year).ToList();
         var months=Enumerable.Range(1,12).Select(i=>history.Where(x=>x.Time.Month==i).Sum(x=>x.Bytes)).ToArray();
         long max=Math.Max(1,months.Max());
+        int files=history.Sum(x=>x.Files);
         var content=Stack(14);
         content.Children.Add(Text("Purge   /   "+year,15,Accent,true));
         content.Children.Add(Text(SizeOf(months.Sum()),32,Ink,true));
-        content.Children.Add(Text(history.Sum(x=>x.Files)+T(" fichiers envoyés à la corbeille"," files moved to Trash"),14,Muted));
+        content.Children.Add(Text(files+T($" fichier{S(files)} envoyé{S(files)} à la corbeille",$" file{S(files)} moved to Trash"),14,Muted));
         var plot=new Grid { ColumnDefinitions=new ColumnDefinitions("*,*,*,*,*,*,*,*,*,*,*,*"),ColumnSpacing=7 };
         for(int i=0;i<12;i++)
         {
@@ -157,8 +158,9 @@ sealed partial class Shell
                 bitmap.Render(card);
                 await using var output = await file.OpenWriteAsync();
                 output.SetLength(0); bitmap.Save(output);
+                status=T("Image enregistrée : ","Image saved: ")+file.Name; if(statusLine!=null)statusLine.Text=status;
             }
-            catch(Exception ex){status=ex.Message;Paint();}
+            catch(Exception ex){status=T("Export impossible : ","Export failed: ")+ex.Message;Paint();}
         },true);
         body.Children.Add(Row(controls,save));body.Children.Add(card);
         body.Children.Add(Note(T("Le bilan inclut uniquement les déplacements réussis. L’espace est libéré après vidage de la corbeille.",

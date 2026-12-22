@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using PurgeWin.Controls;
 using PurgeWin.Models;
 using PurgeWin.Theme;
@@ -61,8 +60,8 @@ public sealed partial class OptimizationView : UserControl
                 : Loc.T("Exécuter la maintenance", "Run maintenance");
         RunMaintenanceBtn.IsEnabled = !Store.IsCleaning && !Store.IsScanning && selTasks > 0;
 
-        TabStartupBtn.Content = $"{Loc.T("Applications au démarrage", "Startup Apps")} ({Store.StartupItems.Count})";
-        TabMaintenanceBtn.Content = $"{Loc.T("Maintenance système", "System Maintenance")} ({Store.MaintenanceTasks.Count})";
+        TabStartupBtn.Content = $"{Loc.T("Applications au démarrage", "Startup Apps")}  {Store.StartupItems.Count}";
+        TabMaintenanceBtn.Content = $"{Loc.T("Maintenance système", "System Maintenance")}  {Store.MaintenanceTasks.Count}";
         TabStartupBtn.Variant = isStartup ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
         TabMaintenanceBtn.Variant = !isStartup ? PurgeButtonVariant.Secondary : PurgeButtonVariant.Soft;
 
@@ -155,17 +154,5 @@ public sealed partial class OptimizationView : UserControl
     {
         if (sender is Button { Tag: string path } && !string.IsNullOrWhiteSpace(path))
             ExplorerReveal.Show(path);
-    }
-
-    private void OnRowPointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is Border border)
-            border.BorderBrush = ThemeBrushes.Get("ActionPrimary");
-    }
-
-    private void OnRowPointerExited(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is Border border)
-            border.BorderBrush = ThemeBrushes.Get("Hairline");
     }
 }
